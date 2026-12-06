@@ -75,12 +75,14 @@ class GitHubRepositoryApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubFullRepository.class, "full-repository.json")));
 
         final GitHubFullRepository result =
-                call(api -> api.createInOrg("org", RepositoriesCatalogFixtures.createInOrgPayload()));
+                call(api -> api.createInOrg("org", RepositoriesCatalogFixtures.createRepositoryInOrgPayload()));
 
         assertThat(result).isEqualTo(CommonCatalogFixtures.fullRepository());
         HTTP.verifyRequested(POST, "/orgs/org/repos");
         HTTP.verifyBody(
-                POST, "/orgs/org/repos", GitHubApiStubSupport.json(RepositoriesCatalogFixtures.createInOrgPayload()));
+                POST,
+                "/orgs/org/repos",
+                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.createRepositoryInOrgPayload()));
         HTTP.verifyHeader(POST, "/orgs/org/repos", "Content-Type", "application/json");
     }
 
@@ -88,7 +90,7 @@ class GitHubRepositoryApiIntegrationTest {
     void createInOrg_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/orgs/org/repos", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubRepositoryApi, Object> request =
-                api -> api.createInOrg("org", RepositoriesCatalogFixtures.createInOrgPayload());
+                api -> api.createInOrg("org", RepositoriesCatalogFixtures.createRepositoryInOrgPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -128,12 +130,14 @@ class GitHubRepositoryApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubFullRepository.class, "full-repository.json")));
 
         final GitHubFullRepository result =
-                call(api -> api.update("owner", "repo", RepositoriesCatalogFixtures.updatePayload()));
+                call(api -> api.update("owner", "repo", RepositoriesCatalogFixtures.updateRepositoryPayload()));
 
         assertThat(result).isEqualTo(CommonCatalogFixtures.fullRepository());
         HTTP.verifyRequested(PATCH, "/repos/owner/repo");
         HTTP.verifyBody(
-                PATCH, "/repos/owner/repo", GitHubApiStubSupport.json(RepositoriesCatalogFixtures.updatePayload()));
+                PATCH,
+                "/repos/owner/repo",
+                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.updateRepositoryPayload()));
         HTTP.verifyHeader(PATCH, "/repos/owner/repo", "Content-Type", "application/json");
     }
 
@@ -141,7 +145,7 @@ class GitHubRepositoryApiIntegrationTest {
     void update_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PATCH, "/repos/owner/repo", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubRepositoryApi, Object> request =
-                api -> api.update("owner", "repo", RepositoriesCatalogFixtures.updatePayload());
+                api -> api.update("owner", "repo", RepositoriesCatalogFixtures.updateRepositoryPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -226,21 +230,22 @@ class GitHubRepositoryApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(
                         GitHubAutomatedSecurityFixesStatus.class, "automated-security-fixes-status.json")));
 
-        final GitHubAutomatedSecurityFixesStatus result = call(api -> api.checkAutomatedSecurityFixes("owner", "repo"));
+        final Optional<GitHubAutomatedSecurityFixesStatus> result =
+                call(api -> api.checkAutomatedSecurityFixes("owner", "repo"));
 
-        assertThat(result).isEqualTo(RepositoriesCatalogFixtures.automatedSecurityFixesStatus());
+        assertThat(result).contains(RepositoriesCatalogFixtures.automatedSecurityFixesStatus());
         HTTP.verifyRequested(GET, "/repos/owner/repo/automated-security-fixes");
         HTTP.verifyAbsentBody(GET, "/repos/owner/repo/automated-security-fixes");
     }
 
     @Test
-    void checkAutomatedSecurityFixes_shouldAnswerNotFound_whenResponseIsNotFound() {
+    void checkAutomatedSecurityFixes_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
         HTTP.stub(GET, "/repos/owner/repo/automated-security-fixes", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubRepositoryApi, Object> request = api -> api.checkAutomatedSecurityFixes("owner", "repo");
 
-        final Throwable thrown = catchThrowable(() -> call(request));
+        final Optional<GitHubAutomatedSecurityFixesStatus> result =
+                call(api -> api.checkAutomatedSecurityFixes("owner", "repo"));
 
-        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        assertThat(result).isEmpty();
         HTTP.verifyRequested(GET, "/repos/owner/repo/automated-security-fixes");
     }
 
@@ -392,21 +397,20 @@ class GitHubRepositoryApiIntegrationTest {
                 GitHubApiStubSupport.okJson(
                         FileUtils.readString(GitHubImmutableReleasesStatus.class, "immutable-releases-status.json")));
 
-        final GitHubImmutableReleasesStatus result = call(api -> api.checkImmutableReleases("owner", "repo"));
+        final Optional<GitHubImmutableReleasesStatus> result = call(api -> api.checkImmutableReleases("owner", "repo"));
 
-        assertThat(result).isEqualTo(RepositoriesCatalogFixtures.immutableReleasesStatus());
+        assertThat(result).contains(RepositoriesCatalogFixtures.immutableReleasesStatus());
         HTTP.verifyRequested(GET, "/repos/owner/repo/immutable-releases");
         HTTP.verifyAbsentBody(GET, "/repos/owner/repo/immutable-releases");
     }
 
     @Test
-    void checkImmutableReleases_shouldAnswerNotFound_whenResponseIsNotFound() {
+    void checkImmutableReleases_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
         HTTP.stub(GET, "/repos/owner/repo/immutable-releases", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubRepositoryApi, Object> request = api -> api.checkImmutableReleases("owner", "repo");
 
-        final Throwable thrown = catchThrowable(() -> call(request));
+        final Optional<GitHubImmutableReleasesStatus> result = call(api -> api.checkImmutableReleases("owner", "repo"));
 
-        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        assertThat(result).isEmpty();
         HTTP.verifyRequested(GET, "/repos/owner/repo/immutable-releases");
     }
 
@@ -653,14 +657,14 @@ class GitHubRepositoryApiIntegrationTest {
                         FileUtils.readString(GitHubMinimalRepository.class, "minimal-repository.json")));
 
         final GitHubMinimalRepository result =
-                call(api -> api.transfer("owner", "repo", RepositoriesCatalogFixtures.transferPayload()));
+                call(api -> api.transfer("owner", "repo", RepositoriesCatalogFixtures.transferRepositoryPayload()));
 
         assertThat(result).isEqualTo(CommonCatalogFixtures.minimalRepository());
         HTTP.verifyRequested(POST, "/repos/owner/repo/transfer");
         HTTP.verifyBody(
                 POST,
                 "/repos/owner/repo/transfer",
-                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.transferPayload()));
+                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.transferRepositoryPayload()));
         HTTP.verifyHeader(POST, "/repos/owner/repo/transfer", "Content-Type", "application/json");
     }
 
@@ -668,7 +672,7 @@ class GitHubRepositoryApiIntegrationTest {
     void transfer_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/owner/repo/transfer", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubRepositoryApi, Object> request =
-                api -> api.transfer("owner", "repo", RepositoriesCatalogFixtures.transferPayload());
+                api -> api.transfer("owner", "repo", RepositoriesCatalogFixtures.transferRepositoryPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -735,14 +739,14 @@ class GitHubRepositoryApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubFullRepository.class, "full-repository.json")));
 
         final GitHubFullRepository result = call(api -> api.createUsingTemplate(
-                "template_owner", "template_repo", RepositoriesCatalogFixtures.createUsingTemplatePayload()));
+                "template_owner", "template_repo", RepositoriesCatalogFixtures.createRepositoryUsingTemplatePayload()));
 
         assertThat(result).isEqualTo(CommonCatalogFixtures.fullRepository());
         HTTP.verifyRequested(POST, "/repos/template_owner/template_repo/generate");
         HTTP.verifyBody(
                 POST,
                 "/repos/template_owner/template_repo/generate",
-                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.createUsingTemplatePayload()));
+                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.createRepositoryUsingTemplatePayload()));
         HTTP.verifyHeader(POST, "/repos/template_owner/template_repo/generate", "Content-Type", "application/json");
     }
 
@@ -750,7 +754,7 @@ class GitHubRepositoryApiIntegrationTest {
     void createUsingTemplate_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/template_owner/template_repo/generate", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubRepositoryApi, Object> request = api -> api.createUsingTemplate(
-                "template_owner", "template_repo", RepositoriesCatalogFixtures.createUsingTemplatePayload());
+                "template_owner", "template_repo", RepositoriesCatalogFixtures.createRepositoryUsingTemplatePayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -802,23 +806,23 @@ class GitHubRepositoryApiIntegrationTest {
                 "/user/repos",
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubFullRepository.class, "full-repository.json")));
 
-        final GitHubFullRepository result = call(
-                api -> api.createForAuthenticatedUser(RepositoriesCatalogFixtures.createForAuthenticatedUserPayload()));
+        final GitHubFullRepository result = call(api -> api.createForAuthenticatedUser(
+                RepositoriesCatalogFixtures.createRepositoryForAuthenticatedUserPayload()));
 
         assertThat(result).isEqualTo(CommonCatalogFixtures.fullRepository());
         HTTP.verifyRequested(POST, "/user/repos");
         HTTP.verifyBody(
                 POST,
                 "/user/repos",
-                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.createForAuthenticatedUserPayload()));
+                GitHubApiStubSupport.json(RepositoriesCatalogFixtures.createRepositoryForAuthenticatedUserPayload()));
         HTTP.verifyHeader(POST, "/user/repos", "Content-Type", "application/json");
     }
 
     @Test
     void createForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/user/repos", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubRepositoryApi, Object> request =
-                api -> api.createForAuthenticatedUser(RepositoriesCatalogFixtures.createForAuthenticatedUserPayload());
+        final IoFunction<GitHubRepositoryApi, Object> request = api -> api.createForAuthenticatedUser(
+                RepositoriesCatalogFixtures.createRepositoryForAuthenticatedUserPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 

@@ -4,15 +4,16 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubChecksSuitesApi extends GitHubResourceApi {
     private static final String PARAM_OWNER = "owner";
@@ -27,7 +28,7 @@ public final class GitHubChecksSuitesApi extends GitHubResourceApi {
     private static final PathTemplate LIST_SUITES_FOR_REF =
             PathTemplate.of("/repos/{owner}/{repo}/commits/{+ref}/check-suites");
     private static final GitHubListSpec<GitHubCheckSuite> CHECK_SUITES_PAGE_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubCheckSuitesPage.class,
             GitHubCheckSuitesPage::checkSuites,
             GitHubCheckSuitesPage::totalCount);
@@ -70,7 +71,8 @@ public final class GitHubChecksSuitesApi extends GitHubResourceApi {
      */
     @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubCheckSuitePreference setSuitesPreferences(
-            final String owner, final String repo, final GitHubSetSuitesPreferencesPayload payload) throws IOException {
+            final String owner, final String repo, final GitHubSetCheckSuitePreferencesPayload payload)
+            throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, "payload");
@@ -83,7 +85,7 @@ public final class GitHubChecksSuitesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkSuiteId the check_suite_id
+     * @param checkSuiteId the check suite id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -101,7 +103,7 @@ public final class GitHubChecksSuitesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkSuiteId the check_suite_id
+     * @param checkSuiteId the check suite id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -192,7 +194,6 @@ public final class GitHubChecksSuitesApi extends GitHubResourceApi {
         requireNotBlank(ref, "ref");
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
-                LIST_SUITES_FOR_REF, filter.toQueryParameters(), request, CHECK_SUITES_PAGE_SPEC, owner, repo, ref);
+        return list(LIST_SUITES_FOR_REF, filter.toQueryParameters(), request, CHECK_SUITES_PAGE_SPEC, owner, repo, ref);
     }
 }

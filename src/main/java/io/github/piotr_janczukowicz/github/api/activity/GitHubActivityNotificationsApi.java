@@ -4,12 +4,11 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -28,8 +27,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
     private static final PathTemplate LIST_REPO_NOTIFICATIONS_FOR_AUTHENTICATE =
             PathTemplate.of("/repos/{owner}/{repo}/notifications");
     private static final JsonType<List<GitHubThread>> THREAD_LIST_TYPE = JsonTypes.listOf(GitHubThread.class);
-    private static final GitHubListSpec<GitHubThread> THREAD_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, THREAD_LIST_TYPE);
+    private static final GitHubListSpec<GitHubThread> THREAD_SPEC = GitHubListSpec.pages(THREAD_LIST_TYPE);
 
     public GitHubActivityNotificationsApi(final GitHubCaller caller) {
         super(caller);
@@ -44,7 +42,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubThread> listNotificationsForAuthenticatedUser() throws IOException {
         return listNotificationsForAuthenticatedUser(
-                GitHubListNotificationsForAuthenticatedUserFilter.empty(), GitHubPageRequest.byCursor());
+                GitHubListNotificationsForAuthenticatedUserFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -73,7 +71,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubThread> listNotificationsForAuthenticatedUser(
             final GitHubListNotificationsForAuthenticatedUserFilter filter) throws IOException {
-        return listNotificationsForAuthenticatedUser(filter, GitHubPageRequest.byCursor());
+        return listNotificationsForAuthenticatedUser(filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -91,8 +89,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
             throws IOException {
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
-                LIST_NOTIFICATIONS_FOR_AUTHENTICATED_USE, filter.toQueryParameters(), request, THREAD_CURSOR_SPEC);
+        return list(LIST_NOTIFICATIONS_FOR_AUTHENTICATED_USE, filter.toQueryParameters(), request, THREAD_SPEC);
     }
 
     /**
@@ -127,7 +124,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
     /**
      * Get thread ({@code GET /notifications/threads/{thread_id}}).
      *
-     * @param threadId the thread_id
+     * @param threadId the thread id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -139,7 +136,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
     /**
      * Mark thread as read ({@code PATCH /notifications/threads/{thread_id}}).
      *
-     * @param threadId the thread_id
+     * @param threadId the thread id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -150,7 +147,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
     /**
      * Mark thread as done ({@code DELETE /notifications/threads/{thread_id}}).
      *
-     * @param threadId the thread_id
+     * @param threadId the thread id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -161,7 +158,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
     /**
      * Get thread subscription for authenticated user ({@code GET /notifications/threads/{thread_id}/subscription}).
      *
-     * @param threadId the thread_id
+     * @param threadId the thread id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -174,7 +171,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
     /**
      * Set thread subscription ({@code PUT /notifications/threads/{thread_id}/subscription}).
      *
-     * @param threadId the thread_id
+     * @param threadId the thread id
      * @param payload the request body
      * @return the resource
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -193,7 +190,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
     /**
      * Set thread subscription ({@code PUT /notifications/threads/{thread_id}/subscription}).
      *
-     * @param threadId the thread_id
+     * @param threadId the thread id
      * @return the resource
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -206,7 +203,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
     /**
      * Delete thread subscription ({@code DELETE /notifications/threads/{thread_id}/subscription}).
      *
-     * @param threadId the thread_id
+     * @param threadId the thread id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -227,10 +224,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
     public GitHubPage<GitHubThread> listRepoNotificationsForAuthenticatedUser(final String owner, final String repo)
             throws IOException {
         return listRepoNotificationsForAuthenticatedUser(
-                owner,
-                repo,
-                GitHubListRepoNotificationsForAuthenticatedUserFilter.empty(),
-                GitHubPageRequest.byCursor());
+                owner, repo, GitHubListRepoNotificationsForAuthenticatedUserFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -266,7 +260,7 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
     public GitHubPage<GitHubThread> listRepoNotificationsForAuthenticatedUser(
             final String owner, final String repo, final GitHubListRepoNotificationsForAuthenticatedUserFilter filter)
             throws IOException {
-        return listRepoNotificationsForAuthenticatedUser(owner, repo, filter, GitHubPageRequest.byCursor());
+        return listRepoNotificationsForAuthenticatedUser(owner, repo, filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -292,11 +286,11 @@ public final class GitHubActivityNotificationsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_REPO_NOTIFICATIONS_FOR_AUTHENTICATE,
                 filter.toQueryParameters(),
                 request,
-                THREAD_CURSOR_SPEC,
+                THREAD_SPEC,
                 owner,
                 repo);
     }

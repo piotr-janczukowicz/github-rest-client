@@ -7,7 +7,9 @@ import java.util.List;
 
 public final class BillingCatalogFixtures {
 
-    private BillingCatalogFixtures() {}
+    private BillingCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAddResourceToCostCenterPayload addResourceToCostCenterPayload() {
         return GitHubAddResourceToCostCenterPayloadBuilder.builder()
@@ -486,7 +488,7 @@ public final class BillingCatalogFixtures {
                 .budgetAmount(1)
                 .preventFurtherUsage(true)
                 .budgetProductSku("actions_linux")
-                .budgetType(GitHubBudgetBudgetType.SKU_PRICING)
+                .budgetType(GitHubBudgetBudgetType.PRODUCT_PRICING)
                 .budgetAlerting(createBudgetBudgetBudgetAlerting())
                 .expiresAt(LocalDate.parse("2026-01-01"))
                 .build();
@@ -592,7 +594,7 @@ public final class BillingCatalogFixtures {
                 .message("message")
                 .id("id")
                 .name("name")
-                .costCenterState(GitHubDeleteCostCenterCostCenterState.COST_CENTER_ARCHIVED)
+                .costCenterState(GitHubDeleteCostCenterState.COST_CENTER_ARCHIVED)
                 .build();
     }
 
@@ -914,7 +916,7 @@ public final class BillingCatalogFixtures {
                 .budgetAmount(1)
                 .preventFurtherUsage(true)
                 .budgetProductSku("actions_linux")
-                .budgetType(GitHubBudgetBudgetType.SKU_PRICING)
+                .budgetType(GitHubBudgetBudgetType.PRODUCT_PRICING)
                 .budgetAlerting(updateBudgetBudgetBudgetAlerting())
                 .expiresAt(LocalDate.parse("2026-01-01"))
                 .build();

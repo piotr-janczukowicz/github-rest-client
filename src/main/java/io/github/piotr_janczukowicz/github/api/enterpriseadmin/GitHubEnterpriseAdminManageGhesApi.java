@@ -22,6 +22,8 @@ import java.util.Map;
 public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi {
     private static final String GHES_VERSIONS_SINCE_3_22 = "3.22";
     private static final String PARAM_CREDENTIALS = "credentials";
+    private static final String OPERATION_ENTERPRISE_ADMIN_DOWNLOAD_MANAGE_UPGRADE =
+            "enterprise-admin/download-manage-upgrade";
     private static final String PARAM_FILTER = "filter";
     private static final String PARAM_PAYLOAD = "payload";
     private static final PathTemplate GET_MANAGE_SSH = PathTemplate.of("/manage/v1/access/ssh");
@@ -80,7 +82,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
      */
     @Flavors(GitHubFlavor.GHES)
     public List<GitHubManageSshKey> getManageSsh(final GitHubManagementCredentials credentials) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-manage-ssh", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         final GitHubCaller console = caller.management();
         return console.fetch(
@@ -102,7 +104,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     @SuppressWarnings("PMD.LinguisticNaming")
     public List<GitHubManageSetSshResult> setManageSsh(
             final GitHubManagementCredentials credentials, final GitHubManageSetSshPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/set-manage-ssh", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(payload, PARAM_PAYLOAD);
         final GitHubCaller console = caller.management();
@@ -126,7 +128,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public List<GitHubManageDeleteSshResult> deleteManageSsh(
             final GitHubManagementCredentials credentials, final GitHubManageDeleteSshPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/delete-manage-ssh", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(payload, PARAM_PAYLOAD);
         final GitHubCaller console = caller.management();
@@ -148,7 +150,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     @Flavors(GitHubFlavor.GHES)
     public GitHubManageSystemRequirements getChecksSystemRequirements(final GitHubManagementCredentials credentials)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-checks-system-requirements", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         final GitHubCaller console = caller.management();
         return console.fetch(
@@ -169,7 +171,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     @Flavors(GitHubFlavor.GHES)
     public GitHubManageClusterStatus getClusterStatus(final GitHubManagementCredentials credentials)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-cluster-status", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         final GitHubCaller console = caller.management();
         return console.fetch(
@@ -208,7 +210,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public GitHubManageConfigApplyStatus getManageConfigApplyStatus(
             final GitHubManagementCredentials credentials, final GitHubGetManageConfigApplyStatusFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-manage-config-apply-status", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(filter, PARAM_FILTER);
         final GitHubCaller console = caller.management();
@@ -233,7 +235,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public GitHubManageRunConfigApplyResult postManageRunConfigApply(
             final GitHubManagementCredentials credentials, final GitHubManageRunConfigApplyPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/post-manage-run-config-apply", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(payload, PARAM_PAYLOAD);
         final GitHubCaller console = caller.management();
@@ -257,7 +259,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     @Flavors(GitHubFlavor.GHES)
     public GitHubManageRunConfigApplyResult postManageRunConfigApply(final GitHubManagementCredentials credentials)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/post-manage-run-config-apply", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         final GitHubCaller console = caller.management();
         return console.fetch(
@@ -296,7 +298,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public GitHubManageConfigApplyEvents getManageConfigApplyEvents(
             final GitHubManagementCredentials credentials, final GitHubGetManageConfigApplyEventsFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-manage-config-apply-events", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(filter, PARAM_FILTER);
         final GitHubCaller console = caller.management();
@@ -319,7 +321,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     @Flavors(GitHubFlavor.GHES)
     public void initializeInstanceConfiguration(
             final GitHubManagementCredentials credentials, final MultipartFormData form) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/initialize-instance-configuration", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(form, "form");
         final GitHubCaller console = caller.management();
@@ -340,7 +342,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubManageLicenseInfo licenseInfo(final GitHubManagementCredentials credentials) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/license-info", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         final GitHubCaller console = caller.management();
         return console.fetch(
@@ -381,7 +383,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
             final MultipartFormData form,
             final GitHubLicenseUploadFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/license-upload", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(form, "form");
         requireNonNull(filter, PARAM_FILTER);
@@ -404,7 +406,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubManageLicenseCheck licenseCheck(final GitHubManagementCredentials credentials) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/license-check", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         final GitHubCaller console = caller.management();
         return console.fetch(
@@ -441,7 +443,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     @Flavors(GitHubFlavor.GHES)
     public GitHubManageConfigNodes getConfigNodes(
             final GitHubManagementCredentials credentials, final GitHubGetConfigNodesFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-config-nodes", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(filter, PARAM_FILTER);
         final GitHubCaller console = caller.management();
@@ -463,7 +465,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubManageSettings getManageSettings(final GitHubManagementCredentials credentials) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-manage-settings", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         final GitHubCaller console = caller.management();
         return console.fetch(
@@ -484,7 +486,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     @Flavors(GitHubFlavor.GHES)
     public void setManageSettings(final GitHubManagementCredentials credentials, final Map<String, ?> body)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/set-manage-settings", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(body, "body");
         final GitHubCaller console = caller.management();
@@ -523,7 +525,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public List<GitHubManageMaintenanceStatus> getManageMaintenance(
             final GitHubManagementCredentials credentials, final GitHubGetManageMaintenanceFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-manage-maintenance", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(filter, PARAM_FILTER);
         final GitHubCaller console = caller.management();
@@ -549,7 +551,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public List<GitHubManageSetMaintenanceResult> setManageMaintenance(
             final GitHubManagementCredentials credentials, final GitHubManageSetMaintenancePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/set-manage-maintenance", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(payload, PARAM_PAYLOAD);
         final GitHubCaller console = caller.management();
@@ -590,7 +592,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public GitHubManageReplicationStatus getReplicationStatus(
             final GitHubManagementCredentials credentials, final GitHubGetReplicationStatusFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-replication-status", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(filter, PARAM_FILTER);
         final GitHubCaller console = caller.management();
@@ -616,8 +618,8 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public List<GitHubManageApplyUpgradeResult> applyManageUpgrade(
             final GitHubManagementCredentials credentials, final GitHubManageApplyUpgradePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_22, "");
+        requireFlavor("enterprise-admin/apply-manage-upgrade", GitHubFlavor.GHES);
+        requireGhesVersion("enterprise-admin/apply-manage-upgrade", GHES_VERSIONS_SINCE_3_22, "");
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(payload, PARAM_PAYLOAD);
         final GitHubCaller console = caller.management();
@@ -640,23 +642,23 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
      */
     @Flavors(GitHubFlavor.GHES)
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_22)
-    public GitHubManageDownloadUpgradeResult downloadManageUpgrade(
+    public GitHubDownloadManageUpgradeResult downloadManageUpgrade(
             final GitHubManagementCredentials credentials, final GitHubManageDownloadUpgradePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_22, "");
+        requireFlavor(OPERATION_ENTERPRISE_ADMIN_DOWNLOAD_MANAGE_UPGRADE, GitHubFlavor.GHES);
+        requireGhesVersion(OPERATION_ENTERPRISE_ADMIN_DOWNLOAD_MANAGE_UPGRADE, GHES_VERSIONS_SINCE_3_22, "");
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(payload, PARAM_PAYLOAD);
         final GitHubCaller console = caller.management();
-        return console.<GitHubManageDownloadUpgradeResult>fetchByStatus(
+        return console.<GitHubDownloadManageUpgradeResult>fetchByStatus(
                 console.json(
                         console.managementCall(HttpMethod.POST, DOWNLOAD_MANAGE_UPGRADE.expand(), credentials),
                         payload),
-                answer -> new GitHubManageDownloadUpgradeResult.Ok(
+                answer -> new GitHubDownloadManageUpgradeResult.Ok(
                         answer.as(MANAGE_DOWNLOAD_UPGRADE_NODE_RESULT_LIST_TYPE)),
                 Map.of(
                         HttpStatus.ACCEPTED,
-                        answer -> new GitHubManageDownloadUpgradeResult.Accepted(
+                        answer -> new GitHubDownloadManageUpgradeResult.Accepted(
                                 answer.as(GitHubManageDownloadUpgradeOrchestration.class))));
     }
 
@@ -672,19 +674,19 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
      */
     @Flavors(GitHubFlavor.GHES)
     @GhesVersions(since = GHES_VERSIONS_SINCE_3_22)
-    public GitHubManageDownloadUpgradeResult downloadManageUpgrade(final GitHubManagementCredentials credentials)
+    public GitHubDownloadManageUpgradeResult downloadManageUpgrade(final GitHubManagementCredentials credentials)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_22, "");
+        requireFlavor(OPERATION_ENTERPRISE_ADMIN_DOWNLOAD_MANAGE_UPGRADE, GitHubFlavor.GHES);
+        requireGhesVersion(OPERATION_ENTERPRISE_ADMIN_DOWNLOAD_MANAGE_UPGRADE, GHES_VERSIONS_SINCE_3_22, "");
         requireNonNull(credentials, PARAM_CREDENTIALS);
         final GitHubCaller console = caller.management();
-        return console.<GitHubManageDownloadUpgradeResult>fetchByStatus(
+        return console.<GitHubDownloadManageUpgradeResult>fetchByStatus(
                 console.managementCall(HttpMethod.POST, DOWNLOAD_MANAGE_UPGRADE.expand(), credentials),
-                answer -> new GitHubManageDownloadUpgradeResult.Ok(
+                answer -> new GitHubDownloadManageUpgradeResult.Ok(
                         answer.as(MANAGE_DOWNLOAD_UPGRADE_NODE_RESULT_LIST_TYPE)),
                 Map.of(
                         HttpStatus.ACCEPTED,
-                        answer -> new GitHubManageDownloadUpgradeResult.Accepted(
+                        answer -> new GitHubDownloadManageUpgradeResult.Accepted(
                                 answer.as(GitHubManageDownloadUpgradeOrchestration.class))));
     }
 
@@ -721,8 +723,8 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public GitHubManageUpgradeDownloadStatus getManageUpgradeDownloadStatus(
             final GitHubManagementCredentials credentials, final GitHubGetManageUpgradeDownloadStatusFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_22, "");
+        requireFlavor("enterprise-admin/get-manage-upgrade-download-status", GitHubFlavor.GHES);
+        requireGhesVersion("enterprise-admin/get-manage-upgrade-download-status", GHES_VERSIONS_SINCE_3_22, "");
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(filter, PARAM_FILTER);
         final GitHubCaller console = caller.management();
@@ -765,8 +767,8 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     public List<GitHubManageUpgradeStatus> getManageUpgradeStatus(
             final GitHubManagementCredentials credentials, final GitHubGetManageUpgradeStatusFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
-        requireGhesVersion(GHES_VERSIONS_SINCE_3_22, "");
+        requireFlavor("enterprise-admin/get-manage-upgrade-status", GitHubFlavor.GHES);
+        requireGhesVersion("enterprise-admin/get-manage-upgrade-status", GHES_VERSIONS_SINCE_3_22, "");
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(filter, PARAM_FILTER);
         final GitHubCaller console = caller.management();
@@ -805,7 +807,7 @@ public final class GitHubEnterpriseAdminManageGhesApi extends GitHubResourceApi 
     @Flavors(GitHubFlavor.GHES)
     public List<GitHubManageVersion> getVersion(
             final GitHubManagementCredentials credentials, final GitHubGetVersionFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-version", GitHubFlavor.GHES);
         requireNonNull(credentials, PARAM_CREDENTIALS);
         requireNonNull(filter, PARAM_FILTER);
         final GitHubCaller console = caller.management();

@@ -37,7 +37,8 @@ class GitHubCredentialsApiTest {
         final GitHubCredentialsApi otherFlavor =
                 new GitHubCredentialsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.revoke(CredentialsCatalogFixtures.revokePayload()));
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.revoke(CredentialsCatalogFixtures.revokeCredentialsPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
@@ -47,7 +48,8 @@ class GitHubCredentialsApiTest {
         final GitHubCredentialsApi otherFlavor =
                 new GitHubCredentialsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Throwable thrown = catchThrowable(() -> otherFlavor.revoke(CredentialsCatalogFixtures.revokePayload()));
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.revoke(CredentialsCatalogFixtures.revokeCredentialsPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -57,7 +59,7 @@ class GitHubCredentialsApiTest {
     void revoke_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
         when(transport.execute(any())).thenReturn(response(204, null));
 
-        api().revoke(CredentialsCatalogFixtures.revokePayload());
+        api().revoke(CredentialsCatalogFixtures.revokeCredentialsPayload());
 
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
@@ -71,7 +73,8 @@ class GitHubCredentialsApiTest {
     void revoke_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> api().revoke(CredentialsCatalogFixtures.revokePayload()));
+        final Throwable thrown =
+                catchThrowable(() -> api().revoke(CredentialsCatalogFixtures.revokeCredentialsPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }

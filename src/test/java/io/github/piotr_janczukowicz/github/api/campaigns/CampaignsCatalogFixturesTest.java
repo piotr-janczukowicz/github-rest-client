@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 class CampaignsCatalogFixturesTest {
 
     @Test
-    void campaignSummary_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCampaignSummaryIsCopied() {
         final GitHubCampaignSummary fixture = CampaignsCatalogFixtures.campaignSummary();
 
         assertThat(GitHubCampaignSummaryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void campaignSummaryAlertStats_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCampaignSummaryAlertStatsIsCopied() {
         final GitHubCampaignSummaryAlertStats fixture = CampaignsCatalogFixtures.campaignSummaryAlertStats();
 
         assertThat(GitHubCampaignSummaryAlertStatsBuilder.builder(fixture).build())
@@ -24,7 +24,7 @@ class CampaignsCatalogFixturesTest {
     }
 
     @Test
-    void createCampaignCodeScanningAlert_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCampaignCodeScanningAlertIsCopied() {
         final GitHubCreateCampaignCodeScanningAlert fixture =
                 CampaignsCatalogFixtures.createCampaignCodeScanningAlert();
 
@@ -33,14 +33,14 @@ class CampaignsCatalogFixturesTest {
     }
 
     @Test
-    void createCampaignPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCampaignPayloadIsCopied() {
         final GitHubCreateCampaignPayload fixture = CampaignsCatalogFixtures.createCampaignPayload();
 
         assertThat(GitHubCreateCampaignPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createCampaignSecretScanningAlert_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCampaignSecretScanningAlertIsCopied() {
         final GitHubCreateCampaignSecretScanningAlert fixture =
                 CampaignsCatalogFixtures.createCampaignSecretScanningAlert();
 
@@ -50,14 +50,14 @@ class CampaignsCatalogFixturesTest {
     }
 
     @Test
-    void listOrgCampaignsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListOrgCampaignsFilterIsCopied() {
         final GitHubListOrgCampaignsFilter fixture = CampaignsCatalogFixtures.listOrgCampaignsFilter();
 
         assertThat(GitHubListOrgCampaignsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateCampaignPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateCampaignPayloadIsCopied() {
         final GitHubUpdateCampaignPayload fixture = CampaignsCatalogFixtures.updateCampaignPayload();
 
         assertThat(GitHubUpdateCampaignPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);

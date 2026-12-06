@@ -12,7 +12,7 @@ class GitHubPullRequestReviewRequestTest {
     @Test
     void constructor_shouldRefuseNull_whenUsersIsNull() {
         final GitHubPullRequestReviewRequestBuilder builder = GitHubPullRequestReviewRequestBuilder.builder(
-                        PullrequestsCatalogFixtures.pullRequestReviewRequest())
+                        PullRequestsCatalogFixtures.pullRequestReviewRequest())
                 .users(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -23,7 +23,7 @@ class GitHubPullRequestReviewRequestTest {
     @Test
     void constructor_shouldRefuseNull_whenTeamsIsNull() {
         final GitHubPullRequestReviewRequestBuilder builder = GitHubPullRequestReviewRequestBuilder.builder(
-                        PullrequestsCatalogFixtures.pullRequestReviewRequest())
+                        PullRequestsCatalogFixtures.pullRequestReviewRequest())
                 .teams(null);
 
         final Throwable thrown = catchThrowable(builder::build);

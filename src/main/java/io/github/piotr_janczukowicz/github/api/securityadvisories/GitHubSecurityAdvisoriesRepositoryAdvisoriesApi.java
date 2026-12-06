@@ -7,18 +7,19 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubFullRepository;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHubResourceApi {
     private static final String PARAM_FILTER = "filter";
@@ -48,9 +49,9 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
     private static final JsonType<List<GitHubRepositoryAdvisoryComment>> REPOSITORY_ADVISORY_COMMENT_LIST_TYPE =
             JsonTypes.listOf(GitHubRepositoryAdvisoryComment.class);
     private static final GitHubListSpec<GitHubRepositoryAdvisory> REPOSITORY_ADVISORY_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, REPOSITORY_ADVISORY_LIST_TYPE);
-    private static final GitHubListSpec<GitHubRepositoryAdvisoryComment> REPOSITORY_ADVISORY_COMMENT_SINCE_SPEC =
-            GitHubListSpec.since(REPOSITORY_ADVISORY_COMMENT_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.CURSOR), REPOSITORY_ADVISORY_LIST_TYPE);
+    private static final GitHubListSpec<GitHubRepositoryAdvisoryComment> REPOSITORY_ADVISORY_COMMENT_SPEC =
+            GitHubListSpec.pages(REPOSITORY_ADVISORY_COMMENT_LIST_TYPE);
 
     public GitHubSecurityAdvisoriesRepositoryAdvisoriesApi(final GitHubCaller caller) {
         super(caller);
@@ -129,11 +130,11 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
     public GitHubPage<GitHubRepositoryAdvisory> listOrgRepositoryAdvisories(
             final String org, final GitHubListRepositoryAdvisoriesFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/list-org-repository-advisories", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, "org");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ORG_REPOSITORY_ADVISORIES,
                 filter.toQueryParameters(),
                 request,
@@ -223,12 +224,12 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
             final GitHubListRepositoryAdvisoriesFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/list-repository-advisories", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_REPOSITORY_ADVISORIES,
                 filter.toQueryParameters(),
                 request,
@@ -255,7 +256,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
     public GitHubRepositoryAdvisory createRepositoryAdvisory(
             final String owner, final String repo, final GitHubCreateRepositoryAdvisoryPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/create-repository-advisory", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -281,7 +282,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
     public GitHubRepositoryAdvisory createPrivateVulnerabilityReport(
             final String owner, final String repo, final GitHubCreatePrivateVulnerabilityReportPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/create-private-vulnerability-report", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -295,7 +296,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
+     * @param ghsaId the ghsa id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ghsaId} is blank
      * @throws IOException if the transport fails
@@ -306,7 +307,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubRepositoryAdvisory> getRepositoryAdvisory(
             final String owner, final String repo, final String ghsaId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/get-repository-advisory", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ghsaId, PARAM_GHSAID);
@@ -318,7 +319,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
+     * @param ghsaId the ghsa id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ghsaId} is blank
@@ -335,7 +336,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
             final String ghsaId,
             final GitHubUpdateRepositoryAdvisoryPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/update-repository-advisory", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ghsaId, PARAM_GHSAID);
@@ -350,7 +351,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
+     * @param ghsaId the ghsa id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ghsaId} is blank
      * @throws IOException if the transport fails
@@ -362,7 +363,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
     public GitHubPage<GitHubRepositoryAdvisoryComment> listRepositoryAdvisoryComments(
             final String owner, final String repo, final String ghsaId) throws IOException {
         return listRepositoryAdvisoryComments(
-                owner, repo, ghsaId, GitHubListRepositoryAdvisoryCommentsFilter.empty(), GitHubPageRequest.bySince());
+                owner, repo, ghsaId, GitHubListRepositoryAdvisoryCommentsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -370,7 +371,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
+     * @param ghsaId the ghsa id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ghsaId} is blank
@@ -393,7 +394,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
+     * @param ghsaId the ghsa id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ghsaId} is blank
@@ -410,7 +411,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
             final String ghsaId,
             final GitHubListRepositoryAdvisoryCommentsFilter filter)
             throws IOException {
-        return listRepositoryAdvisoryComments(owner, repo, ghsaId, filter, GitHubPageRequest.bySince());
+        return listRepositoryAdvisoryComments(owner, repo, ghsaId, filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -418,7 +419,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
+     * @param ghsaId the ghsa id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -437,17 +438,17 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
             final GitHubListRepositoryAdvisoryCommentsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/list-repository-advisory-comments", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ghsaId, PARAM_GHSAID);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_REPOSITORY_ADVISORY_COMMENTS,
                 filter.toQueryParameters(),
                 request,
-                REPOSITORY_ADVISORY_COMMENT_SINCE_SPEC,
+                REPOSITORY_ADVISORY_COMMENT_SPEC,
                 owner,
                 repo,
                 ghsaId);
@@ -458,7 +459,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
+     * @param ghsaId the ghsa id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ghsaId} is blank
@@ -475,7 +476,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
             final String ghsaId,
             final GitHubCreateRepositoryAdvisoryCommentPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/create-repository-advisory-comment", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ghsaId, PARAM_GHSAID);
@@ -491,8 +492,8 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
-     * @param commentId the comment_id
+     * @param ghsaId the ghsa id
+     * @param commentId the comment id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ghsaId} is blank
      * @throws IOException if the transport fails
@@ -503,7 +504,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubRepositoryAdvisoryComment> getRepositoryAdvisoryComment(
             final String owner, final String repo, final String ghsaId, final long commentId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/get-repository-advisory-comment", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ghsaId, PARAM_GHSAID);
@@ -518,8 +519,8 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
-     * @param commentId the comment_id
+     * @param ghsaId the ghsa id
+     * @param commentId the comment id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ghsaId} is blank
@@ -537,7 +538,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
             final long commentId,
             final GitHubUpdateRepositoryAdvisoryCommentPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/update-repository-advisory-comment", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ghsaId, PARAM_GHSAID);
@@ -552,7 +553,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
+     * @param ghsaId the ghsa id
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ghsaId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -562,7 +563,8 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void createRepositoryAdvisoryCveRequest(final String owner, final String repo, final String ghsaId)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "security-advisories/create-repository-advisory-cve-request", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ghsaId, PARAM_GHSAID);
@@ -574,7 +576,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
      *
      * @param owner the owner
      * @param repo the repo
-     * @param ghsaId the ghsa_id
+     * @param ghsaId the ghsa id
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ghsaId} is blank
      * @throws IOException if the transport fails
@@ -585,7 +587,7 @@ public final class GitHubSecurityAdvisoriesRepositoryAdvisoriesApi extends GitHu
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubFullRepository createFork(final String owner, final String repo, final String ghsaId)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("security-advisories/create-fork", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ghsaId, PARAM_GHSAID);

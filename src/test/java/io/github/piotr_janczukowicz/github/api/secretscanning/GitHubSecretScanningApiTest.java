@@ -27,16 +27,16 @@ class GitHubSecretScanningApiTest {
 
         final List<Object> first = List.of(
                 target.alerts(),
+                target.alertDismissalRequests(),
                 target.customPatterns(),
-                target.pushProtection(),
                 target.delegatedBypass(),
-                target.alertDismissalRequests());
+                target.pushProtection());
         final List<Object> second = List.of(
                 target.alerts(),
+                target.alertDismissalRequests(),
                 target.customPatterns(),
-                target.pushProtection(),
                 target.delegatedBypass(),
-                target.alertDismissalRequests());
+                target.pushProtection());
 
         assertThat(second)
                 .usingElementComparator((left, right) -> left == right ? 0 : 1)

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class ActionsCatalogFixturesTest {
 
     @Test
-    void actionsArtifactAndLogRetention_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsArtifactAndLogRetentionIsCopied() {
         final GitHubActionsArtifactAndLogRetention fixture = ActionsCatalogFixtures.actionsArtifactAndLogRetention();
 
         assertThat(GitHubActionsArtifactAndLogRetentionBuilder.builder(fixture).build())
@@ -17,7 +17,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsArtifactAndLogRetentionResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsArtifactAndLogRetentionResponseIsCopied() {
         final GitHubActionsArtifactAndLogRetentionResponse fixture =
                 ActionsCatalogFixtures.actionsArtifactAndLogRetentionResponse();
 
@@ -27,21 +27,21 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCache_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheIsCopied() {
         final GitHubActionsCache fixture = ActionsCatalogFixtures.actionsCache();
 
         assertThat(GitHubActionsCacheBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsCacheList_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheListIsCopied() {
         final GitHubActionsCacheList fixture = ActionsCatalogFixtures.actionsCacheList();
 
         assertThat(GitHubActionsCacheListBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsCacheRetentionLimitForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheRetentionLimitForEnterpriseIsCopied() {
         final GitHubActionsCacheRetentionLimitForEnterprise fixture =
                 ActionsCatalogFixtures.actionsCacheRetentionLimitForEnterprise();
 
@@ -51,7 +51,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCacheRetentionLimitForOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheRetentionLimitForOrganizationIsCopied() {
         final GitHubActionsCacheRetentionLimitForOrganization fixture =
                 ActionsCatalogFixtures.actionsCacheRetentionLimitForOrganization();
 
@@ -61,7 +61,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCacheRetentionLimitForRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheRetentionLimitForRepositoryIsCopied() {
         final GitHubActionsCacheRetentionLimitForRepository fixture =
                 ActionsCatalogFixtures.actionsCacheRetentionLimitForRepository();
 
@@ -71,7 +71,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCacheStorageLimitForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheStorageLimitForEnterpriseIsCopied() {
         final GitHubActionsCacheStorageLimitForEnterprise fixture =
                 ActionsCatalogFixtures.actionsCacheStorageLimitForEnterprise();
 
@@ -81,7 +81,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCacheStorageLimitForOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheStorageLimitForOrganizationIsCopied() {
         final GitHubActionsCacheStorageLimitForOrganization fixture =
                 ActionsCatalogFixtures.actionsCacheStorageLimitForOrganization();
 
@@ -91,7 +91,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCacheStorageLimitForRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheStorageLimitForRepositoryIsCopied() {
         final GitHubActionsCacheStorageLimitForRepository fixture =
                 ActionsCatalogFixtures.actionsCacheStorageLimitForRepository();
 
@@ -101,7 +101,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCacheUsageByRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheUsageByRepositoryIsCopied() {
         final GitHubActionsCacheUsageByRepository fixture = ActionsCatalogFixtures.actionsCacheUsageByRepository();
 
         assertThat(GitHubActionsCacheUsageByRepositoryBuilder.builder(fixture).build())
@@ -109,7 +109,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCacheUsageOrgEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheUsageOrgEnterpriseIsCopied() {
         final GitHubActionsCacheUsageOrgEnterprise fixture = ActionsCatalogFixtures.actionsCacheUsageOrgEnterprise();
 
         assertThat(GitHubActionsCacheUsageOrgEnterpriseBuilder.builder(fixture).build())
@@ -117,7 +117,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCacheUsagePolicyEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheUsagePolicyEnterpriseIsCopied() {
         final GitHubActionsCacheUsagePolicyEnterprise fixture =
                 ActionsCatalogFixtures.actionsCacheUsagePolicyEnterprise();
 
@@ -127,7 +127,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCacheUsagePolicyForRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheUsagePolicyForRepositoryIsCopied() {
         final GitHubActionsCacheUsagePolicyForRepository fixture =
                 ActionsCatalogFixtures.actionsCacheUsagePolicyForRepository();
 
@@ -137,14 +137,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCacheUsages_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCacheUsagesIsCopied() {
         final GitHubActionsCacheUsages fixture = ActionsCatalogFixtures.actionsCacheUsages();
 
         assertThat(GitHubActionsCacheUsagesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsCustomImageVersions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCustomImageVersionsIsCopied() {
         final GitHubActionsCustomImageVersions fixture = ActionsCatalogFixtures.actionsCustomImageVersions();
 
         assertThat(GitHubActionsCustomImageVersionsBuilder.builder(fixture).build())
@@ -152,7 +152,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCustomImageVersionsForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCustomImageVersionsForEnterpriseIsCopied() {
         final GitHubActionsCustomImageVersionsForEnterprise fixture =
                 ActionsCatalogFixtures.actionsCustomImageVersionsForEnterprise();
 
@@ -162,14 +162,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsCustomImages_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCustomImagesIsCopied() {
         final GitHubActionsCustomImages fixture = ActionsCatalogFixtures.actionsCustomImages();
 
         assertThat(GitHubActionsCustomImagesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsCustomImagesForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsCustomImagesForEnterpriseIsCopied() {
         final GitHubActionsCustomImagesForEnterprise fixture =
                 ActionsCatalogFixtures.actionsCustomImagesForEnterprise();
 
@@ -179,7 +179,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsEnterprisePermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsEnterprisePermissionsIsCopied() {
         final GitHubActionsEnterprisePermissions fixture = ActionsCatalogFixtures.actionsEnterprisePermissions();
 
         assertThat(GitHubActionsEnterprisePermissionsBuilder.builder(fixture).build())
@@ -187,7 +187,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsForkPrContributorApproval_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsForkPrContributorApprovalIsCopied() {
         final GitHubActionsForkPrContributorApproval fixture =
                 ActionsCatalogFixtures.actionsForkPrContributorApproval();
 
@@ -197,7 +197,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsForkPrWorkflowsPrivateRepos_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsForkPrWorkflowsPrivateReposIsCopied() {
         final GitHubActionsForkPrWorkflowsPrivateRepos fixture =
                 ActionsCatalogFixtures.actionsForkPrWorkflowsPrivateRepos();
 
@@ -207,7 +207,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsForkPrWorkflowsPrivateReposRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsForkPrWorkflowsPrivateReposRequestIsCopied() {
         final GitHubActionsForkPrWorkflowsPrivateReposRequest fixture =
                 ActionsCatalogFixtures.actionsForkPrWorkflowsPrivateReposRequest();
 
@@ -217,7 +217,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsGetDefaultWorkflowPermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsGetDefaultWorkflowPermissionsIsCopied() {
         final GitHubActionsGetDefaultWorkflowPermissions fixture =
                 ActionsCatalogFixtures.actionsGetDefaultWorkflowPermissions();
 
@@ -227,7 +227,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsGitHubOwnedImagesForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsGitHubOwnedImagesForEnterpriseIsCopied() {
         final GitHubActionsGitHubOwnedImagesForEnterprise fixture =
                 ActionsCatalogFixtures.actionsGitHubOwnedImagesForEnterprise();
 
@@ -237,14 +237,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerIsCopied() {
         final GitHubActionsHostedRunner fixture = ActionsCatalogFixtures.actionsHostedRunner();
 
         assertThat(GitHubActionsHostedRunnerBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsHostedRunnerCuratedImage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerCuratedImageIsCopied() {
         final GitHubActionsHostedRunnerCuratedImage fixture = ActionsCatalogFixtures.actionsHostedRunnerCuratedImage();
 
         assertThat(GitHubActionsHostedRunnerCuratedImageBuilder.builder(fixture).build())
@@ -252,7 +252,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerCustomImage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerCustomImageIsCopied() {
         final GitHubActionsHostedRunnerCustomImage fixture = ActionsCatalogFixtures.actionsHostedRunnerCustomImage();
 
         assertThat(GitHubActionsHostedRunnerCustomImageBuilder.builder(fixture).build())
@@ -260,7 +260,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerCustomImageVersion_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerCustomImageVersionIsCopied() {
         final GitHubActionsHostedRunnerCustomImageVersion fixture =
                 ActionsCatalogFixtures.actionsHostedRunnerCustomImageVersion();
 
@@ -270,7 +270,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerImages_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerImagesIsCopied() {
         final GitHubActionsHostedRunnerImages fixture = ActionsCatalogFixtures.actionsHostedRunnerImages();
 
         assertThat(GitHubActionsHostedRunnerImagesBuilder.builder(fixture).build())
@@ -278,7 +278,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerLimits_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerLimitsIsCopied() {
         final GitHubActionsHostedRunnerLimits fixture = ActionsCatalogFixtures.actionsHostedRunnerLimits();
 
         assertThat(GitHubActionsHostedRunnerLimitsBuilder.builder(fixture).build())
@@ -286,7 +286,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerLimitsPublicIps_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerLimitsPublicIpsIsCopied() {
         final GitHubActionsHostedRunnerLimitsPublicIps fixture =
                 ActionsCatalogFixtures.actionsHostedRunnerLimitsPublicIps();
 
@@ -296,7 +296,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerMachineSpec_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerMachineSpecIsCopied() {
         final GitHubActionsHostedRunnerMachineSpec fixture = ActionsCatalogFixtures.actionsHostedRunnerMachineSpec();
 
         assertThat(GitHubActionsHostedRunnerMachineSpecBuilder.builder(fixture).build())
@@ -304,7 +304,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerMachineSpecs_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerMachineSpecsIsCopied() {
         final GitHubActionsHostedRunnerMachineSpecs fixture = ActionsCatalogFixtures.actionsHostedRunnerMachineSpecs();
 
         assertThat(GitHubActionsHostedRunnerMachineSpecsBuilder.builder(fixture).build())
@@ -312,7 +312,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerMachineSpecsForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerMachineSpecsForEnterpriseIsCopied() {
         final GitHubActionsHostedRunnerMachineSpecsForEnterprise fixture =
                 ActionsCatalogFixtures.actionsHostedRunnerMachineSpecsForEnterprise();
 
@@ -322,7 +322,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerPlatforms_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerPlatformsIsCopied() {
         final GitHubActionsHostedRunnerPlatforms fixture = ActionsCatalogFixtures.actionsHostedRunnerPlatforms();
 
         assertThat(GitHubActionsHostedRunnerPlatformsBuilder.builder(fixture).build())
@@ -330,7 +330,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerPlatformsForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerPlatformsForEnterpriseIsCopied() {
         final GitHubActionsHostedRunnerPlatformsForEnterprise fixture =
                 ActionsCatalogFixtures.actionsHostedRunnerPlatformsForEnterprise();
 
@@ -340,7 +340,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunnerPoolImage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnerPoolImageIsCopied() {
         final GitHubActionsHostedRunnerPoolImage fixture = ActionsCatalogFixtures.actionsHostedRunnerPoolImage();
 
         assertThat(GitHubActionsHostedRunnerPoolImageBuilder.builder(fixture).build())
@@ -348,14 +348,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsHostedRunners_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnersIsCopied() {
         final GitHubActionsHostedRunners fixture = ActionsCatalogFixtures.actionsHostedRunners();
 
         assertThat(GitHubActionsHostedRunnersBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsHostedRunnersForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsHostedRunnersForEnterpriseIsCopied() {
         final GitHubActionsHostedRunnersForEnterprise fixture =
                 ActionsCatalogFixtures.actionsHostedRunnersForEnterprise();
 
@@ -365,7 +365,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsOidcCustomIssuerPolicyForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsOidcCustomIssuerPolicyForEnterpriseIsCopied() {
         final GitHubActionsOidcCustomIssuerPolicyForEnterprise fixture =
                 ActionsCatalogFixtures.actionsOidcCustomIssuerPolicyForEnterprise();
 
@@ -375,7 +375,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsOrganizationPermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsOrganizationPermissionsIsCopied() {
         final GitHubActionsOrganizationPermissions fixture = ActionsCatalogFixtures.actionsOrganizationPermissions();
 
         assertThat(GitHubActionsOrganizationPermissionsBuilder.builder(fixture).build())
@@ -383,7 +383,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsPartnerImagesForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPartnerImagesForEnterpriseIsCopied() {
         final GitHubActionsPartnerImagesForEnterprise fixture =
                 ActionsCatalogFixtures.actionsPartnerImagesForEnterprise();
 
@@ -393,14 +393,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsPolicies_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPoliciesIsCopied() {
         final GitHubActionsPolicies fixture = ActionsCatalogFixtures.actionsPolicies();
 
         assertThat(GitHubActionsPoliciesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsPoliciesForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPoliciesForEnterpriseIsCopied() {
         final GitHubActionsPoliciesForEnterprise fixture = ActionsCatalogFixtures.actionsPoliciesForEnterprise();
 
         assertThat(GitHubActionsPoliciesForEnterpriseBuilder.builder(fixture).build())
@@ -408,14 +408,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsPolicy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPolicyIsCopied() {
         final GitHubActionsPolicy fixture = ActionsCatalogFixtures.actionsPolicy();
 
         assertThat(GitHubActionsPolicyBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsPolicyConditions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPolicyConditionsIsCopied() {
         final GitHubActionsPolicyConditions fixture = ActionsCatalogFixtures.actionsPolicyConditions();
 
         assertThat(GitHubActionsPolicyConditionsBuilder.builder(fixture).build())
@@ -423,7 +423,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsPolicyEnterpriseConditions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPolicyEnterpriseConditionsIsCopied() {
         final GitHubActionsPolicyEnterpriseConditions fixture =
                 ActionsCatalogFixtures.actionsPolicyEnterpriseConditions();
 
@@ -433,21 +433,21 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsPolicyLink_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPolicyLinkIsCopied() {
         final GitHubActionsPolicyLink fixture = ActionsCatalogFixtures.actionsPolicyLink();
 
         assertThat(GitHubActionsPolicyLinkBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsPolicyLinks_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPolicyLinksIsCopied() {
         final GitHubActionsPolicyLinks fixture = ActionsCatalogFixtures.actionsPolicyLinks();
 
         assertThat(GitHubActionsPolicyLinksBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsPolicyOrgConditions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPolicyOrgConditionsIsCopied() {
         final GitHubActionsPolicyOrgConditions fixture = ActionsCatalogFixtures.actionsPolicyOrgConditions();
 
         assertThat(GitHubActionsPolicyOrgConditionsBuilder.builder(fixture).build())
@@ -455,7 +455,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsPolicyRepoConditions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPolicyRepoConditionsIsCopied() {
         final GitHubActionsPolicyRepoConditions fixture = ActionsCatalogFixtures.actionsPolicyRepoConditions();
 
         assertThat(GitHubActionsPolicyRepoConditionsBuilder.builder(fixture).build())
@@ -463,7 +463,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsPolicyWorkflowPathCondition_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPolicyWorkflowPathConditionIsCopied() {
         final GitHubActionsPolicyWorkflowPathCondition fixture =
                 ActionsCatalogFixtures.actionsPolicyWorkflowPathCondition();
 
@@ -473,7 +473,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsPolicyWorkflowPathConditionWorkflowPath_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPolicyWorkflowPathConditionWorkflowPathIsCopied() {
         final GitHubActionsPolicyWorkflowPathConditionWorkflowPath fixture =
                 ActionsCatalogFixtures.actionsPolicyWorkflowPathConditionWorkflowPath();
 
@@ -483,7 +483,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsRepositoryPermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsRepositoryPermissionsIsCopied() {
         final GitHubActionsRepositoryPermissions fixture = ActionsCatalogFixtures.actionsRepositoryPermissions();
 
         assertThat(GitHubActionsRepositoryPermissionsBuilder.builder(fixture).build())
@@ -491,14 +491,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsRuleParamsActor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsRuleParamsActorIsCopied() {
         final GitHubActionsRuleParamsActor fixture = ActionsCatalogFixtures.actionsRuleParamsActor();
 
         assertThat(GitHubActionsRuleParamsActorBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsRuleRestrictActionEvents_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsRuleRestrictActionEventsIsCopied() {
         final GitHubActionsRuleRestrictActionEvents fixture = ActionsCatalogFixtures.actionsRuleRestrictActionEvents();
 
         assertThat(GitHubActionsRuleRestrictActionEventsBuilder.builder(fixture).build())
@@ -506,7 +506,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsRuleRestrictActionEventsParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsRuleRestrictActionEventsParametersIsCopied() {
         final GitHubActionsRuleRestrictActionEventsParameters fixture =
                 ActionsCatalogFixtures.actionsRuleRestrictActionEventsParameters();
 
@@ -516,7 +516,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsRuleRestrictActionsActors_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsRuleRestrictActionsActorsIsCopied() {
         final GitHubActionsRuleRestrictActionsActors fixture =
                 ActionsCatalogFixtures.actionsRuleRestrictActionsActors();
 
@@ -526,7 +526,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsRuleRestrictActionsActorsParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsRuleRestrictActionsActorsParametersIsCopied() {
         final GitHubActionsRuleRestrictActionsActorsParameters fixture =
                 ActionsCatalogFixtures.actionsRuleRestrictActionsActorsParameters();
 
@@ -536,14 +536,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsSecrets_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsSecretsIsCopied() {
         final GitHubActionsSecrets fixture = ActionsCatalogFixtures.actionsSecrets();
 
         assertThat(GitHubActionsSecretsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsSetDefaultWorkflowPermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsSetDefaultWorkflowPermissionsIsCopied() {
         final GitHubActionsSetDefaultWorkflowPermissions fixture =
                 ActionsCatalogFixtures.actionsSetDefaultWorkflowPermissions();
 
@@ -553,14 +553,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void actionsVariables_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsVariablesIsCopied() {
         final GitHubActionsVariables fixture = ActionsCatalogFixtures.actionsVariables();
 
         assertThat(GitHubActionsVariablesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsWorkflowAccessToRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsWorkflowAccessToRepositoryIsCopied() {
         final GitHubActionsWorkflowAccessToRepository fixture =
                 ActionsCatalogFixtures.actionsWorkflowAccessToRepository();
 
@@ -570,7 +570,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void addCustomLabelsToSelfHostedRunnerForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCustomLabelsToSelfHostedRunnerForEnterprisePayloadIsCopied() {
         final GitHubAddCustomLabelsToSelfHostedRunnerForEnterprisePayload fixture =
                 ActionsCatalogFixtures.addCustomLabelsToSelfHostedRunnerForEnterprisePayload();
 
@@ -580,7 +580,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void addCustomLabelsToSelfHostedRunnerForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCustomLabelsToSelfHostedRunnerForOrgPayloadIsCopied() {
         final GitHubAddCustomLabelsToSelfHostedRunnerForOrgPayload fixture =
                 ActionsCatalogFixtures.addCustomLabelsToSelfHostedRunnerForOrgPayload();
 
@@ -590,7 +590,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void addCustomLabelsToSelfHostedRunnerForRepoPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCustomLabelsToSelfHostedRunnerForRepoPayloadIsCopied() {
         final GitHubAddCustomLabelsToSelfHostedRunnerForRepoPayload fixture =
                 ActionsCatalogFixtures.addCustomLabelsToSelfHostedRunnerForRepoPayload();
 
@@ -600,49 +600,49 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void artifact_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenArtifactIsCopied() {
         final GitHubArtifact fixture = ActionsCatalogFixtures.artifact();
 
         assertThat(GitHubArtifactBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void artifactWorkflowRun_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenArtifactWorkflowRunIsCopied() {
         final GitHubArtifactWorkflowRun fixture = ActionsCatalogFixtures.artifactWorkflowRun();
 
         assertThat(GitHubArtifactWorkflowRunBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void artifacts_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenArtifactsIsCopied() {
         final GitHubArtifacts fixture = ActionsCatalogFixtures.artifacts();
 
         assertThat(GitHubArtifactsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void authenticationToken_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAuthenticationTokenIsCopied() {
         final GitHubAuthenticationToken fixture = ActionsCatalogFixtures.authenticationToken();
 
         assertThat(GitHubAuthenticationTokenBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void concurrencyGroup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenConcurrencyGroupIsCopied() {
         final GitHubConcurrencyGroup fixture = ActionsCatalogFixtures.concurrencyGroup();
 
         assertThat(GitHubConcurrencyGroupBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void concurrencyGroupList_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenConcurrencyGroupListIsCopied() {
         final GitHubConcurrencyGroupList fixture = ActionsCatalogFixtures.concurrencyGroupList();
 
         assertThat(GitHubConcurrencyGroupListBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void concurrencyGroupListEntry_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenConcurrencyGroupListEntryIsCopied() {
         final GitHubConcurrencyGroupListEntry fixture = ActionsCatalogFixtures.concurrencyGroupListEntry();
 
         assertThat(GitHubConcurrencyGroupListEntryBuilder.builder(fixture).build())
@@ -650,14 +650,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void concurrencyGroupMember_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenConcurrencyGroupMemberIsCopied() {
         final GitHubConcurrencyGroupMember fixture = ActionsCatalogFixtures.concurrencyGroupMember();
 
         assertThat(GitHubConcurrencyGroupMemberBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void concurrencyGroupRunList_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenConcurrencyGroupRunListIsCopied() {
         final GitHubConcurrencyGroupRunList fixture = ActionsCatalogFixtures.concurrencyGroupRunList();
 
         assertThat(GitHubConcurrencyGroupRunListBuilder.builder(fixture).build())
@@ -665,7 +665,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void concurrencyGroupRunListEntry_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenConcurrencyGroupRunListEntryIsCopied() {
         final GitHubConcurrencyGroupRunListEntry fixture = ActionsCatalogFixtures.concurrencyGroupRunListEntry();
 
         assertThat(GitHubConcurrencyGroupRunListEntryBuilder.builder(fixture).build())
@@ -673,7 +673,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void concurrencyGroupRunMember_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenConcurrencyGroupRunMemberIsCopied() {
         final GitHubConcurrencyGroupRunMember fixture = ActionsCatalogFixtures.concurrencyGroupRunMember();
 
         assertThat(GitHubConcurrencyGroupRunMemberBuilder.builder(fixture).build())
@@ -681,7 +681,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createEnterpriseActionsPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateEnterpriseActionsPolicyPayloadIsCopied() {
         final GitHubCreateEnterpriseActionsPolicyPayload fixture =
                 ActionsCatalogFixtures.createEnterpriseActionsPolicyPayload();
 
@@ -691,7 +691,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createEnvironmentVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateEnvironmentVariablePayloadIsCopied() {
         final GitHubCreateEnvironmentVariablePayload fixture =
                 ActionsCatalogFixtures.createEnvironmentVariablePayload();
 
@@ -701,7 +701,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createHostedRunnerEnterpriseImage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateHostedRunnerEnterpriseImageIsCopied() {
         final GitHubCreateHostedRunnerEnterpriseImage fixture =
                 ActionsCatalogFixtures.createHostedRunnerEnterpriseImage();
 
@@ -711,7 +711,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createHostedRunnerForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateHostedRunnerForEnterprisePayloadIsCopied() {
         final GitHubCreateHostedRunnerForEnterprisePayload fixture =
                 ActionsCatalogFixtures.createHostedRunnerForEnterprisePayload();
 
@@ -721,7 +721,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createHostedRunnerForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateHostedRunnerForOrgPayloadIsCopied() {
         final GitHubCreateHostedRunnerForOrgPayload fixture = ActionsCatalogFixtures.createHostedRunnerForOrgPayload();
 
         assertThat(GitHubCreateHostedRunnerForOrgPayloadBuilder.builder(fixture).build())
@@ -729,7 +729,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createHostedRunnerImage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateHostedRunnerImageIsCopied() {
         final GitHubCreateHostedRunnerImage fixture = ActionsCatalogFixtures.createHostedRunnerImage();
 
         assertThat(GitHubCreateHostedRunnerImageBuilder.builder(fixture).build())
@@ -737,7 +737,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateEnvironmentSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateEnvironmentSecretPayloadIsCopied() {
         final GitHubCreateOrUpdateEnvironmentSecretPayload fixture =
                 ActionsCatalogFixtures.createOrUpdateEnvironmentSecretPayload();
 
@@ -747,7 +747,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateOrgSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateOrgSecretPayloadIsCopied() {
         final GitHubCreateOrUpdateOrgSecretPayload fixture = ActionsCatalogFixtures.createOrUpdateOrgSecretPayload();
 
         assertThat(GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(fixture).build())
@@ -755,7 +755,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateRepoSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateRepoSecretPayloadIsCopied() {
         final GitHubCreateOrUpdateRepoSecretPayload fixture = ActionsCatalogFixtures.createOrUpdateRepoSecretPayload();
 
         assertThat(GitHubCreateOrUpdateRepoSecretPayloadBuilder.builder(fixture).build())
@@ -763,7 +763,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createOrgActionsPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrgActionsPolicyPayloadIsCopied() {
         final GitHubCreateOrgActionsPolicyPayload fixture = ActionsCatalogFixtures.createOrgActionsPolicyPayload();
 
         assertThat(GitHubCreateOrgActionsPolicyPayloadBuilder.builder(fixture).build())
@@ -771,7 +771,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createOrgVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrgVariablePayloadIsCopied() {
         final GitHubCreateOrgVariablePayload fixture = ActionsCatalogFixtures.createOrgVariablePayload();
 
         assertThat(GitHubCreateOrgVariablePayloadBuilder.builder(fixture).build())
@@ -779,7 +779,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createRepoActionsPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepoActionsPolicyPayloadIsCopied() {
         final GitHubCreateRepoActionsPolicyPayload fixture = ActionsCatalogFixtures.createRepoActionsPolicyPayload();
 
         assertThat(GitHubCreateRepoActionsPolicyPayloadBuilder.builder(fixture).build())
@@ -787,7 +787,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createRepoVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateRepoVariablePayloadIsCopied() {
         final GitHubCreateRepoVariablePayload fixture = ActionsCatalogFixtures.createRepoVariablePayload();
 
         assertThat(GitHubCreateRepoVariablePayloadBuilder.builder(fixture).build())
@@ -795,7 +795,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createSelfHostedRunnerGroupForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateSelfHostedRunnerGroupForEnterprisePayloadIsCopied() {
         final GitHubCreateSelfHostedRunnerGroupForEnterprisePayload fixture =
                 ActionsCatalogFixtures.createSelfHostedRunnerGroupForEnterprisePayload();
 
@@ -805,7 +805,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createSelfHostedRunnerGroupForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateSelfHostedRunnerGroupForOrgPayloadIsCopied() {
         final GitHubCreateSelfHostedRunnerGroupForOrgPayload fixture =
                 ActionsCatalogFixtures.createSelfHostedRunnerGroupForOrgPayload();
 
@@ -815,7 +815,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void createWorkflowDispatchPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateWorkflowDispatchPayloadIsCopied() {
         final GitHubCreateWorkflowDispatchPayload fixture = ActionsCatalogFixtures.createWorkflowDispatchPayload();
 
         assertThat(GitHubCreateWorkflowDispatchPayloadBuilder.builder(fixture).build())
@@ -823,7 +823,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void deleteActionsCacheByKeyFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeleteActionsCacheByKeyFilterIsCopied() {
         final GitHubDeleteActionsCacheByKeyFilter fixture = ActionsCatalogFixtures.deleteActionsCacheByKeyFilter();
 
         assertThat(GitHubDeleteActionsCacheByKeyFilterBuilder.builder(fixture).build())
@@ -831,14 +831,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void environmentApprovals_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnvironmentApprovalsIsCopied() {
         final GitHubEnvironmentApprovals fixture = ActionsCatalogFixtures.environmentApprovals();
 
         assertThat(GitHubEnvironmentApprovalsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void environmentApprovalsEnvironment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnvironmentApprovalsEnvironmentIsCopied() {
         final GitHubEnvironmentApprovalsEnvironment fixture = ActionsCatalogFixtures.environmentApprovalsEnvironment();
 
         assertThat(GitHubEnvironmentApprovalsEnvironmentBuilder.builder(fixture).build())
@@ -846,7 +846,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void generateRunnerJitconfigForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGenerateRunnerJitconfigForEnterprisePayloadIsCopied() {
         final GitHubGenerateRunnerJitconfigForEnterprisePayload fixture =
                 ActionsCatalogFixtures.generateRunnerJitconfigForEnterprisePayload();
 
@@ -856,7 +856,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void generateRunnerJitconfigForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGenerateRunnerJitconfigForOrgPayloadIsCopied() {
         final GitHubGenerateRunnerJitconfigForOrgPayload fixture =
                 ActionsCatalogFixtures.generateRunnerJitconfigForOrgPayload();
 
@@ -866,7 +866,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void generateRunnerJitconfigForRepoPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGenerateRunnerJitconfigForRepoPayloadIsCopied() {
         final GitHubGenerateRunnerJitconfigForRepoPayload fixture =
                 ActionsCatalogFixtures.generateRunnerJitconfigForRepoPayload();
 
@@ -876,15 +876,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void getActionsCacheListFilter_shouldEqualItsBuilderCopy() {
-        final GitHubGetActionsCacheListFilter fixture = ActionsCatalogFixtures.getActionsCacheListFilter();
-
-        assertThat(GitHubGetActionsCacheListFilterBuilder.builder(fixture).build())
-                .isEqualTo(fixture);
-    }
-
-    @Test
-    void getConcurrencyGroupForRepositoryFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetConcurrencyGroupForRepositoryFilterIsCopied() {
         final GitHubGetConcurrencyGroupForRepositoryFilter fixture =
                 ActionsCatalogFixtures.getConcurrencyGroupForRepositoryFilter();
 
@@ -894,7 +886,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void getOrgActionsPoliciesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetOrgActionsPoliciesFilterIsCopied() {
         final GitHubGetOrgActionsPoliciesFilter fixture = ActionsCatalogFixtures.getOrgActionsPoliciesFilter();
 
         assertThat(GitHubGetOrgActionsPoliciesFilterBuilder.builder(fixture).build())
@@ -902,7 +894,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void getRepoActionsPoliciesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetRepoActionsPoliciesFilterIsCopied() {
         final GitHubGetRepoActionsPoliciesFilter fixture = ActionsCatalogFixtures.getRepoActionsPoliciesFilter();
 
         assertThat(GitHubGetRepoActionsPoliciesFilterBuilder.builder(fixture).build())
@@ -910,7 +902,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void getWorkflowRunAttemptFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetWorkflowRunAttemptFilterIsCopied() {
         final GitHubGetWorkflowRunAttemptFilter fixture = ActionsCatalogFixtures.getWorkflowRunAttemptFilter();
 
         assertThat(GitHubGetWorkflowRunAttemptFilterBuilder.builder(fixture).build())
@@ -918,35 +910,43 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void getWorkflowRunFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetWorkflowRunFilterIsCopied() {
         final GitHubGetWorkflowRunFilter fixture = ActionsCatalogFixtures.getWorkflowRunFilter();
 
         assertThat(GitHubGetWorkflowRunFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void job_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenJobIsCopied() {
         final GitHubJob fixture = ActionsCatalogFixtures.job();
 
         assertThat(GitHubJobBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void jobStep_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenJobStepIsCopied() {
         final GitHubJobStep fixture = ActionsCatalogFixtures.jobStep();
 
         assertThat(GitHubJobStepBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void jobs_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenJobsIsCopied() {
         final GitHubJobs fixture = ActionsCatalogFixtures.jobs();
 
         assertThat(GitHubJobsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listArtifactsForRepoFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListActionsCachesFilterIsCopied() {
+        final GitHubListActionsCachesFilter fixture = ActionsCatalogFixtures.listActionsCachesFilter();
+
+        assertThat(GitHubListActionsCachesFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenListArtifactsForRepoFilterIsCopied() {
         final GitHubListArtifactsForRepoFilter fixture = ActionsCatalogFixtures.listArtifactsForRepoFilter();
 
         assertThat(GitHubListArtifactsForRepoFilterBuilder.builder(fixture).build())
@@ -954,7 +954,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void listJobsForWorkflowRunFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListJobsForWorkflowRunFilterIsCopied() {
         final GitHubListJobsForWorkflowRunFilter fixture = ActionsCatalogFixtures.listJobsForWorkflowRunFilter();
 
         assertThat(GitHubListJobsForWorkflowRunFilterBuilder.builder(fixture).build())
@@ -962,7 +962,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void listSelfHostedRunnerGroupsForEnterpriseFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListSelfHostedRunnerGroupsForEnterpriseFilterIsCopied() {
         final GitHubListSelfHostedRunnerGroupsForEnterpriseFilter fixture =
                 ActionsCatalogFixtures.listSelfHostedRunnerGroupsForEnterpriseFilter();
 
@@ -972,7 +972,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void listSelfHostedRunnerGroupsForOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListSelfHostedRunnerGroupsForOrgFilterIsCopied() {
         final GitHubListSelfHostedRunnerGroupsForOrgFilter fixture =
                 ActionsCatalogFixtures.listSelfHostedRunnerGroupsForOrgFilter();
 
@@ -982,7 +982,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void listSelfHostedRunnersForEnterpriseFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListSelfHostedRunnersForEnterpriseFilterIsCopied() {
         final GitHubListSelfHostedRunnersForEnterpriseFilter fixture =
                 ActionsCatalogFixtures.listSelfHostedRunnersForEnterpriseFilter();
 
@@ -992,7 +992,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void listSelfHostedRunnersForOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListSelfHostedRunnersForOrgFilterIsCopied() {
         final GitHubListSelfHostedRunnersForOrgFilter fixture =
                 ActionsCatalogFixtures.listSelfHostedRunnersForOrgFilter();
 
@@ -1002,7 +1002,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void listSelfHostedRunnersForRepoFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListSelfHostedRunnersForRepoFilterIsCopied() {
         final GitHubListSelfHostedRunnersForRepoFilter fixture =
                 ActionsCatalogFixtures.listSelfHostedRunnersForRepoFilter();
 
@@ -1012,7 +1012,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void listWorkflowRunArtifactsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListWorkflowRunArtifactsFilterIsCopied() {
         final GitHubListWorkflowRunArtifactsFilter fixture = ActionsCatalogFixtures.listWorkflowRunArtifactsFilter();
 
         assertThat(GitHubListWorkflowRunArtifactsFilterBuilder.builder(fixture).build())
@@ -1020,14 +1020,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void listWorkflowRunsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListWorkflowRunsFilterIsCopied() {
         final GitHubListWorkflowRunsFilter fixture = ActionsCatalogFixtures.listWorkflowRunsFilter();
 
         assertThat(GitHubListWorkflowRunsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listWorkflowRunsForRepoFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListWorkflowRunsForRepoFilterIsCopied() {
         final GitHubListWorkflowRunsForRepoFilter fixture = ActionsCatalogFixtures.listWorkflowRunsForRepoFilter();
 
         assertThat(GitHubListWorkflowRunsForRepoFilterBuilder.builder(fixture).build())
@@ -1035,7 +1035,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void oidcCustomPropertyInclusion_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOidcCustomPropertyInclusionIsCopied() {
         final GitHubOidcCustomPropertyInclusion fixture = ActionsCatalogFixtures.oidcCustomPropertyInclusion();
 
         assertThat(GitHubOidcCustomPropertyInclusionBuilder.builder(fixture).build())
@@ -1043,7 +1043,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void oidcCustomPropertyInclusionInput_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOidcCustomPropertyInclusionInputIsCopied() {
         final GitHubOidcCustomPropertyInclusionInput fixture =
                 ActionsCatalogFixtures.oidcCustomPropertyInclusionInput();
 
@@ -1053,21 +1053,21 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void oidcCustomSub_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOidcCustomSubIsCopied() {
         final GitHubOidcCustomSub fixture = ActionsCatalogFixtures.oidcCustomSub();
 
         assertThat(GitHubOidcCustomSubBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void oidcCustomSubRepo_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOidcCustomSubRepoIsCopied() {
         final GitHubOidcCustomSubRepo fixture = ActionsCatalogFixtures.oidcCustomSubRepo();
 
         assertThat(GitHubOidcCustomSubRepoBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void organizationActionsSecrets_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationActionsSecretsIsCopied() {
         final GitHubOrganizationActionsSecrets fixture = ActionsCatalogFixtures.organizationActionsSecrets();
 
         assertThat(GitHubOrganizationActionsSecretsBuilder.builder(fixture).build())
@@ -1075,7 +1075,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void organizationActionsVariables_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationActionsVariablesIsCopied() {
         final GitHubOrganizationActionsVariables fixture = ActionsCatalogFixtures.organizationActionsVariables();
 
         assertThat(GitHubOrganizationActionsVariablesBuilder.builder(fixture).build())
@@ -1083,14 +1083,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void pendingDeployment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPendingDeploymentIsCopied() {
         final GitHubPendingDeployment fixture = ActionsCatalogFixtures.pendingDeployment();
 
         assertThat(GitHubPendingDeploymentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pendingDeploymentEnvironment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPendingDeploymentEnvironmentIsCopied() {
         final GitHubPendingDeploymentEnvironment fixture = ActionsCatalogFixtures.pendingDeploymentEnvironment();
 
         assertThat(GitHubPendingDeploymentEnvironmentBuilder.builder(fixture).build())
@@ -1098,7 +1098,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void pendingDeploymentReviewerEntry_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPendingDeploymentReviewerEntryIsCopied() {
         final GitHubPendingDeploymentReviewerEntry fixture = ActionsCatalogFixtures.pendingDeploymentReviewerEntry();
 
         assertThat(GitHubPendingDeploymentReviewerEntryBuilder.builder(fixture).build())
@@ -1106,14 +1106,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void publicIp_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPublicIpIsCopied() {
         final GitHubPublicIp fixture = ActionsCatalogFixtures.publicIp();
 
         assertThat(GitHubPublicIpBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void reRunJobForWorkflowRunPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReRunJobForWorkflowRunPayloadIsCopied() {
         final GitHubReRunJobForWorkflowRunPayload fixture = ActionsCatalogFixtures.reRunJobForWorkflowRunPayload();
 
         assertThat(GitHubReRunJobForWorkflowRunPayloadBuilder.builder(fixture).build())
@@ -1121,7 +1121,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void reRunWorkflowFailedJobsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReRunWorkflowFailedJobsPayloadIsCopied() {
         final GitHubReRunWorkflowFailedJobsPayload fixture = ActionsCatalogFixtures.reRunWorkflowFailedJobsPayload();
 
         assertThat(GitHubReRunWorkflowFailedJobsPayloadBuilder.builder(fixture).build())
@@ -1129,21 +1129,21 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void reRunWorkflowPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReRunWorkflowPayloadIsCopied() {
         final GitHubReRunWorkflowPayload fixture = ActionsCatalogFixtures.reRunWorkflowPayload();
 
         assertThat(GitHubReRunWorkflowPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void referencedWorkflow_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReferencedWorkflowIsCopied() {
         final GitHubReferencedWorkflow fixture = ActionsCatalogFixtures.referencedWorkflow();
 
         assertThat(GitHubReferencedWorkflowBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void reviewCustomGatesCommentRequired_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewCustomGatesCommentRequiredIsCopied() {
         final GitHubReviewCustomGatesCommentRequired fixture =
                 ActionsCatalogFixtures.reviewCustomGatesCommentRequired();
 
@@ -1153,7 +1153,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void reviewCustomGatesForRunPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewCustomGatesForRunPayloadIsCopied() {
         final GitHubReviewCustomGatesForRunPayload fixture = ActionsCatalogFixtures.reviewCustomGatesForRunPayload();
 
         assertThat(GitHubReviewCustomGatesForRunPayloadBuilder.builder(fixture).build())
@@ -1161,7 +1161,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void reviewCustomGatesStateRequired_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewCustomGatesStateRequiredIsCopied() {
         final GitHubReviewCustomGatesStateRequired fixture = ActionsCatalogFixtures.reviewCustomGatesStateRequired();
 
         assertThat(GitHubReviewCustomGatesStateRequiredBuilder.builder(fixture).build())
@@ -1169,7 +1169,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void reviewPendingDeploymentsForRunPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewPendingDeploymentsForRunPayloadIsCopied() {
         final GitHubReviewPendingDeploymentsForRunPayload fixture =
                 ActionsCatalogFixtures.reviewPendingDeploymentsForRunPayload();
 
@@ -1179,21 +1179,21 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void runner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerIsCopied() {
         final GitHubRunner fixture = ActionsCatalogFixtures.runner();
 
         assertThat(GitHubRunnerBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void runnerApplication_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerApplicationIsCopied() {
         final GitHubRunnerApplication fixture = ActionsCatalogFixtures.runnerApplication();
 
         assertThat(GitHubRunnerApplicationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void runnerGroupHostedRunners_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerGroupHostedRunnersIsCopied() {
         final GitHubRunnerGroupHostedRunners fixture = ActionsCatalogFixtures.runnerGroupHostedRunners();
 
         assertThat(GitHubRunnerGroupHostedRunnersBuilder.builder(fixture).build())
@@ -1201,7 +1201,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void runnerGroupOrganizationsForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerGroupOrganizationsForEnterpriseIsCopied() {
         final GitHubRunnerGroupOrganizationsForEnterprise fixture =
                 ActionsCatalogFixtures.runnerGroupOrganizationsForEnterprise();
 
@@ -1211,7 +1211,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void runnerGroupRepositories_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerGroupRepositoriesIsCopied() {
         final GitHubRunnerGroupRepositories fixture = ActionsCatalogFixtures.runnerGroupRepositories();
 
         assertThat(GitHubRunnerGroupRepositoriesBuilder.builder(fixture).build())
@@ -1219,14 +1219,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void runnerGroupRunners_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerGroupRunnersIsCopied() {
         final GitHubRunnerGroupRunners fixture = ActionsCatalogFixtures.runnerGroupRunners();
 
         assertThat(GitHubRunnerGroupRunnersBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void runnerGroupRunnersForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerGroupRunnersForEnterpriseIsCopied() {
         final GitHubRunnerGroupRunnersForEnterprise fixture = ActionsCatalogFixtures.runnerGroupRunnersForEnterprise();
 
         assertThat(GitHubRunnerGroupRunnersForEnterpriseBuilder.builder(fixture).build())
@@ -1234,21 +1234,21 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void runnerGroups_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerGroupsIsCopied() {
         final GitHubRunnerGroups fixture = ActionsCatalogFixtures.runnerGroups();
 
         assertThat(GitHubRunnerGroupsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void runnerGroupsEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerGroupsEnterpriseIsCopied() {
         final GitHubRunnerGroupsEnterprise fixture = ActionsCatalogFixtures.runnerGroupsEnterprise();
 
         assertThat(GitHubRunnerGroupsEnterpriseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void runnerGroupsForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerGroupsForEnterpriseIsCopied() {
         final GitHubRunnerGroupsForEnterprise fixture = ActionsCatalogFixtures.runnerGroupsForEnterprise();
 
         assertThat(GitHubRunnerGroupsForEnterpriseBuilder.builder(fixture).build())
@@ -1256,21 +1256,21 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void runnerGroupsOrg_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerGroupsOrgIsCopied() {
         final GitHubRunnerGroupsOrg fixture = ActionsCatalogFixtures.runnerGroupsOrg();
 
         assertThat(GitHubRunnerGroupsOrgBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void runnerJitConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerJitConfigIsCopied() {
         final GitHubRunnerJitConfig fixture = ActionsCatalogFixtures.runnerJitConfig();
 
         assertThat(GitHubRunnerJitConfigBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void runnerJitConfigForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerJitConfigForEnterpriseIsCopied() {
         final GitHubRunnerJitConfigForEnterprise fixture = ActionsCatalogFixtures.runnerJitConfigForEnterprise();
 
         assertThat(GitHubRunnerJitConfigForEnterpriseBuilder.builder(fixture).build())
@@ -1278,21 +1278,21 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void runnerLabel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerLabelIsCopied() {
         final GitHubRunnerLabel fixture = ActionsCatalogFixtures.runnerLabel();
 
         assertThat(GitHubRunnerLabelBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void runnerLabels_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerLabelsIsCopied() {
         final GitHubRunnerLabels fixture = ActionsCatalogFixtures.runnerLabels();
 
         assertThat(GitHubRunnerLabelsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void runnerLabelsForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerLabelsForEnterpriseIsCopied() {
         final GitHubRunnerLabelsForEnterprise fixture = ActionsCatalogFixtures.runnerLabelsForEnterprise();
 
         assertThat(GitHubRunnerLabelsForEnterpriseBuilder.builder(fixture).build())
@@ -1300,7 +1300,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void runnerVersionDeprecation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerVersionDeprecationIsCopied() {
         final GitHubRunnerVersionDeprecation fixture = ActionsCatalogFixtures.runnerVersionDeprecation();
 
         assertThat(GitHubRunnerVersionDeprecationBuilder.builder(fixture).build())
@@ -1308,7 +1308,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void runnerVersionDeprecationForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnerVersionDeprecationForEnterpriseIsCopied() {
         final GitHubRunnerVersionDeprecationForEnterprise fixture =
                 ActionsCatalogFixtures.runnerVersionDeprecationForEnterprise();
 
@@ -1318,28 +1318,28 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void runners_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnersIsCopied() {
         final GitHubRunners fixture = ActionsCatalogFixtures.runners();
 
         assertThat(GitHubRunnersBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void runnersForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRunnersForEnterpriseIsCopied() {
         final GitHubRunnersForEnterprise fixture = ActionsCatalogFixtures.runnersForEnterprise();
 
         assertThat(GitHubRunnersForEnterpriseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void selectedActions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSelectedActionsIsCopied() {
         final GitHubSelectedActions fixture = ActionsCatalogFixtures.selectedActions();
 
         assertThat(GitHubSelectedActionsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void selectedOrganizationsEnabledActions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSelectedOrganizationsEnabledActionsIsCopied() {
         final GitHubSelectedOrganizationsEnabledActions fixture =
                 ActionsCatalogFixtures.selectedOrganizationsEnabledActions();
 
@@ -1349,14 +1349,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void selectedRepositories_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSelectedRepositoriesIsCopied() {
         final GitHubSelectedRepositories fixture = ActionsCatalogFixtures.selectedRepositories();
 
         assertThat(GitHubSelectedRepositoriesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void selectedRepositoriesEnabledActions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSelectedRepositoriesEnabledActionsIsCopied() {
         final GitHubSelectedRepositoriesEnabledActions fixture =
                 ActionsCatalogFixtures.selectedRepositoriesEnabledActions();
 
@@ -1366,7 +1366,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void selectedRepositoriesSelfHostedRunners_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSelectedRepositoriesSelfHostedRunnersIsCopied() {
         final GitHubSelectedRepositoriesSelfHostedRunners fixture =
                 ActionsCatalogFixtures.selectedRepositoriesSelfHostedRunners();
 
@@ -1376,7 +1376,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void selfHostedRunnersPermissionsForEnterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSelfHostedRunnersPermissionsForEnterpriseIsCopied() {
         final GitHubSelfHostedRunnersPermissionsForEnterprise fixture =
                 ActionsCatalogFixtures.selfHostedRunnersPermissionsForEnterprise();
 
@@ -1386,7 +1386,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void selfHostedRunnersSettings_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSelfHostedRunnersSettingsIsCopied() {
         final GitHubSelfHostedRunnersSettings fixture = ActionsCatalogFixtures.selfHostedRunnersSettings();
 
         assertThat(GitHubSelfHostedRunnersSettingsBuilder.builder(fixture).build())
@@ -1394,7 +1394,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setCustomLabelsForSelfHostedRunnerForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCustomLabelsForSelfHostedRunnerForEnterprisePayloadIsCopied() {
         final GitHubSetCustomLabelsForSelfHostedRunnerForEnterprisePayload fixture =
                 ActionsCatalogFixtures.setCustomLabelsForSelfHostedRunnerForEnterprisePayload();
 
@@ -1404,7 +1404,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setCustomLabelsForSelfHostedRunnerForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCustomLabelsForSelfHostedRunnerForOrgPayloadIsCopied() {
         final GitHubSetCustomLabelsForSelfHostedRunnerForOrgPayload fixture =
                 ActionsCatalogFixtures.setCustomLabelsForSelfHostedRunnerForOrgPayload();
 
@@ -1414,7 +1414,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setCustomLabelsForSelfHostedRunnerForRepoPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCustomLabelsForSelfHostedRunnerForRepoPayloadIsCopied() {
         final GitHubSetCustomLabelsForSelfHostedRunnerForRepoPayload fixture =
                 ActionsCatalogFixtures.setCustomLabelsForSelfHostedRunnerForRepoPayload();
 
@@ -1424,7 +1424,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setCustomOidcSubClaimForRepoPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCustomOidcSubClaimForRepoPayloadIsCopied() {
         final GitHubSetCustomOidcSubClaimForRepoPayload fixture =
                 ActionsCatalogFixtures.setCustomOidcSubClaimForRepoPayload();
 
@@ -1434,7 +1434,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setGithubActionsPermissionsEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetGithubActionsPermissionsEnterprisePayloadIsCopied() {
         final GitHubSetGithubActionsPermissionsEnterprisePayload fixture =
                 ActionsCatalogFixtures.setGithubActionsPermissionsEnterprisePayload();
 
@@ -1444,7 +1444,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setGithubActionsPermissionsOrganizationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetGithubActionsPermissionsOrganizationPayloadIsCopied() {
         final GitHubSetGithubActionsPermissionsOrganizationPayload fixture =
                 ActionsCatalogFixtures.setGithubActionsPermissionsOrganizationPayload();
 
@@ -1454,7 +1454,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setGithubActionsPermissionsRepositoryPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetGithubActionsPermissionsRepositoryPayloadIsCopied() {
         final GitHubSetGithubActionsPermissionsRepositoryPayload fixture =
                 ActionsCatalogFixtures.setGithubActionsPermissionsRepositoryPayload();
 
@@ -1464,7 +1464,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setOrgAccessToSelfHostedRunnerGroupInEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetOrgAccessToSelfHostedRunnerGroupInEnterprisePayloadIsCopied() {
         final GitHubSetOrgAccessToSelfHostedRunnerGroupInEnterprisePayload fixture =
                 ActionsCatalogFixtures.setOrgAccessToSelfHostedRunnerGroupInEnterprisePayload();
 
@@ -1474,7 +1474,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setRepoAccessToSelfHostedRunnerGroupInOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetRepoAccessToSelfHostedRunnerGroupInOrgPayloadIsCopied() {
         final GitHubSetRepoAccessToSelfHostedRunnerGroupInOrgPayload fixture =
                 ActionsCatalogFixtures.setRepoAccessToSelfHostedRunnerGroupInOrgPayload();
 
@@ -1484,7 +1484,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setSelectedOrganizationsEnabledGithubActionsEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelectedOrganizationsEnabledGithubActionsEnterprisePayloadIsCopied() {
         final GitHubSetSelectedOrganizationsEnabledGithubActionsEnterprisePayload fixture =
                 ActionsCatalogFixtures.setSelectedOrganizationsEnabledGithubActionsEnterprisePayload();
 
@@ -1494,7 +1494,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setSelectedReposForOrgSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelectedReposForOrgSecretPayloadIsCopied() {
         final GitHubSetSelectedReposForOrgSecretPayload fixture =
                 ActionsCatalogFixtures.setSelectedReposForOrgSecretPayload();
 
@@ -1504,7 +1504,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setSelectedReposForOrgVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelectedReposForOrgVariablePayloadIsCopied() {
         final GitHubSetSelectedReposForOrgVariablePayload fixture =
                 ActionsCatalogFixtures.setSelectedReposForOrgVariablePayload();
 
@@ -1514,7 +1514,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setSelectedRepositoriesEnabledGithubActionsOrganizationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelectedRepositoriesEnabledGithubActionsOrganizationPayloadIsCopied() {
         final GitHubSetSelectedRepositoriesEnabledGithubActionsOrganizationPayload fixture =
                 ActionsCatalogFixtures.setSelectedRepositoriesEnabledGithubActionsOrganizationPayload();
 
@@ -1524,7 +1524,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setSelectedRepositoriesSelfHostedRunnersOrganizationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelectedRepositoriesSelfHostedRunnersOrganizationPayloadIsCopied() {
         final GitHubSetSelectedRepositoriesSelfHostedRunnersOrganizationPayload fixture =
                 ActionsCatalogFixtures.setSelectedRepositoriesSelfHostedRunnersOrganizationPayload();
 
@@ -1534,7 +1534,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setSelfHostedRunnersInGroupForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelfHostedRunnersInGroupForEnterprisePayloadIsCopied() {
         final GitHubSetSelfHostedRunnersInGroupForEnterprisePayload fixture =
                 ActionsCatalogFixtures.setSelfHostedRunnersInGroupForEnterprisePayload();
 
@@ -1544,7 +1544,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setSelfHostedRunnersInGroupForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelfHostedRunnersInGroupForOrgPayloadIsCopied() {
         final GitHubSetSelfHostedRunnersInGroupForOrgPayload fixture =
                 ActionsCatalogFixtures.setSelfHostedRunnersInGroupForOrgPayload();
 
@@ -1554,7 +1554,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setSelfHostedRunnersPermissionsEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelfHostedRunnersPermissionsEnterprisePayloadIsCopied() {
         final GitHubSetSelfHostedRunnersPermissionsEnterprisePayload fixture =
                 ActionsCatalogFixtures.setSelfHostedRunnersPermissionsEnterprisePayload();
 
@@ -1564,7 +1564,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void setSelfHostedRunnersPermissionsOrganizationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelfHostedRunnersPermissionsOrganizationPayloadIsCopied() {
         final GitHubSetSelfHostedRunnersPermissionsOrganizationPayload fixture =
                 ActionsCatalogFixtures.setSelfHostedRunnersPermissionsOrganizationPayload();
 
@@ -1574,7 +1574,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseActionsPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseActionsPolicyPayloadIsCopied() {
         final GitHubUpdateEnterpriseActionsPolicyPayload fixture =
                 ActionsCatalogFixtures.updateEnterpriseActionsPolicyPayload();
 
@@ -1584,7 +1584,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateEnvironmentVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnvironmentVariablePayloadIsCopied() {
         final GitHubUpdateEnvironmentVariablePayload fixture =
                 ActionsCatalogFixtures.updateEnvironmentVariablePayload();
 
@@ -1594,7 +1594,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateHostedRunnerForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateHostedRunnerForEnterprisePayloadIsCopied() {
         final GitHubUpdateHostedRunnerForEnterprisePayload fixture =
                 ActionsCatalogFixtures.updateHostedRunnerForEnterprisePayload();
 
@@ -1604,7 +1604,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateHostedRunnerForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateHostedRunnerForOrgPayloadIsCopied() {
         final GitHubUpdateHostedRunnerForOrgPayload fixture = ActionsCatalogFixtures.updateHostedRunnerForOrgPayload();
 
         assertThat(GitHubUpdateHostedRunnerForOrgPayloadBuilder.builder(fixture).build())
@@ -1612,7 +1612,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateOidcCustomSubTemplateForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOidcCustomSubTemplateForOrgPayloadIsCopied() {
         final GitHubUpdateOidcCustomSubTemplateForOrgPayload fixture =
                 ActionsCatalogFixtures.updateOidcCustomSubTemplateForOrgPayload();
 
@@ -1622,7 +1622,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateOrgActionsPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrgActionsPolicyPayloadIsCopied() {
         final GitHubUpdateOrgActionsPolicyPayload fixture = ActionsCatalogFixtures.updateOrgActionsPolicyPayload();
 
         assertThat(GitHubUpdateOrgActionsPolicyPayloadBuilder.builder(fixture).build())
@@ -1630,7 +1630,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateOrgVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrgVariablePayloadIsCopied() {
         final GitHubUpdateOrgVariablePayload fixture = ActionsCatalogFixtures.updateOrgVariablePayload();
 
         assertThat(GitHubUpdateOrgVariablePayloadBuilder.builder(fixture).build())
@@ -1638,7 +1638,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateRepoActionsPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateRepoActionsPolicyPayloadIsCopied() {
         final GitHubUpdateRepoActionsPolicyPayload fixture = ActionsCatalogFixtures.updateRepoActionsPolicyPayload();
 
         assertThat(GitHubUpdateRepoActionsPolicyPayloadBuilder.builder(fixture).build())
@@ -1646,7 +1646,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateRepoVariablePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateRepoVariablePayloadIsCopied() {
         final GitHubUpdateRepoVariablePayload fixture = ActionsCatalogFixtures.updateRepoVariablePayload();
 
         assertThat(GitHubUpdateRepoVariablePayloadBuilder.builder(fixture).build())
@@ -1654,7 +1654,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateSelfHostedRunnerGroupForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateSelfHostedRunnerGroupForEnterprisePayloadIsCopied() {
         final GitHubUpdateSelfHostedRunnerGroupForEnterprisePayload fixture =
                 ActionsCatalogFixtures.updateSelfHostedRunnerGroupForEnterprisePayload();
 
@@ -1664,7 +1664,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void updateSelfHostedRunnerGroupForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateSelfHostedRunnerGroupForOrgPayloadIsCopied() {
         final GitHubUpdateSelfHostedRunnerGroupForOrgPayload fixture =
                 ActionsCatalogFixtures.updateSelfHostedRunnerGroupForOrgPayload();
 
@@ -1674,14 +1674,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void workflow_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowIsCopied() {
         final GitHubWorkflow fixture = ActionsCatalogFixtures.workflow();
 
         assertThat(GitHubWorkflowBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void workflowDispatchResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowDispatchResponseIsCopied() {
         final GitHubWorkflowDispatchResponse fixture = ActionsCatalogFixtures.workflowDispatchResponse();
 
         assertThat(GitHubWorkflowDispatchResponseBuilder.builder(fixture).build())
@@ -1689,21 +1689,21 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void workflowRun_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowRunIsCopied() {
         final GitHubWorkflowRun fixture = ActionsCatalogFixtures.workflowRun();
 
         assertThat(GitHubWorkflowRunBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void workflowRunUsage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowRunUsageIsCopied() {
         final GitHubWorkflowRunUsage fixture = ActionsCatalogFixtures.workflowRunUsage();
 
         assertThat(GitHubWorkflowRunUsageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void workflowRunUsageBillable_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowRunUsageBillableIsCopied() {
         final GitHubWorkflowRunUsageBillable fixture = ActionsCatalogFixtures.workflowRunUsageBillable();
 
         assertThat(GitHubWorkflowRunUsageBillableBuilder.builder(fixture).build())
@@ -1711,7 +1711,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void workflowRunUsageBillableOs_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowRunUsageBillableOsIsCopied() {
         final GitHubWorkflowRunUsageBillableOs fixture = ActionsCatalogFixtures.workflowRunUsageBillableOs();
 
         assertThat(GitHubWorkflowRunUsageBillableOsBuilder.builder(fixture).build())
@@ -1719,35 +1719,35 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void workflowRunUsageJobRun_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowRunUsageJobRunIsCopied() {
         final GitHubWorkflowRunUsageJobRun fixture = ActionsCatalogFixtures.workflowRunUsageJobRun();
 
         assertThat(GitHubWorkflowRunUsageJobRunBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void workflowRuns_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowRunsIsCopied() {
         final GitHubWorkflowRuns fixture = ActionsCatalogFixtures.workflowRuns();
 
         assertThat(GitHubWorkflowRunsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void workflowUsage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowUsageIsCopied() {
         final GitHubWorkflowUsage fixture = ActionsCatalogFixtures.workflowUsage();
 
         assertThat(GitHubWorkflowUsageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void workflowUsageBillable_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowUsageBillableIsCopied() {
         final GitHubWorkflowUsageBillable fixture = ActionsCatalogFixtures.workflowUsageBillable();
 
         assertThat(GitHubWorkflowUsageBillableBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void workflowUsageBillableOs_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowUsageBillableOsIsCopied() {
         final GitHubWorkflowUsageBillableOs fixture = ActionsCatalogFixtures.workflowUsageBillableOs();
 
         assertThat(GitHubWorkflowUsageBillableOsBuilder.builder(fixture).build())
@@ -1755,7 +1755,7 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
-    void workflows_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWorkflowsIsCopied() {
         final GitHubWorkflows fixture = ActionsCatalogFixtures.workflows();
 
         assertThat(GitHubWorkflowsBuilder.builder(fixture).build()).isEqualTo(fixture);

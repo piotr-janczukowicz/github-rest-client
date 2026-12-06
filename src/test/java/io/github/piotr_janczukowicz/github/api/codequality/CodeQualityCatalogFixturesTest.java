@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 class CodeQualityCatalogFixturesTest {
 
     @Test
-    void codeQualityFinding_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeQualityFindingIsCopied() {
         final GitHubCodeQualityFinding fixture = CodeQualityCatalogFixtures.codeQualityFinding();
 
         assertThat(GitHubCodeQualityFindingBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeQualityFindingLocation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeQualityFindingLocationIsCopied() {
         final GitHubCodeQualityFindingLocation fixture = CodeQualityCatalogFixtures.codeQualityFindingLocation();
 
         assertThat(GitHubCodeQualityFindingLocationBuilder.builder(fixture).build())
@@ -24,7 +24,7 @@ class CodeQualityCatalogFixturesTest {
     }
 
     @Test
-    void codeQualityFindingMessage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeQualityFindingMessageIsCopied() {
         final GitHubCodeQualityFindingMessage fixture = CodeQualityCatalogFixtures.codeQualityFindingMessage();
 
         assertThat(GitHubCodeQualityFindingMessageBuilder.builder(fixture).build())
@@ -32,28 +32,28 @@ class CodeQualityCatalogFixturesTest {
     }
 
     @Test
-    void codeQualityFindingRule_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeQualityFindingRuleIsCopied() {
         final GitHubCodeQualityFindingRule fixture = CodeQualityCatalogFixtures.codeQualityFindingRule();
 
         assertThat(GitHubCodeQualityFindingRuleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeQualitySetup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeQualitySetupIsCopied() {
         final GitHubCodeQualitySetup fixture = CodeQualityCatalogFixtures.codeQualitySetup();
 
         assertThat(GitHubCodeQualitySetupBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeQualitySetupUpdate_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeQualitySetupUpdateIsCopied() {
         final GitHubCodeQualitySetupUpdate fixture = CodeQualityCatalogFixtures.codeQualitySetupUpdate();
 
         assertThat(GitHubCodeQualitySetupUpdateBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeQualitySetupUpdateResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeQualitySetupUpdateResponseIsCopied() {
         final GitHubCodeQualitySetupUpdateResponse fixture =
                 CodeQualityCatalogFixtures.codeQualitySetupUpdateResponse();
 
@@ -62,7 +62,7 @@ class CodeQualityCatalogFixturesTest {
     }
 
     @Test
-    void listFindingsForRepoFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListFindingsForRepoFilterIsCopied() {
         final GitHubListFindingsForRepoFilter fixture = CodeQualityCatalogFixtures.listFindingsForRepoFilter();
 
         assertThat(GitHubListFindingsForRepoFilterBuilder.builder(fixture).build())

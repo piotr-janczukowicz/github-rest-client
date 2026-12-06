@@ -25,7 +25,7 @@ class GitHubPullRequestSimpleLinksTest {
                 Arguments.of("issue", valid().issue(null)),
                 Arguments.of("reviewComments", valid().reviewComments(null)),
                 Arguments.of("reviewComment", valid().reviewComment(null)),
-                Arguments.of("selfLink", valid().selfLink(null)));
+                Arguments.of("self", valid().self(null)));
     }
 
     @MethodSource("requiredComponents")

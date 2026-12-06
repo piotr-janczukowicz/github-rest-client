@@ -3,6 +3,7 @@ package io.github.piotr_janczukowicz.github.api.issues;
 import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorAssociation;
 import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssueState;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueStateReason;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueTypeColor;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMilestoneState;
@@ -12,7 +13,9 @@ import java.util.List;
 
 public final class IssuesCatalogFixtures {
 
-    private IssuesCatalogFixtures() {}
+    private IssuesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAddAssigneesAssigneeDetails addAssigneesAssigneeDetails() {
         return GitHubAddAssigneesAssigneeDetailsBuilder.builder()
@@ -97,6 +100,20 @@ public final class IssuesCatalogFixtures {
                 .build();
     }
 
+    public static GitHubCreateIssuePayload createIssuePayload() {
+        return GitHubCreateIssuePayloadBuilder.builder()
+                .title(GitHubCreateIssueTitle.of("text"))
+                .body("body")
+                .status("In progress")
+                .milestone(OptionalNull.of(GitHubIssueMilestoneReference.of("text")))
+                .labels(List.of(GitHubCreateIssueLabel.of("text")))
+                .assignees(List.of("assignee"))
+                .issueFieldValues(List.of(createIssueFieldValue()))
+                .type(OptionalNull.of("Epic"))
+                .parentIssueId(3_000_000_000L)
+                .build();
+    }
+
     public static GitHubCreateLabelPayload createLabelPayload() {
         return GitHubCreateLabelPayloadBuilder.builder()
                 .name("name")
@@ -111,20 +128,6 @@ public final class IssuesCatalogFixtures {
                 .state(GitHubMilestoneState.OPEN)
                 .description("description")
                 .dueOn(Instant.parse("2026-01-01T00:00:00Z"))
-                .build();
-    }
-
-    public static GitHubCreatePayload createPayload() {
-        return GitHubCreatePayloadBuilder.builder()
-                .title(GitHubCreateIssueTitle.of("text"))
-                .body("body")
-                .status("In progress")
-                .milestone(OptionalNull.of(GitHubIssueMilestoneReference.of("text")))
-                .labels(List.of(GitHubCreateIssueLabel.of("text")))
-                .assignees(List.of("assignee"))
-                .issueFieldValues(List.of(createIssueFieldValue()))
-                .type(OptionalNull.of("Epic"))
-                .parentIssueId(3_000_000_000L)
                 .build();
     }
 
@@ -337,7 +340,7 @@ public final class IssuesCatalogFixtures {
                 .eventsUrl("events_url")
                 .htmlUrl("html_url")
                 .number(1)
-                .state("open")
+                .state(GitHubIssueState.OPEN)
                 .status(CommonCatalogFixtures.issueStatus())
                 .stateReason(GitHubIssueStateReason.COMPLETED)
                 .title("Widget creation fails in Safari on OS X 10.8")
@@ -461,8 +464,14 @@ public final class IssuesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubListFilter listFilter() {
-        return GitHubListFilterBuilder.builder()
+    public static GitHubListIssueArtifactsFilter listIssueArtifactsFilter() {
+        return GitHubListIssueArtifactsFilterBuilder.builder()
+                .type(GitHubListIssueArtifactsType.GENERIC)
+                .build();
+    }
+
+    public static GitHubListIssuesFilter listIssuesFilter() {
+        return GitHubListIssuesFilterBuilder.builder()
                 .filter(GitHubListIssuesFilterKind.ASSIGNED)
                 .state(GitHubListIssuesState.OPEN)
                 .labels("labels")
@@ -476,8 +485,8 @@ public final class IssuesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubListForAuthenticatedUserFilter listForAuthenticatedUserFilter() {
-        return GitHubListForAuthenticatedUserFilterBuilder.builder()
+    public static GitHubListIssuesForAuthenticatedUserFilter listIssuesForAuthenticatedUserFilter() {
+        return GitHubListIssuesForAuthenticatedUserFilterBuilder.builder()
                 .filter(GitHubListIssuesFilterKind.ASSIGNED)
                 .state(GitHubListIssuesState.OPEN)
                 .labels("labels")
@@ -487,8 +496,8 @@ public final class IssuesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubListForOrgFilter listForOrgFilter() {
-        return GitHubListForOrgFilterBuilder.builder()
+    public static GitHubListIssuesForOrgFilter listIssuesForOrgFilter() {
+        return GitHubListIssuesForOrgFilterBuilder.builder()
                 .filter(GitHubListIssuesFilterKind.ASSIGNED)
                 .state(GitHubListIssuesState.OPEN)
                 .labels("labels")
@@ -499,8 +508,8 @@ public final class IssuesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubListForRepoFilter listForRepoFilter() {
-        return GitHubListForRepoFilterBuilder.builder()
+    public static GitHubListIssuesForRepoFilter listIssuesForRepoFilter() {
+        return GitHubListIssuesForRepoFilterBuilder.builder()
                 .milestone("milestone")
                 .state(GitHubListIssuesState.OPEN)
                 .assignee("assignee")
@@ -512,12 +521,6 @@ public final class IssuesCatalogFixtures {
                 .sort(GitHubListIssuesSort.CREATED)
                 .direction(GitHubDirection.ASC)
                 .since(Instant.parse("2026-01-01T00:00:00Z"))
-                .build();
-    }
-
-    public static GitHubListIssueArtifactsFilter listIssueArtifactsFilter() {
-        return GitHubListIssueArtifactsFilterBuilder.builder()
-                .type(GitHubListIssueArtifactsType.GENERIC)
                 .build();
     }
 
@@ -536,8 +539,8 @@ public final class IssuesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubLockPayload lockPayload() {
-        return GitHubLockPayloadBuilder.builder()
+    public static GitHubLockIssuePayload lockIssuePayload() {
+        return GitHubLockIssuePayloadBuilder.builder()
                 .lockReason(GitHubIssueLockReason.OFF_TOPIC)
                 .build();
     }
@@ -687,6 +690,22 @@ public final class IssuesCatalogFixtures {
                 .build();
     }
 
+    public static GitHubUpdateIssuePayload updateIssuePayload() {
+        return GitHubUpdateIssuePayloadBuilder.builder()
+                .title(OptionalNull.of(GitHubUpdateIssueTitle.of("text")))
+                .body(OptionalNull.of("body"))
+                .state(GitHubIssueState.OPEN)
+                .status("In progress")
+                .stateReason(OptionalNull.of(GitHubIssueStateReason.COMPLETED))
+                .duplicateIssueId(3_000_000_000L)
+                .milestone(OptionalNull.of(GitHubIssueMilestoneReference.of("text")))
+                .labels(List.of(GitHubUpdateIssueLabel.of("text")))
+                .assignees(List.of(GitHubUpdateIssueAssignee.of("text")))
+                .issueFieldValues(List.of(updateIssueFieldValue()))
+                .type(OptionalNull.of(GitHubUpdateIssueType.of("text")))
+                .build();
+    }
+
     public static GitHubUpdateIssueTypeDetails updateIssueTypeDetails() {
         return GitHubUpdateIssueTypeDetailsBuilder.builder()
                 .value(OptionalNull.of("Epic"))
@@ -711,22 +730,6 @@ public final class IssuesCatalogFixtures {
                 .state(GitHubMilestoneState.OPEN)
                 .description("description")
                 .dueOn(Instant.parse("2026-01-01T00:00:00Z"))
-                .build();
-    }
-
-    public static GitHubUpdatePayload updatePayload() {
-        return GitHubUpdatePayloadBuilder.builder()
-                .title(OptionalNull.of(GitHubUpdateIssueTitle.of("text")))
-                .body(OptionalNull.of("body"))
-                .state(GitHubIssueUpdateState.OPEN)
-                .status("In progress")
-                .stateReason(OptionalNull.of(GitHubIssueStateReason.COMPLETED))
-                .duplicateIssueId(3_000_000_000L)
-                .milestone(OptionalNull.of(GitHubIssueMilestoneReference.of("text")))
-                .labels(List.of(GitHubUpdateIssueLabel.of("text")))
-                .assignees(List.of(GitHubUpdateIssueAssignee.of("text")))
-                .issueFieldValues(List.of(updateIssueFieldValue()))
-                .type(OptionalNull.of(GitHubUpdateIssueType.of("text")))
                 .build();
     }
 }

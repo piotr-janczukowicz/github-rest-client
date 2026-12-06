@@ -1,15 +1,13 @@
 package io.github.piotr_janczukowicz.github.api.pullrequests;
 
-import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentSide;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentSubjectType;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubCreateReviewCommentPayload(
         String body,
         String commitId,
@@ -22,8 +20,8 @@ public record GitHubCreateReviewCommentPayload(
         @Nullable Long inReplyTo,
         @Nullable GitHubPullRequestReviewCommentSubjectType subjectType) {
     public GitHubCreateReviewCommentPayload {
-        requireNotBlank(body, "body");
-        requireNotBlank(commitId, "commitId");
-        requireNotBlank(path, "path");
+        requireNonNull(body, "body");
+        requireNonNull(commitId, "commitId");
+        requireNonNull(path, "path");
     }
 }

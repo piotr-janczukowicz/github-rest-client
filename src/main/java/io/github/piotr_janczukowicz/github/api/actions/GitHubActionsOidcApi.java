@@ -54,7 +54,8 @@ public final class GitHubActionsOidcApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubOidcCustomPropertyInclusion> listOidcCustomPropertyInclusionsForEnterprise(
             final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "oidc/list-oidc-custom-property-inclusions-for-enterprise", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(LIST_OIDC_CUSTOM_PROPERTY_INCLUSIONS_FOR, enterprise), OIDC_CUSTOM_PROPERTY_INCLUSION_LIST_TYPE);
@@ -77,7 +78,8 @@ public final class GitHubActionsOidcApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubOidcCustomPropertyInclusion createOidcCustomPropertyInclusionForEnterprise(
             final String enterprise, final GitHubOidcCustomPropertyInclusionInput payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "oidc/create-oidc-custom-property-inclusion-for-enterprise", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -90,7 +92,7 @@ public final class GitHubActionsOidcApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/actions/oidc/customization/properties/repo/{custom_property_name}}).
      *
      * @param enterprise the enterprise
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @throws IllegalArgumentException if {@code enterprise} or {@code customPropertyName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -100,7 +102,8 @@ public final class GitHubActionsOidcApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteOidcCustomPropertyInclusionForEnterprise(final String enterprise, final String customPropertyName)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor(
+                "oidc/delete-oidc-custom-property-inclusion-for-enterprise", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(customPropertyName, "customPropertyName");
         caller.send(delete(DELETE_OIDC_CUSTOM_PROPERTY_INCLUSION_FO, enterprise, customPropertyName));
@@ -121,7 +124,7 @@ public final class GitHubActionsOidcApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubOidcCustomPropertyInclusion> listOidcCustomPropertyInclusionsForOrg(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("oidc/list-oidc-custom-property-inclusions-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
                 get(LIST_OIDC_CUSTOM_PROPERTY_INCLUSIONS_F_2, org), OIDC_CUSTOM_PROPERTY_INCLUSION_LIST_TYPE);
@@ -144,7 +147,7 @@ public final class GitHubActionsOidcApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubOidcCustomPropertyInclusion createOidcCustomPropertyInclusionForOrg(
             final String org, final GitHubOidcCustomPropertyInclusionInput payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("oidc/create-oidc-custom-property-inclusion-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -157,7 +160,7 @@ public final class GitHubActionsOidcApi extends GitHubResourceApi {
      * /orgs/{org}/actions/oidc/customization/properties/repo/{custom_property_name}}).
      *
      * @param org the org
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @throws IllegalArgumentException if {@code org} or {@code customPropertyName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -167,7 +170,7 @@ public final class GitHubActionsOidcApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteOidcCustomPropertyInclusionForOrg(final String org, final String customPropertyName)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("oidc/delete-oidc-custom-property-inclusion-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(customPropertyName, "customPropertyName");
         caller.send(delete(DELETE_OIDC_CUSTOM_PROPERTY_INCLUSION__2, org, customPropertyName));
@@ -257,7 +260,7 @@ public final class GitHubActionsOidcApi extends GitHubResourceApi {
     public void setActionsOidcCustomIssuerPolicyForEnterprise(
             final String enterprise, final GitHubActionsOidcCustomIssuerPolicyForEnterprise payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("actions/set-actions-oidc-custom-issuer-policy-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(SET_ACTIONS_OIDC_CUSTOM_ISSUER_POLICY_FO, enterprise), payload));

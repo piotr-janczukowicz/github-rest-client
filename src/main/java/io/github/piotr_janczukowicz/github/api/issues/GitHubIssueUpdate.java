@@ -3,7 +3,6 @@ package io.github.piotr_janczukowicz.github.api.issues;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorAssociation;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIntegration;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueComment;
@@ -11,6 +10,7 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubIssueDependenciesSum
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueFieldValue;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueLabel;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssuePullRequest;
+import io.github.piotr_janczukowicz.github.api.common.GitHubIssueState;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueStateReason;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueStatus;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueType;
@@ -24,7 +24,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubIssueUpdate(
         long id,
         String nodeId,
@@ -35,7 +34,7 @@ public record GitHubIssueUpdate(
         String eventsUrl,
         String htmlUrl,
         int number,
-        String state,
+        GitHubIssueState state,
         @Nullable GitHubIssueStatus status,
         @Nullable GitHubIssueStateReason stateReason,
         String title,

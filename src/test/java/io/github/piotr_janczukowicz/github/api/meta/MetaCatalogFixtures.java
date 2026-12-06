@@ -4,7 +4,9 @@ import java.util.List;
 
 public final class MetaCatalogFixtures {
 
-    private MetaCatalogFixtures() {}
+    private MetaCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubApiOverview apiOverview() {
         return GitHubApiOverviewBuilder.builder()

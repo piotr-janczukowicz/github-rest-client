@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 class EnterpriseAdminCatalogFixturesTest {
 
     @Test
-    void accessibleRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAccessibleRepositoryIsCopied() {
         final GitHubAccessibleRepository fixture = EnterpriseAdminCatalogFixtures.accessibleRepository();
 
         assertThat(GitHubAccessibleRepositoryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void amazonS3AccessKeysConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAmazonS3AccessKeysConfigIsCopied() {
         final GitHubAmazonS3AccessKeysConfig fixture = EnterpriseAdminCatalogFixtures.amazonS3AccessKeysConfig();
 
         assertThat(GitHubAmazonS3AccessKeysConfigBuilder.builder(fixture).build())
@@ -24,35 +24,35 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void amazonS3OidcConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAmazonS3OidcConfigIsCopied() {
         final GitHubAmazonS3OidcConfig fixture = EnterpriseAdminCatalogFixtures.amazonS3OidcConfig();
 
         assertThat(GitHubAmazonS3OidcConfigBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void auditLogStreamKey_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAuditLogStreamKeyIsCopied() {
         final GitHubAuditLogStreamKey fixture = EnterpriseAdminCatalogFixtures.auditLogStreamKey();
 
         assertThat(GitHubAuditLogStreamKeyBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void azureBlobConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAzureBlobConfigIsCopied() {
         final GitHubAzureBlobConfig fixture = EnterpriseAdminCatalogFixtures.azureBlobConfig();
 
         assertThat(GitHubAzureBlobConfigBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void azureHubConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAzureHubConfigIsCopied() {
         final GitHubAzureHubConfig fixture = EnterpriseAdminCatalogFixtures.azureHubConfig();
 
         assertThat(GitHubAzureHubConfigBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void changeRepositoryAccessSelectionPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenChangeRepositoryAccessSelectionPayloadIsCopied() {
         final GitHubChangeRepositoryAccessSelectionPayload fixture =
                 EnterpriseAdminCatalogFixtures.changeRepositoryAccessSelectionPayload();
 
@@ -62,7 +62,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createAuditLogStreamPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateAuditLogStreamPayloadIsCopied() {
         final GitHubCreateAuditLogStreamPayload fixture = EnterpriseAdminCatalogFixtures.createAuditLogStreamPayload();
 
         assertThat(GitHubCreateAuditLogStreamPayloadBuilder.builder(fixture).build())
@@ -70,7 +70,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createEnterpriseRulesetPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateEnterpriseRulesetPayloadIsCopied() {
         final GitHubCreateEnterpriseRulesetPayload fixture =
                 EnterpriseAdminCatalogFixtures.createEnterpriseRulesetPayload();
 
@@ -79,7 +79,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createEnterpriseTokenInventoryExportPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateEnterpriseTokenInventoryExportPayloadIsCopied() {
         final GitHubCreateEnterpriseTokenInventoryExportPayload fixture =
                 EnterpriseAdminCatalogFixtures.createEnterpriseTokenInventoryExportPayload();
 
@@ -89,7 +89,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createGlobalWebhookPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateGlobalWebhookPayloadIsCopied() {
         final GitHubCreateGlobalWebhookPayload fixture = EnterpriseAdminCatalogFixtures.createGlobalWebhookPayload();
 
         assertThat(GitHubCreateGlobalWebhookPayloadBuilder.builder(fixture).build())
@@ -97,7 +97,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createGlobalWebhookPayloadConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateGlobalWebhookPayloadConfigIsCopied() {
         final GitHubCreateGlobalWebhookPayloadConfig fixture =
                 EnterpriseAdminCatalogFixtures.createGlobalWebhookPayloadConfig();
 
@@ -107,7 +107,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createImpersonationOAuthTokenPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateImpersonationOAuthTokenPayloadIsCopied() {
         final GitHubCreateImpersonationOAuthTokenPayload fixture =
                 EnterpriseAdminCatalogFixtures.createImpersonationOAuthTokenPayload();
 
@@ -117,7 +117,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createInstallationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateInstallationPayloadIsCopied() {
         final GitHubCreateInstallationPayload fixture = EnterpriseAdminCatalogFixtures.createInstallationPayload();
 
         assertThat(GitHubCreateInstallationPayloadBuilder.builder(fixture).build())
@@ -125,7 +125,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createNetworkConfigurationForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateNetworkConfigurationForEnterprisePayloadIsCopied() {
         final GitHubCreateNetworkConfigurationForEnterprisePayload fixture =
                 EnterpriseAdminCatalogFixtures.createNetworkConfigurationForEnterprisePayload();
 
@@ -135,7 +135,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateEnterpriseDefinitionsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateEnterpriseDefinitionsPayloadIsCopied() {
         final GitHubCreateOrUpdateEnterpriseDefinitionsPayload fixture =
                 EnterpriseAdminCatalogFixtures.createOrUpdateEnterpriseDefinitionsPayload();
 
@@ -145,7 +145,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateEnterpriseValuesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateEnterpriseValuesPayloadIsCopied() {
         final GitHubCreateOrUpdateEnterpriseValuesPayload fixture =
                 EnterpriseAdminCatalogFixtures.createOrUpdateEnterpriseValuesPayload();
 
@@ -155,14 +155,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrgPayloadIsCopied() {
         final GitHubCreateOrgPayload fixture = EnterpriseAdminCatalogFixtures.createOrgPayload();
 
         assertThat(GitHubCreateOrgPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createPreReceiveEnvironmentPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreatePreReceiveEnvironmentPayloadIsCopied() {
         final GitHubCreatePreReceiveEnvironmentPayload fixture =
                 EnterpriseAdminCatalogFixtures.createPreReceiveEnvironmentPayload();
 
@@ -172,7 +172,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createPreReceiveHookPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreatePreReceiveHookPayloadIsCopied() {
         final GitHubCreatePreReceiveHookPayload fixture = EnterpriseAdminCatalogFixtures.createPreReceiveHookPayload();
 
         assertThat(GitHubCreatePreReceiveHookPayloadBuilder.builder(fixture).build())
@@ -180,14 +180,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void createUserPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateUserPayloadIsCopied() {
         final GitHubCreateUserPayload fixture = EnterpriseAdminCatalogFixtures.createUserPayload();
 
         assertThat(GitHubCreateUserPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void customPropertiesCreateOrUpdateEnterpriseDefinitionsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCustomPropertiesCreateOrUpdateEnterpriseDefinitionsPayloadIsCopied() {
         final GitHubCustomPropertiesCreateOrUpdateEnterpriseDefinitionsPayload fixture =
                 EnterpriseAdminCatalogFixtures.customPropertiesCreateOrUpdateEnterpriseDefinitionsPayload();
 
@@ -197,21 +197,21 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void customPropertyBase_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCustomPropertyBaseIsCopied() {
         final GitHubCustomPropertyBase fixture = EnterpriseAdminCatalogFixtures.customPropertyBase();
 
         assertThat(GitHubCustomPropertyBaseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void datadogConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDatadogConfigIsCopied() {
         final GitHubDatadogConfig fixture = EnterpriseAdminCatalogFixtures.datadogConfig();
 
         assertThat(GitHubDatadogConfigBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void enterpriseAccessRestrictions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseAccessRestrictionsIsCopied() {
         final GitHubEnterpriseAccessRestrictions fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseAccessRestrictions();
 
@@ -220,7 +220,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseCommentOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseCommentOverviewIsCopied() {
         final GitHubEnterpriseCommentOverview fixture = EnterpriseAdminCatalogFixtures.enterpriseCommentOverview();
 
         assertThat(GitHubEnterpriseCommentOverviewBuilder.builder(fixture).build())
@@ -228,21 +228,21 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseGistOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseGistOverviewIsCopied() {
         final GitHubEnterpriseGistOverview fixture = EnterpriseAdminCatalogFixtures.enterpriseGistOverview();
 
         assertThat(GitHubEnterpriseGistOverviewBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void enterpriseHookOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseHookOverviewIsCopied() {
         final GitHubEnterpriseHookOverview fixture = EnterpriseAdminCatalogFixtures.enterpriseHookOverview();
 
         assertThat(GitHubEnterpriseHookOverviewBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void enterpriseIssueOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseIssueOverviewIsCopied() {
         final GitHubEnterpriseIssueOverview fixture = EnterpriseAdminCatalogFixtures.enterpriseIssueOverview();
 
         assertThat(GitHubEnterpriseIssueOverviewBuilder.builder(fixture).build())
@@ -250,7 +250,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseMilestoneOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseMilestoneOverviewIsCopied() {
         final GitHubEnterpriseMilestoneOverview fixture = EnterpriseAdminCatalogFixtures.enterpriseMilestoneOverview();
 
         assertThat(GitHubEnterpriseMilestoneOverviewBuilder.builder(fixture).build())
@@ -258,7 +258,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseNetworkConfigurationsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseNetworkConfigurationsPageIsCopied() {
         final GitHubEnterpriseNetworkConfigurationsPage fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseNetworkConfigurationsPage();
 
@@ -268,7 +268,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseOrgPropertyValues_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseOrgPropertyValuesIsCopied() {
         final GitHubEnterpriseOrgPropertyValues fixture = EnterpriseAdminCatalogFixtures.enterpriseOrgPropertyValues();
 
         assertThat(GitHubEnterpriseOrgPropertyValuesBuilder.builder(fixture).build())
@@ -276,7 +276,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseOrganizationInstallation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseOrganizationInstallationIsCopied() {
         final GitHubEnterpriseOrganizationInstallation fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseOrganizationInstallation();
 
@@ -286,7 +286,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseOrganizationOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseOrganizationOverviewIsCopied() {
         final GitHubEnterpriseOrganizationOverview fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseOrganizationOverview();
 
@@ -295,14 +295,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseOverviewIsCopied() {
         final GitHubEnterpriseOverview fixture = EnterpriseAdminCatalogFixtures.enterpriseOverview();
 
         assertThat(GitHubEnterpriseOverviewBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void enterpriseOverviewPages_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseOverviewPagesIsCopied() {
         final GitHubEnterpriseOverviewPages fixture = EnterpriseAdminCatalogFixtures.enterpriseOverviewPages();
 
         assertThat(GitHubEnterpriseOverviewPagesBuilder.builder(fixture).build())
@@ -310,14 +310,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterprisePageOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterprisePageOverviewIsCopied() {
         final GitHubEnterprisePageOverview fixture = EnterpriseAdminCatalogFixtures.enterprisePageOverview();
 
         assertThat(GitHubEnterprisePageOverviewBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void enterprisePullRequestOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterprisePullRequestOverviewIsCopied() {
         final GitHubEnterprisePullRequestOverview fixture =
                 EnterpriseAdminCatalogFixtures.enterprisePullRequestOverview();
 
@@ -326,7 +326,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseRepositoryOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseRepositoryOverviewIsCopied() {
         final GitHubEnterpriseRepositoryOverview fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseRepositoryOverview();
 
@@ -335,21 +335,21 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseRole_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseRoleIsCopied() {
         final GitHubEnterpriseRole fixture = EnterpriseAdminCatalogFixtures.enterpriseRole();
 
         assertThat(GitHubEnterpriseRoleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void enterpriseRoleList_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseRoleListIsCopied() {
         final GitHubEnterpriseRoleList fixture = EnterpriseAdminCatalogFixtures.enterpriseRoleList();
 
         assertThat(GitHubEnterpriseRoleListBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void enterpriseRulesetConditions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseRulesetConditionsIsCopied() {
         final GitHubEnterpriseRulesetConditions fixture = EnterpriseAdminCatalogFixtures.enterpriseRulesetConditions();
 
         assertThat(GitHubEnterpriseRulesetConditionsBuilder.builder(fixture).build())
@@ -357,7 +357,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseSecurityAnalysisSettings_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseSecurityAnalysisSettingsIsCopied() {
         final GitHubEnterpriseSecurityAnalysisSettings fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseSecurityAnalysisSettings();
 
@@ -367,7 +367,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseSecurityProductsOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseSecurityProductsOverviewIsCopied() {
         final GitHubEnterpriseSecurityProductsOverview fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseSecurityProductsOverview();
 
@@ -377,7 +377,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseTokenInventoryExport_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseTokenInventoryExportIsCopied() {
         final GitHubEnterpriseTokenInventoryExport fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryExport();
 
@@ -386,7 +386,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseTokenInventoryItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseTokenInventoryItemIsCopied() {
         final GitHubEnterpriseTokenInventoryItem fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryItem();
 
@@ -395,7 +395,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseTokenInventoryItemApplication_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseTokenInventoryItemApplicationIsCopied() {
         final GitHubEnterpriseTokenInventoryItemApplication fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryItemApplication();
 
@@ -405,7 +405,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseTokenInventoryItemAuthorizedOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseTokenInventoryItemAuthorizedOrganizationIsCopied() {
         final GitHubEnterpriseTokenInventoryItemAuthorizedOrganization fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryItemAuthorizedOrganization();
 
@@ -415,7 +415,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseTokenInventoryItemOwner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseTokenInventoryItemOwnerIsCopied() {
         final GitHubEnterpriseTokenInventoryItemOwner fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseTokenInventoryItemOwner();
 
@@ -425,14 +425,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseUserOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseUserOverviewIsCopied() {
         final GitHubEnterpriseUserOverview fixture = EnterpriseAdminCatalogFixtures.enterpriseUserOverview();
 
         assertThat(GitHubEnterpriseUserOverviewBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void enterpriseUserRoleAssignment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseUserRoleAssignmentIsCopied() {
         final GitHubEnterpriseUserRoleAssignment fixture =
                 EnterpriseAdminCatalogFixtures.enterpriseUserRoleAssignment();
 
@@ -441,7 +441,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void externalVulnerabilitySyncAccepted_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenExternalVulnerabilitySyncAcceptedIsCopied() {
         final GitHubExternalVulnerabilitySyncAccepted fixture =
                 EnterpriseAdminCatalogFixtures.externalVulnerabilitySyncAccepted();
 
@@ -451,7 +451,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void externalVulnerabilitySyncResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenExternalVulnerabilitySyncResultIsCopied() {
         final GitHubExternalVulnerabilitySyncResult fixture =
                 EnterpriseAdminCatalogFixtures.externalVulnerabilitySyncResult();
 
@@ -460,7 +460,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void externalVulnerabilitySyncResultItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenExternalVulnerabilitySyncResultItemIsCopied() {
         final GitHubExternalVulnerabilitySyncResultItem fixture =
                 EnterpriseAdminCatalogFixtures.externalVulnerabilitySyncResultItem();
 
@@ -470,7 +470,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void externalVulnerabilitySyncStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenExternalVulnerabilitySyncStatusIsCopied() {
         final GitHubExternalVulnerabilitySyncStatus fixture =
                 EnterpriseAdminCatalogFixtures.externalVulnerabilitySyncStatus();
 
@@ -479,14 +479,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getAuditLogFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAuditLogFilterIsCopied() {
         final GitHubGetAuditLogFilter fixture = EnterpriseAdminCatalogFixtures.getAuditLogFilter();
 
         assertThat(GitHubGetAuditLogFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getAuditLogStreamConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAuditLogStreamConfigIsCopied() {
         final GitHubGetAuditLogStreamConfig fixture = EnterpriseAdminCatalogFixtures.getAuditLogStreamConfig();
 
         assertThat(GitHubGetAuditLogStreamConfigBuilder.builder(fixture).build())
@@ -494,7 +494,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getAuditLogStreamConfigsItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetAuditLogStreamConfigsItemIsCopied() {
         final GitHubGetAuditLogStreamConfigsItem fixture =
                 EnterpriseAdminCatalogFixtures.getAuditLogStreamConfigsItem();
 
@@ -503,21 +503,21 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getConfigNodesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetConfigNodesFilterIsCopied() {
         final GitHubGetConfigNodesFilter fixture = EnterpriseAdminCatalogFixtures.getConfigNodesFilter();
 
         assertThat(GitHubGetConfigNodesFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getConsumedLicenses_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetConsumedLicensesIsCopied() {
         final GitHubGetConsumedLicenses fixture = EnterpriseAdminCatalogFixtures.getConsumedLicenses();
 
         assertThat(GitHubGetConsumedLicensesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getConsumedLicensesUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetConsumedLicensesUserIsCopied() {
         final GitHubGetConsumedLicensesUser fixture = EnterpriseAdminCatalogFixtures.getConsumedLicensesUser();
 
         assertThat(GitHubGetConsumedLicensesUserBuilder.builder(fixture).build())
@@ -525,7 +525,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseAppsModelPoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseAppsModelPoliciesResponseIsCopied() {
         final GitHubGetEnterpriseAppsModelPoliciesResponse fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseAppsModelPoliciesResponse();
 
@@ -535,7 +535,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseAppsModelPoliciesResponseModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseAppsModelPoliciesResponseModelIsCopied() {
         final GitHubGetEnterpriseAppsModelPoliciesResponseModel fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseAppsModelPoliciesResponseModel();
 
@@ -545,7 +545,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseFeaturePoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseFeaturePoliciesResponseIsCopied() {
         final GitHubGetEnterpriseFeaturePoliciesResponse fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseFeaturePoliciesResponse();
 
@@ -555,7 +555,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseFeaturePoliciesResponseDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseFeaturePoliciesResponseDefaultAvailabilityIsCopied() {
         final GitHubGetEnterpriseFeaturePoliciesResponseDefaultAvailability fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseFeaturePoliciesResponseDefaultAvailability();
 
@@ -565,7 +565,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseFusionModelPoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseFusionModelPoliciesResponseIsCopied() {
         final GitHubGetEnterpriseFusionModelPoliciesResponse fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseFusionModelPoliciesResponse();
 
@@ -575,7 +575,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseFusionModelPoliciesResponseModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseFusionModelPoliciesResponseModelIsCopied() {
         final GitHubGetEnterpriseFusionModelPoliciesResponseModel fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseFusionModelPoliciesResponseModel();
 
@@ -585,7 +585,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseInnersourceVulnerabilitySyncStatusResponseError_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseInnersourceVulnerabilitySyncStatusResponseErrorIsCopied() {
         final GitHubGetEnterpriseInnersourceVulnerabilitySyncStatusResponseError fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseInnersourceVulnerabilitySyncStatusResponseError();
 
@@ -595,7 +595,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseModelPoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseModelPoliciesResponseIsCopied() {
         final GitHubGetEnterpriseModelPoliciesResponse fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseModelPoliciesResponse();
 
@@ -605,7 +605,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseModelPoliciesResponseDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseModelPoliciesResponseDefaultAvailabilityIsCopied() {
         final GitHubGetEnterpriseModelPoliciesResponseDefaultAvailability fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseModelPoliciesResponseDefaultAvailability();
 
@@ -615,7 +615,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseModelPoliciesResponseModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseModelPoliciesResponseModelIsCopied() {
         final GitHubGetEnterpriseModelPoliciesResponseModel fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseModelPoliciesResponseModel();
 
@@ -625,7 +625,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseTeamModelPoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseTeamModelPoliciesResponseIsCopied() {
         final GitHubGetEnterpriseTeamModelPoliciesResponse fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseTeamModelPoliciesResponse();
 
@@ -635,7 +635,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getEnterpriseTeamModelPoliciesResponseModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetEnterpriseTeamModelPoliciesResponseModelIsCopied() {
         final GitHubGetEnterpriseTeamModelPoliciesResponseModel fixture =
                 EnterpriseAdminCatalogFixtures.getEnterpriseTeamModelPoliciesResponseModel();
 
@@ -645,7 +645,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getGithubAdvancedSecurityBillingGheFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetGithubAdvancedSecurityBillingGheFilterIsCopied() {
         final GitHubGetGithubAdvancedSecurityBillingGheFilter fixture =
                 EnterpriseAdminCatalogFixtures.getGithubAdvancedSecurityBillingGheFilter();
 
@@ -655,14 +655,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getLicenseSyncStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetLicenseSyncStatusIsCopied() {
         final GitHubGetLicenseSyncStatus fixture = EnterpriseAdminCatalogFixtures.getLicenseSyncStatus();
 
         assertThat(GitHubGetLicenseSyncStatusBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getLicenseSyncStatusLastSync_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetLicenseSyncStatusLastSyncIsCopied() {
         final GitHubGetLicenseSyncStatusLastSync fixture =
                 EnterpriseAdminCatalogFixtures.getLicenseSyncStatusLastSync();
 
@@ -671,7 +671,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getLicenseSyncStatusServerInstance_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetLicenseSyncStatusServerInstanceIsCopied() {
         final GitHubGetLicenseSyncStatusServerInstance fixture =
                 EnterpriseAdminCatalogFixtures.getLicenseSyncStatusServerInstance();
 
@@ -681,7 +681,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getManageConfigApplyEventsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetManageConfigApplyEventsFilterIsCopied() {
         final GitHubGetManageConfigApplyEventsFilter fixture =
                 EnterpriseAdminCatalogFixtures.getManageConfigApplyEventsFilter();
 
@@ -691,7 +691,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getManageConfigApplyStatusFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetManageConfigApplyStatusFilterIsCopied() {
         final GitHubGetManageConfigApplyStatusFilter fixture =
                 EnterpriseAdminCatalogFixtures.getManageConfigApplyStatusFilter();
 
@@ -701,7 +701,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getManageMaintenanceFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetManageMaintenanceFilterIsCopied() {
         final GitHubGetManageMaintenanceFilter fixture = EnterpriseAdminCatalogFixtures.getManageMaintenanceFilter();
 
         assertThat(GitHubGetManageMaintenanceFilterBuilder.builder(fixture).build())
@@ -709,7 +709,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getManageUpgradeDownloadStatusFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetManageUpgradeDownloadStatusFilterIsCopied() {
         final GitHubGetManageUpgradeDownloadStatusFilter fixture =
                 EnterpriseAdminCatalogFixtures.getManageUpgradeDownloadStatusFilter();
 
@@ -719,7 +719,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getManageUpgradeStatusFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetManageUpgradeStatusFilterIsCopied() {
         final GitHubGetManageUpgradeStatusFilter fixture =
                 EnterpriseAdminCatalogFixtures.getManageUpgradeStatusFilter();
 
@@ -728,7 +728,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getProvisioningInformationForEnterpriseGroupFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetProvisioningInformationForEnterpriseGroupFilterIsCopied() {
         final GitHubGetProvisioningInformationForEnterpriseGroupFilter fixture =
                 EnterpriseAdminCatalogFixtures.getProvisioningInformationForEnterpriseGroupFilter();
 
@@ -738,7 +738,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getReplicationStatusFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetReplicationStatusFilterIsCopied() {
         final GitHubGetReplicationStatusFilter fixture = EnterpriseAdminCatalogFixtures.getReplicationStatusFilter();
 
         assertThat(GitHubGetReplicationStatusFilterBuilder.builder(fixture).build())
@@ -746,7 +746,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getServerStatisticsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetServerStatisticsFilterIsCopied() {
         final GitHubGetServerStatisticsFilter fixture = EnterpriseAdminCatalogFixtures.getServerStatisticsFilter();
 
         assertThat(GitHubGetServerStatisticsFilterBuilder.builder(fixture).build())
@@ -754,28 +754,28 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void getVersionFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetVersionFilterIsCopied() {
         final GitHubGetVersionFilter fixture = EnterpriseAdminCatalogFixtures.getVersionFilter();
 
         assertThat(GitHubGetVersionFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void globalHook_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGlobalHookIsCopied() {
         final GitHubGlobalHook fixture = EnterpriseAdminCatalogFixtures.globalHook();
 
         assertThat(GitHubGlobalHookBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void globalHookConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGlobalHookConfigIsCopied() {
         final GitHubGlobalHookConfig fixture = EnterpriseAdminCatalogFixtures.globalHookConfig();
 
         assertThat(GitHubGlobalHookConfigBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void globalHookWithoutSecret_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGlobalHookWithoutSecretIsCopied() {
         final GitHubGlobalHookWithoutSecret fixture = EnterpriseAdminCatalogFixtures.globalHookWithoutSecret();
 
         assertThat(GitHubGlobalHookWithoutSecretBuilder.builder(fixture).build())
@@ -783,7 +783,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void globalHookWithoutSecretConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGlobalHookWithoutSecretConfigIsCopied() {
         final GitHubGlobalHookWithoutSecretConfig fixture =
                 EnterpriseAdminCatalogFixtures.globalHookWithoutSecretConfig();
 
@@ -792,14 +792,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void googleCloudConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGoogleCloudConfigIsCopied() {
         final GitHubGoogleCloudConfig fixture = EnterpriseAdminCatalogFixtures.googleCloudConfig();
 
         assertThat(GitHubGoogleCloudConfigBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void grantCredentialAuthorizationsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGrantCredentialAuthorizationsPayloadIsCopied() {
         final GitHubGrantCredentialAuthorizationsPayload fixture =
                 EnterpriseAdminCatalogFixtures.grantCredentialAuthorizationsPayload();
 
@@ -809,7 +809,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void grantCredentialAuthorizationsResponseClassicPat_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGrantCredentialAuthorizationsResponseClassicPatIsCopied() {
         final GitHubGrantCredentialAuthorizationsResponseClassicPat fixture =
                 EnterpriseAdminCatalogFixtures.grantCredentialAuthorizationsResponseClassicPat();
 
@@ -819,7 +819,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void grantCredentialAuthorizationsResponseSshKey_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGrantCredentialAuthorizationsResponseSshKeyIsCopied() {
         final GitHubGrantCredentialAuthorizationsResponseSshKey fixture =
                 EnterpriseAdminCatalogFixtures.grantCredentialAuthorizationsResponseSshKey();
 
@@ -829,7 +829,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void grantRepositoryAccessPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGrantRepositoryAccessPayloadIsCopied() {
         final GitHubGrantRepositoryAccessPayload fixture =
                 EnterpriseAdminCatalogFixtures.grantRepositoryAccessPayload();
 
@@ -838,28 +838,28 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void groupResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGroupResponseIsCopied() {
         final GitHubGroupResponse fixture = EnterpriseAdminCatalogFixtures.groupResponse();
 
         assertThat(GitHubGroupResponseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void groupResponseMember_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGroupResponseMemberIsCopied() {
         final GitHubGroupResponseMember fixture = EnterpriseAdminCatalogFixtures.groupResponseMember();
 
         assertThat(GitHubGroupResponseMemberBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void hecConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenHecConfigIsCopied() {
         final GitHubHecConfig fixture = EnterpriseAdminCatalogFixtures.hecConfig();
 
         assertThat(GitHubHecConfigBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void installableOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenInstallableOrganizationIsCopied() {
         final GitHubInstallableOrganization fixture = EnterpriseAdminCatalogFixtures.installableOrganization();
 
         assertThat(GitHubInstallableOrganizationBuilder.builder(fixture).build())
@@ -867,42 +867,42 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void ldapMappingTeam_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLdapMappingTeamIsCopied() {
         final GitHubLdapMappingTeam fixture = EnterpriseAdminCatalogFixtures.ldapMappingTeam();
 
         assertThat(GitHubLdapMappingTeamBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ldapMappingUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLdapMappingUserIsCopied() {
         final GitHubLdapMappingUser fixture = EnterpriseAdminCatalogFixtures.ldapMappingUser();
 
         assertThat(GitHubLdapMappingUserBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ldapMappingUserPlan_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLdapMappingUserPlanIsCopied() {
         final GitHubLdapMappingUserPlan fixture = EnterpriseAdminCatalogFixtures.ldapMappingUserPlan();
 
         assertThat(GitHubLdapMappingUserPlanBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void licenseInfo_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLicenseInfoIsCopied() {
         final GitHubLicenseInfo fixture = EnterpriseAdminCatalogFixtures.licenseInfo();
 
         assertThat(GitHubLicenseInfoBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void licenseUploadFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLicenseUploadFilterIsCopied() {
         final GitHubLicenseUploadFilter fixture = EnterpriseAdminCatalogFixtures.licenseUploadFilter();
 
         assertThat(GitHubLicenseUploadFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listEnterpriseTokenInventoryFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListEnterpriseTokenInventoryFilterIsCopied() {
         final GitHubListEnterpriseTokenInventoryFilter fixture =
                 EnterpriseAdminCatalogFixtures.listEnterpriseTokenInventoryFilter();
 
@@ -912,7 +912,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void listPreReceiveEnvironmentsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListPreReceiveEnvironmentsFilterIsCopied() {
         final GitHubListPreReceiveEnvironmentsFilter fixture =
                 EnterpriseAdminCatalogFixtures.listPreReceiveEnvironmentsFilter();
 
@@ -922,7 +922,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void listPreReceiveHooksFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListPreReceiveHooksFilterIsCopied() {
         final GitHubListPreReceiveHooksFilter fixture = EnterpriseAdminCatalogFixtures.listPreReceiveHooksFilter();
 
         assertThat(GitHubListPreReceiveHooksFilterBuilder.builder(fixture).build())
@@ -930,7 +930,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void listPreReceiveHooksForOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListPreReceiveHooksForOrgFilterIsCopied() {
         final GitHubListPreReceiveHooksForOrgFilter fixture =
                 EnterpriseAdminCatalogFixtures.listPreReceiveHooksForOrgFilter();
 
@@ -939,7 +939,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void listPreReceiveHooksForRepoFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListPreReceiveHooksForRepoFilterIsCopied() {
         final GitHubListPreReceiveHooksForRepoFilter fixture =
                 EnterpriseAdminCatalogFixtures.listPreReceiveHooksForRepoFilter();
 
@@ -949,7 +949,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void listProvisionedGroupsEnterpriseFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListProvisionedGroupsEnterpriseFilterIsCopied() {
         final GitHubListProvisionedGroupsEnterpriseFilter fixture =
                 EnterpriseAdminCatalogFixtures.listProvisionedGroupsEnterpriseFilter();
 
@@ -959,7 +959,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void listProvisionedIdentitiesEnterpriseFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListProvisionedIdentitiesEnterpriseFilterIsCopied() {
         final GitHubListProvisionedIdentitiesEnterpriseFilter fixture =
                 EnterpriseAdminCatalogFixtures.listProvisionedIdentitiesEnterpriseFilter();
 
@@ -969,14 +969,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void listPublicKeysFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListPublicKeysFilterIsCopied() {
         final GitHubListPublicKeysFilter fixture = EnterpriseAdminCatalogFixtures.listPublicKeysFilter();
 
         assertThat(GitHubListPublicKeysFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listPushBypassRequestsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListPushBypassRequestsFilterIsCopied() {
         final GitHubListPushBypassRequestsFilter fixture =
                 EnterpriseAdminCatalogFixtures.listPushBypassRequestsFilter();
 
@@ -985,14 +985,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void listVssFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListVssFilterIsCopied() {
         final GitHubListVssFilter fixture = EnterpriseAdminCatalogFixtures.listVssFilter();
 
         assertThat(GitHubListVssFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void liveMigrationCreatePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationCreatePayloadIsCopied() {
         final GitHubLiveMigrationCreatePayload fixture = EnterpriseAdminCatalogFixtures.liveMigrationCreatePayload();
 
         assertThat(GitHubLiveMigrationCreatePayloadBuilder.builder(fixture).build())
@@ -1000,7 +1000,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationCreateResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationCreateResponseIsCopied() {
         final GitHubLiveMigrationCreateResponse fixture = EnterpriseAdminCatalogFixtures.liveMigrationCreateResponse();
 
         assertThat(GitHubLiveMigrationCreateResponseBuilder.builder(fixture).build())
@@ -1008,7 +1008,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationCutoverPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationCutoverPayloadIsCopied() {
         final GitHubLiveMigrationCutoverPayload fixture = EnterpriseAdminCatalogFixtures.liveMigrationCutoverPayload();
 
         assertThat(GitHubLiveMigrationCutoverPayloadBuilder.builder(fixture).build())
@@ -1016,14 +1016,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetails_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsIsCopied() {
         final GitHubLiveMigrationDetails fixture = EnterpriseAdminCatalogFixtures.liveMigrationDetails();
 
         assertThat(GitHubLiveMigrationDetailsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void liveMigrationDetailsCombinedState_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsCombinedStateIsCopied() {
         final GitHubLiveMigrationDetailsCombinedState fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsCombinedState();
 
@@ -1033,7 +1033,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsCombinedStateRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsCombinedStateRepositoryIsCopied() {
         final GitHubLiveMigrationDetailsCombinedStateRepository fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsCombinedStateRepository();
 
@@ -1043,7 +1043,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsCombinedStateTerminalFailure_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsCombinedStateTerminalFailureIsCopied() {
         final GitHubLiveMigrationDetailsCombinedStateTerminalFailure fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsCombinedStateTerminalFailure();
 
@@ -1053,7 +1053,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsMessage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsMessageIsCopied() {
         final GitHubLiveMigrationDetailsMessage fixture = EnterpriseAdminCatalogFixtures.liveMigrationDetailsMessage();
 
         assertThat(GitHubLiveMigrationDetailsMessageBuilder.builder(fixture).build())
@@ -1061,7 +1061,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsMigration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsMigrationIsCopied() {
         final GitHubLiveMigrationDetailsMigration fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsMigration();
 
@@ -1070,7 +1070,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsMigrationRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsMigrationRepositoryIsCopied() {
         final GitHubLiveMigrationDetailsMigrationRepository fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsMigrationRepository();
 
@@ -1080,7 +1080,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsTargetState_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsTargetStateIsCopied() {
         final GitHubLiveMigrationDetailsTargetState fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetState();
 
@@ -1089,7 +1089,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsTargetStateRepositoryProgress_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsTargetStateRepositoryProgressIsCopied() {
         final GitHubLiveMigrationDetailsTargetStateRepositoryProgress fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateRepositoryProgress();
 
@@ -1099,7 +1099,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsTargetStateRepositorySummary_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsTargetStateRepositorySummaryIsCopied() {
         final GitHubLiveMigrationDetailsTargetStateRepositorySummary fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateRepositorySummary();
 
@@ -1109,7 +1109,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsTargetStateRepositorySummaryBackfill_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsTargetStateRepositorySummaryBackfillIsCopied() {
         final GitHubLiveMigrationDetailsTargetStateRepositorySummaryBackfill fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateRepositorySummaryBackfill();
 
@@ -1119,7 +1119,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsTargetStateRepositorySummaryBackfillBreakdown_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsTargetStateRepositorySummaryBackfillBreakdownIsCopied() {
         final GitHubLiveMigrationDetailsTargetStateRepositorySummaryBackfillBreakdown fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateRepositorySummaryBackfillBreakdown();
 
@@ -1129,7 +1129,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsTargetStateRepositorySummaryLiveUpdate_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsTargetStateRepositorySummaryLiveUpdateIsCopied() {
         final GitHubLiveMigrationDetailsTargetStateRepositorySummaryLiveUpdate fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateRepositorySummaryLiveUpdate();
 
@@ -1139,7 +1139,8 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsTargetStateRepositorySummaryLiveUpdateBreakdown_shouldEqualItsBuilderCopy() {
+    void
+            builder_shouldEqualTheFixture_whenLiveMigrationDetailsTargetStateRepositorySummaryLiveUpdateBreakdownIsCopied() {
         final GitHubLiveMigrationDetailsTargetStateRepositorySummaryLiveUpdateBreakdown fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateRepositorySummaryLiveUpdateBreakdown();
 
@@ -1149,7 +1150,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationDetailsTargetStateTerminalFailure_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationDetailsTargetStateTerminalFailureIsCopied() {
         final GitHubLiveMigrationDetailsTargetStateTerminalFailure fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationDetailsTargetStateTerminalFailure();
 
@@ -1159,14 +1160,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationList_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationListIsCopied() {
         final GitHubLiveMigrationList fixture = EnterpriseAdminCatalogFixtures.liveMigrationList();
 
         assertThat(GitHubLiveMigrationListBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void liveMigrationListFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationListFilterIsCopied() {
         final GitHubLiveMigrationListFilter fixture = EnterpriseAdminCatalogFixtures.liveMigrationListFilter();
 
         assertThat(GitHubLiveMigrationListFilterBuilder.builder(fixture).build())
@@ -1174,7 +1175,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationListMigration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationListMigrationIsCopied() {
         final GitHubLiveMigrationListMigration fixture = EnterpriseAdminCatalogFixtures.liveMigrationListMigration();
 
         assertThat(GitHubLiveMigrationListMigrationBuilder.builder(fixture).build())
@@ -1182,7 +1183,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationListMigrationRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationListMigrationRepositoryIsCopied() {
         final GitHubLiveMigrationListMigrationRepository fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationListMigrationRepository();
 
@@ -1192,7 +1193,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void liveMigrationRevertCutoverResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLiveMigrationRevertCutoverResultIsCopied() {
         final GitHubLiveMigrationRevertCutoverResult fixture =
                 EnterpriseAdminCatalogFixtures.liveMigrationRevertCutoverResult();
 
@@ -1202,7 +1203,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageApplyUpgradePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageApplyUpgradePayloadIsCopied() {
         final GitHubManageApplyUpgradePayload fixture = EnterpriseAdminCatalogFixtures.manageApplyUpgradePayload();
 
         assertThat(GitHubManageApplyUpgradePayloadBuilder.builder(fixture).build())
@@ -1210,7 +1211,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageApplyUpgradeResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageApplyUpgradeResultIsCopied() {
         final GitHubManageApplyUpgradeResult fixture = EnterpriseAdminCatalogFixtures.manageApplyUpgradeResult();
 
         assertThat(GitHubManageApplyUpgradeResultBuilder.builder(fixture).build())
@@ -1218,14 +1219,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageClusterStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageClusterStatusIsCopied() {
         final GitHubManageClusterStatus fixture = EnterpriseAdminCatalogFixtures.manageClusterStatus();
 
         assertThat(GitHubManageClusterStatusBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageClusterStatusNode_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageClusterStatusNodeIsCopied() {
         final GitHubManageClusterStatusNode fixture = EnterpriseAdminCatalogFixtures.manageClusterStatusNode();
 
         assertThat(GitHubManageClusterStatusNodeBuilder.builder(fixture).build())
@@ -1233,7 +1234,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageClusterStatusNodeService_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageClusterStatusNodeServiceIsCopied() {
         final GitHubManageClusterStatusNodeService fixture =
                 EnterpriseAdminCatalogFixtures.manageClusterStatusNodeService();
 
@@ -1242,7 +1243,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageConfigApplyEvents_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageConfigApplyEventsIsCopied() {
         final GitHubManageConfigApplyEvents fixture = EnterpriseAdminCatalogFixtures.manageConfigApplyEvents();
 
         assertThat(GitHubManageConfigApplyEventsBuilder.builder(fixture).build())
@@ -1250,7 +1251,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageConfigApplyEventsNode_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageConfigApplyEventsNodeIsCopied() {
         final GitHubManageConfigApplyEventsNode fixture = EnterpriseAdminCatalogFixtures.manageConfigApplyEventsNode();
 
         assertThat(GitHubManageConfigApplyEventsNodeBuilder.builder(fixture).build())
@@ -1258,7 +1259,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageConfigApplyEventsNodeEvent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageConfigApplyEventsNodeEventIsCopied() {
         final GitHubManageConfigApplyEventsNodeEvent fixture =
                 EnterpriseAdminCatalogFixtures.manageConfigApplyEventsNodeEvent();
 
@@ -1268,7 +1269,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageConfigApplyStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageConfigApplyStatusIsCopied() {
         final GitHubManageConfigApplyStatus fixture = EnterpriseAdminCatalogFixtures.manageConfigApplyStatus();
 
         assertThat(GitHubManageConfigApplyStatusBuilder.builder(fixture).build())
@@ -1276,7 +1277,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageConfigApplyStatusNode_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageConfigApplyStatusNodeIsCopied() {
         final GitHubManageConfigApplyStatusNode fixture = EnterpriseAdminCatalogFixtures.manageConfigApplyStatusNode();
 
         assertThat(GitHubManageConfigApplyStatusNodeBuilder.builder(fixture).build())
@@ -1284,35 +1285,35 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageConfigNodes_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageConfigNodesIsCopied() {
         final GitHubManageConfigNodes fixture = EnterpriseAdminCatalogFixtures.manageConfigNodes();
 
         assertThat(GitHubManageConfigNodesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageConfigNodesNode_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageConfigNodesNodeIsCopied() {
         final GitHubManageConfigNodesNode fixture = EnterpriseAdminCatalogFixtures.manageConfigNodesNode();
 
         assertThat(GitHubManageConfigNodesNodeBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageDeleteSshPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageDeleteSshPayloadIsCopied() {
         final GitHubManageDeleteSshPayload fixture = EnterpriseAdminCatalogFixtures.manageDeleteSshPayload();
 
         assertThat(GitHubManageDeleteSshPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageDeleteSshResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageDeleteSshResultIsCopied() {
         final GitHubManageDeleteSshResult fixture = EnterpriseAdminCatalogFixtures.manageDeleteSshResult();
 
         assertThat(GitHubManageDeleteSshResultBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageDownloadUpgradeNodeResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageDownloadUpgradeNodeResultIsCopied() {
         final GitHubManageDownloadUpgradeNodeResult fixture =
                 EnterpriseAdminCatalogFixtures.manageDownloadUpgradeNodeResult();
 
@@ -1321,7 +1322,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageDownloadUpgradeOrchestration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageDownloadUpgradeOrchestrationIsCopied() {
         final GitHubManageDownloadUpgradeOrchestration fixture =
                 EnterpriseAdminCatalogFixtures.manageDownloadUpgradeOrchestration();
 
@@ -1331,7 +1332,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageDownloadUpgradePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageDownloadUpgradePayloadIsCopied() {
         final GitHubManageDownloadUpgradePayload fixture =
                 EnterpriseAdminCatalogFixtures.manageDownloadUpgradePayload();
 
@@ -1340,21 +1341,21 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageLicenseCheck_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageLicenseCheckIsCopied() {
         final GitHubManageLicenseCheck fixture = EnterpriseAdminCatalogFixtures.manageLicenseCheck();
 
         assertThat(GitHubManageLicenseCheckBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageLicenseInfo_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageLicenseInfoIsCopied() {
         final GitHubManageLicenseInfo fixture = EnterpriseAdminCatalogFixtures.manageLicenseInfo();
 
         assertThat(GitHubManageLicenseInfoBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageMaintenanceStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageMaintenanceStatusIsCopied() {
         final GitHubManageMaintenanceStatus fixture = EnterpriseAdminCatalogFixtures.manageMaintenanceStatus();
 
         assertThat(GitHubManageMaintenanceStatusBuilder.builder(fixture).build())
@@ -1362,7 +1363,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageMaintenanceStatusConnectionService_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageMaintenanceStatusConnectionServiceIsCopied() {
         final GitHubManageMaintenanceStatusConnectionService fixture =
                 EnterpriseAdminCatalogFixtures.manageMaintenanceStatusConnectionService();
 
@@ -1372,7 +1373,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageReplicationStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageReplicationStatusIsCopied() {
         final GitHubManageReplicationStatus fixture = EnterpriseAdminCatalogFixtures.manageReplicationStatus();
 
         assertThat(GitHubManageReplicationStatusBuilder.builder(fixture).build())
@@ -1380,7 +1381,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageReplicationStatusNode_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageReplicationStatusNodeIsCopied() {
         final GitHubManageReplicationStatusNode fixture = EnterpriseAdminCatalogFixtures.manageReplicationStatusNode();
 
         assertThat(GitHubManageReplicationStatusNodeBuilder.builder(fixture).build())
@@ -1388,7 +1389,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageReplicationStatusNodeService_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageReplicationStatusNodeServiceIsCopied() {
         final GitHubManageReplicationStatusNodeService fixture =
                 EnterpriseAdminCatalogFixtures.manageReplicationStatusNodeService();
 
@@ -1398,7 +1399,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageRunConfigApplyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageRunConfigApplyPayloadIsCopied() {
         final GitHubManageRunConfigApplyPayload fixture = EnterpriseAdminCatalogFixtures.manageRunConfigApplyPayload();
 
         assertThat(GitHubManageRunConfigApplyPayloadBuilder.builder(fixture).build())
@@ -1406,7 +1407,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageRunConfigApplyResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageRunConfigApplyResultIsCopied() {
         final GitHubManageRunConfigApplyResult fixture = EnterpriseAdminCatalogFixtures.manageRunConfigApplyResult();
 
         assertThat(GitHubManageRunConfigApplyResultBuilder.builder(fixture).build())
@@ -1414,7 +1415,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageSetMaintenancePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSetMaintenancePayloadIsCopied() {
         final GitHubManageSetMaintenancePayload fixture = EnterpriseAdminCatalogFixtures.manageSetMaintenancePayload();
 
         assertThat(GitHubManageSetMaintenancePayloadBuilder.builder(fixture).build())
@@ -1422,7 +1423,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageSetMaintenanceResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSetMaintenanceResultIsCopied() {
         final GitHubManageSetMaintenanceResult fixture = EnterpriseAdminCatalogFixtures.manageSetMaintenanceResult();
 
         assertThat(GitHubManageSetMaintenanceResultBuilder.builder(fixture).build())
@@ -1430,56 +1431,56 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageSetSshPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSetSshPayloadIsCopied() {
         final GitHubManageSetSshPayload fixture = EnterpriseAdminCatalogFixtures.manageSetSshPayload();
 
         assertThat(GitHubManageSetSshPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSetSshResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSetSshResultIsCopied() {
         final GitHubManageSetSshResult fixture = EnterpriseAdminCatalogFixtures.manageSetSshResult();
 
         assertThat(GitHubManageSetSshResultBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettings_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsIsCopied() {
         final GitHubManageSettings fixture = EnterpriseAdminCatalogFixtures.manageSettings();
 
         assertThat(GitHubManageSettingsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsAvatar_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsAvatarIsCopied() {
         final GitHubManageSettingsAvatar fixture = EnterpriseAdminCatalogFixtures.manageSettingsAvatar();
 
         assertThat(GitHubManageSettingsAvatarBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsCas_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsCasIsCopied() {
         final GitHubManageSettingsCas fixture = EnterpriseAdminCatalogFixtures.manageSettingsCas();
 
         assertThat(GitHubManageSettingsCasBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsCollectd_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsCollectdIsCopied() {
         final GitHubManageSettingsCollectd fixture = EnterpriseAdminCatalogFixtures.manageSettingsCollectd();
 
         assertThat(GitHubManageSettingsCollectdBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsCustomer_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsCustomerIsCopied() {
         final GitHubManageSettingsCustomer fixture = EnterpriseAdminCatalogFixtures.manageSettingsCustomer();
 
         assertThat(GitHubManageSettingsCustomerBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsGithubOauth_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsGithubOauthIsCopied() {
         final GitHubManageSettingsGithubOauth fixture = EnterpriseAdminCatalogFixtures.manageSettingsGithubOauth();
 
         assertThat(GitHubManageSettingsGithubOauthBuilder.builder(fixture).build())
@@ -1487,7 +1488,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageSettingsGithubSsl_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsGithubSslIsCopied() {
         final GitHubManageSettingsGithubSsl fixture = EnterpriseAdminCatalogFixtures.manageSettingsGithubSsl();
 
         assertThat(GitHubManageSettingsGithubSslBuilder.builder(fixture).build())
@@ -1495,14 +1496,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageSettingsLdap_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsLdapIsCopied() {
         final GitHubManageSettingsLdap fixture = EnterpriseAdminCatalogFixtures.manageSettingsLdap();
 
         assertThat(GitHubManageSettingsLdapBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsLdapProfile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsLdapProfileIsCopied() {
         final GitHubManageSettingsLdapProfile fixture = EnterpriseAdminCatalogFixtures.manageSettingsLdapProfile();
 
         assertThat(GitHubManageSettingsLdapProfileBuilder.builder(fixture).build())
@@ -1510,7 +1511,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageSettingsLdapReconciliation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsLdapReconciliationIsCopied() {
         final GitHubManageSettingsLdapReconciliation fixture =
                 EnterpriseAdminCatalogFixtures.manageSettingsLdapReconciliation();
 
@@ -1520,35 +1521,35 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageSettingsLicense_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsLicenseIsCopied() {
         final GitHubManageSettingsLicense fixture = EnterpriseAdminCatalogFixtures.manageSettingsLicense();
 
         assertThat(GitHubManageSettingsLicenseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsMapping_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsMappingIsCopied() {
         final GitHubManageSettingsMapping fixture = EnterpriseAdminCatalogFixtures.manageSettingsMapping();
 
         assertThat(GitHubManageSettingsMappingBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsNtp_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsNtpIsCopied() {
         final GitHubManageSettingsNtp fixture = EnterpriseAdminCatalogFixtures.manageSettingsNtp();
 
         assertThat(GitHubManageSettingsNtpBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsPages_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsPagesIsCopied() {
         final GitHubManageSettingsPages fixture = EnterpriseAdminCatalogFixtures.manageSettingsPages();
 
         assertThat(GitHubManageSettingsPagesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsPrometheus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsPrometheusIsCopied() {
         final GitHubManageSettingsPrometheus fixture = EnterpriseAdminCatalogFixtures.manageSettingsPrometheus();
 
         assertThat(GitHubManageSettingsPrometheusBuilder.builder(fixture).build())
@@ -1556,42 +1557,42 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageSettingsSaml_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsSamlIsCopied() {
         final GitHubManageSettingsSaml fixture = EnterpriseAdminCatalogFixtures.manageSettingsSaml();
 
         assertThat(GitHubManageSettingsSamlBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsSmtp_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsSmtpIsCopied() {
         final GitHubManageSettingsSmtp fixture = EnterpriseAdminCatalogFixtures.manageSettingsSmtp();
 
         assertThat(GitHubManageSettingsSmtpBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsSnmp_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsSnmpIsCopied() {
         final GitHubManageSettingsSnmp fixture = EnterpriseAdminCatalogFixtures.manageSettingsSnmp();
 
         assertThat(GitHubManageSettingsSnmpBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSettingsSyslog_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSettingsSyslogIsCopied() {
         final GitHubManageSettingsSyslog fixture = EnterpriseAdminCatalogFixtures.manageSettingsSyslog();
 
         assertThat(GitHubManageSettingsSyslogBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSshKey_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSshKeyIsCopied() {
         final GitHubManageSshKey fixture = EnterpriseAdminCatalogFixtures.manageSshKey();
 
         assertThat(GitHubManageSshKeyBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageSystemRequirements_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSystemRequirementsIsCopied() {
         final GitHubManageSystemRequirements fixture = EnterpriseAdminCatalogFixtures.manageSystemRequirements();
 
         assertThat(GitHubManageSystemRequirementsBuilder.builder(fixture).build())
@@ -1599,7 +1600,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageSystemRequirementsNode_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageSystemRequirementsNodeIsCopied() {
         final GitHubManageSystemRequirementsNode fixture =
                 EnterpriseAdminCatalogFixtures.manageSystemRequirementsNode();
 
@@ -1608,17 +1609,17 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageSystemRequirementsNodeRolesStatu_shouldEqualItsBuilderCopy() {
-        final GitHubManageSystemRequirementsNodeRolesStatu fixture =
-                EnterpriseAdminCatalogFixtures.manageSystemRequirementsNodeRolesStatu();
+    void builder_shouldEqualTheFixture_whenManageSystemRequirementsNodeRolesStatusIsCopied() {
+        final GitHubManageSystemRequirementsNodeRolesStatus fixture =
+                EnterpriseAdminCatalogFixtures.manageSystemRequirementsNodeRolesStatus();
 
-        assertThat(GitHubManageSystemRequirementsNodeRolesStatuBuilder.builder(fixture)
+        assertThat(GitHubManageSystemRequirementsNodeRolesStatusBuilder.builder(fixture)
                         .build())
                 .isEqualTo(fixture);
     }
 
     @Test
-    void manageUpgradeDownloadStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageUpgradeDownloadStatusIsCopied() {
         final GitHubManageUpgradeDownloadStatus fixture = EnterpriseAdminCatalogFixtures.manageUpgradeDownloadStatus();
 
         assertThat(GitHubManageUpgradeDownloadStatusBuilder.builder(fixture).build())
@@ -1626,7 +1627,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageUpgradeDownloadStatusNode_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageUpgradeDownloadStatusNodeIsCopied() {
         final GitHubManageUpgradeDownloadStatusNode fixture =
                 EnterpriseAdminCatalogFixtures.manageUpgradeDownloadStatusNode();
 
@@ -1635,7 +1636,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageUpgradeDownloadStatusOrchestration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageUpgradeDownloadStatusOrchestrationIsCopied() {
         final GitHubManageUpgradeDownloadStatusOrchestration fixture =
                 EnterpriseAdminCatalogFixtures.manageUpgradeDownloadStatusOrchestration();
 
@@ -1645,14 +1646,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageUpgradeStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageUpgradeStatusIsCopied() {
         final GitHubManageUpgradeStatus fixture = EnterpriseAdminCatalogFixtures.manageUpgradeStatus();
 
         assertThat(GitHubManageUpgradeStatusBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageUpgradeStatusStep_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageUpgradeStatusStepIsCopied() {
         final GitHubManageUpgradeStatusStep fixture = EnterpriseAdminCatalogFixtures.manageUpgradeStatusStep();
 
         assertThat(GitHubManageUpgradeStatusStepBuilder.builder(fixture).build())
@@ -1660,35 +1661,35 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void manageVersion_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageVersionIsCopied() {
         final GitHubManageVersion fixture = EnterpriseAdminCatalogFixtures.manageVersion();
 
         assertThat(GitHubManageVersionBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void manageVersionVersion_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenManageVersionVersionIsCopied() {
         final GitHubManageVersionVersion fixture = EnterpriseAdminCatalogFixtures.manageVersionVersion();
 
         assertThat(GitHubManageVersionVersionBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void meta_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenMetaIsCopied() {
         final GitHubMeta fixture = EnterpriseAdminCatalogFixtures.meta();
 
         assertThat(GitHubMetaBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void orgPreReceiveHook_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgPreReceiveHookIsCopied() {
         final GitHubOrgPreReceiveHook fixture = EnterpriseAdminCatalogFixtures.orgPreReceiveHook();
 
         assertThat(GitHubOrgPreReceiveHookBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void organizationCustomProperty_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationCustomPropertyIsCopied() {
         final GitHubOrganizationCustomProperty fixture = EnterpriseAdminCatalogFixtures.organizationCustomProperty();
 
         assertThat(GitHubOrganizationCustomPropertyBuilder.builder(fixture).build())
@@ -1696,7 +1697,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void organizationCustomPropertyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationCustomPropertyPayloadIsCopied() {
         final GitHubOrganizationCustomPropertyPayload fixture =
                 EnterpriseAdminCatalogFixtures.organizationCustomPropertyPayload();
 
@@ -1706,14 +1707,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void osvVulnerability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOsvVulnerabilityIsCopied() {
         final GitHubOsvVulnerability fixture = EnterpriseAdminCatalogFixtures.osvVulnerability();
 
         assertThat(GitHubOsvVulnerabilityBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void osvVulnerabilityAffected_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOsvVulnerabilityAffectedIsCopied() {
         final GitHubOsvVulnerabilityAffected fixture = EnterpriseAdminCatalogFixtures.osvVulnerabilityAffected();
 
         assertThat(GitHubOsvVulnerabilityAffectedBuilder.builder(fixture).build())
@@ -1721,7 +1722,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void osvVulnerabilityAffectedPackage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOsvVulnerabilityAffectedPackageIsCopied() {
         final GitHubOsvVulnerabilityAffectedPackage fixture =
                 EnterpriseAdminCatalogFixtures.osvVulnerabilityAffectedPackage();
 
@@ -1730,7 +1731,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void osvVulnerabilityAffectedRange_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOsvVulnerabilityAffectedRangeIsCopied() {
         final GitHubOsvVulnerabilityAffectedRange fixture =
                 EnterpriseAdminCatalogFixtures.osvVulnerabilityAffectedRange();
 
@@ -1739,7 +1740,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void osvVulnerabilityAffectedRangeEvent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOsvVulnerabilityAffectedRangeEventIsCopied() {
         final GitHubOsvVulnerabilityAffectedRangeEvent fixture =
                 EnterpriseAdminCatalogFixtures.osvVulnerabilityAffectedRangeEvent();
 
@@ -1749,7 +1750,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void osvVulnerabilityReference_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOsvVulnerabilityReferenceIsCopied() {
         final GitHubOsvVulnerabilityReference fixture = EnterpriseAdminCatalogFixtures.osvVulnerabilityReference();
 
         assertThat(GitHubOsvVulnerabilityReferenceBuilder.builder(fixture).build())
@@ -1757,7 +1758,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void osvVulnerabilitySeverity_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOsvVulnerabilitySeverityIsCopied() {
         final GitHubOsvVulnerabilitySeverity fixture = EnterpriseAdminCatalogFixtures.osvVulnerabilitySeverity();
 
         assertThat(GitHubOsvVulnerabilitySeverityBuilder.builder(fixture).build())
@@ -1765,21 +1766,21 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void patchSchema_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPatchSchemaIsCopied() {
         final GitHubPatchSchema fixture = EnterpriseAdminCatalogFixtures.patchSchema();
 
         assertThat(GitHubPatchSchemaBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void patchSchemaOperation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPatchSchemaOperationIsCopied() {
         final GitHubPatchSchemaOperation fixture = EnterpriseAdminCatalogFixtures.patchSchemaOperation();
 
         assertThat(GitHubPatchSchemaOperationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void patchSecurityAnalysisSettingsForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPatchSecurityAnalysisSettingsForEnterprisePayloadIsCopied() {
         final GitHubPatchSecurityAnalysisSettingsForEnterprisePayload fixture =
                 EnterpriseAdminCatalogFixtures.patchSecurityAnalysisSettingsForEnterprisePayload();
 
@@ -1789,14 +1790,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void preReceiveEnvironment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPreReceiveEnvironmentIsCopied() {
         final GitHubPreReceiveEnvironment fixture = EnterpriseAdminCatalogFixtures.preReceiveEnvironment();
 
         assertThat(GitHubPreReceiveEnvironmentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void preReceiveEnvironmentDownload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPreReceiveEnvironmentDownloadIsCopied() {
         final GitHubPreReceiveEnvironmentDownload fixture =
                 EnterpriseAdminCatalogFixtures.preReceiveEnvironmentDownload();
 
@@ -1805,7 +1806,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void preReceiveEnvironmentDownloadStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPreReceiveEnvironmentDownloadStatusIsCopied() {
         final GitHubPreReceiveEnvironmentDownloadStatus fixture =
                 EnterpriseAdminCatalogFixtures.preReceiveEnvironmentDownloadStatus();
 
@@ -1815,14 +1816,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void preReceiveHook_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPreReceiveHookIsCopied() {
         final GitHubPreReceiveHook fixture = EnterpriseAdminCatalogFixtures.preReceiveHook();
 
         assertThat(GitHubPreReceiveHookBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void preReceiveHookEnvironment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPreReceiveHookEnvironmentIsCopied() {
         final GitHubPreReceiveHookEnvironment fixture = EnterpriseAdminCatalogFixtures.preReceiveHookEnvironment();
 
         assertThat(GitHubPreReceiveHookEnvironmentBuilder.builder(fixture).build())
@@ -1830,7 +1831,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void preReceiveHookEnvironmentDownload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPreReceiveHookEnvironmentDownloadIsCopied() {
         final GitHubPreReceiveHookEnvironmentDownload fixture =
                 EnterpriseAdminCatalogFixtures.preReceiveHookEnvironmentDownload();
 
@@ -1840,7 +1841,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void preReceiveHookScriptRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPreReceiveHookScriptRepositoryIsCopied() {
         final GitHubPreReceiveHookScriptRepository fixture =
                 EnterpriseAdminCatalogFixtures.preReceiveHookScriptRepository();
 
@@ -1849,14 +1850,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void publicKeyFull_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPublicKeyFullIsCopied() {
         final GitHubPublicKeyFull fixture = EnterpriseAdminCatalogFixtures.publicKeyFull();
 
         assertThat(GitHubPublicKeyFullBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void removeRepositoryAccessPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRemoveRepositoryAccessPayloadIsCopied() {
         final GitHubRemoveRepositoryAccessPayload fixture =
                 EnterpriseAdminCatalogFixtures.removeRepositoryAccessPayload();
 
@@ -1865,7 +1866,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void repositoryPreReceiveHook_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryPreReceiveHookIsCopied() {
         final GitHubRepositoryPreReceiveHook fixture = EnterpriseAdminCatalogFixtures.repositoryPreReceiveHook();
 
         assertThat(GitHubRepositoryPreReceiveHookBuilder.builder(fixture).build())
@@ -1873,7 +1874,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void revokeAllCredentialAuthorizationsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRevokeAllCredentialAuthorizationsPayloadIsCopied() {
         final GitHubRevokeAllCredentialAuthorizationsPayload fixture =
                 EnterpriseAdminCatalogFixtures.revokeAllCredentialAuthorizationsPayload();
 
@@ -1883,7 +1884,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void revokeAllCredentialAuthorizationsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRevokeAllCredentialAuthorizationsResponseIsCopied() {
         final GitHubRevokeAllCredentialAuthorizationsResponse fixture =
                 EnterpriseAdminCatalogFixtures.revokeAllCredentialAuthorizationsResponse();
 
@@ -1893,7 +1894,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void revokeCredentialAuthorizationsForUserPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRevokeCredentialAuthorizationsForUserPayloadIsCopied() {
         final GitHubRevokeCredentialAuthorizationsForUserPayload fixture =
                 EnterpriseAdminCatalogFixtures.revokeCredentialAuthorizationsForUserPayload();
 
@@ -1903,7 +1904,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void revokeCredentialAuthorizationsForUserResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRevokeCredentialAuthorizationsForUserResponseIsCopied() {
         final GitHubRevokeCredentialAuthorizationsForUserResponse fixture =
                 EnterpriseAdminCatalogFixtures.revokeCredentialAuthorizationsForUserResponse();
 
@@ -1913,7 +1914,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void revokeCredentialTypeForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRevokeCredentialTypeForEnterprisePayloadIsCopied() {
         final GitHubRevokeCredentialTypeForEnterprisePayload fixture =
                 EnterpriseAdminCatalogFixtures.revokeCredentialTypeForEnterprisePayload();
 
@@ -1923,7 +1924,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void revokeCredentialTypeForEnterpriseResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRevokeCredentialTypeForEnterpriseResponseIsCopied() {
         final GitHubRevokeCredentialTypeForEnterpriseResponse fixture =
                 EnterpriseAdminCatalogFixtures.revokeCredentialTypeForEnterpriseResponse();
 
@@ -1933,7 +1934,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void revokeCredentialTypeForUserPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRevokeCredentialTypeForUserPayloadIsCopied() {
         final GitHubRevokeCredentialTypeForUserPayload fixture =
                 EnterpriseAdminCatalogFixtures.revokeCredentialTypeForUserPayload();
 
@@ -1943,7 +1944,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void revokeCredentialTypeForUserResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRevokeCredentialTypeForUserResponseIsCopied() {
         final GitHubRevokeCredentialTypeForUserResponse fixture =
                 EnterpriseAdminCatalogFixtures.revokeCredentialTypeForUserResponse();
 
@@ -1953,7 +1954,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void revokeDelegatedCredentialAuthorizationsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRevokeDelegatedCredentialAuthorizationsFilterIsCopied() {
         final GitHubRevokeDelegatedCredentialAuthorizationsFilter fixture =
                 EnterpriseAdminCatalogFixtures.revokeDelegatedCredentialAuthorizationsFilter();
 
@@ -1963,7 +1964,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void revokeDelegatedCredentialAuthorizationsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRevokeDelegatedCredentialAuthorizationsResponseIsCopied() {
         final GitHubRevokeDelegatedCredentialAuthorizationsResponse fixture =
                 EnterpriseAdminCatalogFixtures.revokeDelegatedCredentialAuthorizationsResponse();
 
@@ -1973,14 +1974,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void scimEnterpriseGroup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenScimEnterpriseGroupIsCopied() {
         final GitHubScimEnterpriseGroup fixture = EnterpriseAdminCatalogFixtures.scimEnterpriseGroup();
 
         assertThat(GitHubScimEnterpriseGroupBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void scimEnterpriseGroupList_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenScimEnterpriseGroupListIsCopied() {
         final GitHubScimEnterpriseGroupList fixture = EnterpriseAdminCatalogFixtures.scimEnterpriseGroupList();
 
         assertThat(GitHubScimEnterpriseGroupListBuilder.builder(fixture).build())
@@ -1988,7 +1989,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void scimEnterpriseGroupMember_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenScimEnterpriseGroupMemberIsCopied() {
         final GitHubScimEnterpriseGroupMember fixture = EnterpriseAdminCatalogFixtures.scimEnterpriseGroupMember();
 
         assertThat(GitHubScimEnterpriseGroupMemberBuilder.builder(fixture).build())
@@ -1996,7 +1997,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void scimEnterpriseGroupResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenScimEnterpriseGroupResponseIsCopied() {
         final GitHubScimEnterpriseGroupResponse fixture = EnterpriseAdminCatalogFixtures.scimEnterpriseGroupResponse();
 
         assertThat(GitHubScimEnterpriseGroupResponseBuilder.builder(fixture).build())
@@ -2004,14 +2005,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void scimEnterpriseUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenScimEnterpriseUserIsCopied() {
         final GitHubScimEnterpriseUser fixture = EnterpriseAdminCatalogFixtures.scimEnterpriseUser();
 
         assertThat(GitHubScimEnterpriseUserBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void scimEnterpriseUserGroup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenScimEnterpriseUserGroupIsCopied() {
         final GitHubScimEnterpriseUserGroup fixture = EnterpriseAdminCatalogFixtures.scimEnterpriseUserGroup();
 
         assertThat(GitHubScimEnterpriseUserGroupBuilder.builder(fixture).build())
@@ -2019,14 +2020,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void scimEnterpriseUserList_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenScimEnterpriseUserListIsCopied() {
         final GitHubScimEnterpriseUserList fixture = EnterpriseAdminCatalogFixtures.scimEnterpriseUserList();
 
         assertThat(GitHubScimEnterpriseUserListBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void scimEnterpriseUserResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenScimEnterpriseUserResponseIsCopied() {
         final GitHubScimEnterpriseUserResponse fixture = EnterpriseAdminCatalogFixtures.scimEnterpriseUserResponse();
 
         assertThat(GitHubScimEnterpriseUserResponseBuilder.builder(fixture).build())
@@ -2034,14 +2035,14 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatistics_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsIsCopied() {
         final GitHubServerStatistics fixture = EnterpriseAdminCatalogFixtures.serverStatistics();
 
         assertThat(GitHubServerStatisticsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void serverStatisticsActions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsActionsIsCopied() {
         final GitHubServerStatisticsActions fixture = EnterpriseAdminCatalogFixtures.serverStatisticsActions();
 
         assertThat(GitHubServerStatisticsActionsBuilder.builder(fixture).build())
@@ -2049,7 +2050,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsDormantUsers_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsDormantUsersIsCopied() {
         final GitHubServerStatisticsDormantUsers fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsDormantUsers();
 
@@ -2058,7 +2059,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStats_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsIsCopied() {
         final GitHubServerStatisticsGheStats fixture = EnterpriseAdminCatalogFixtures.serverStatisticsGheStats();
 
         assertThat(GitHubServerStatisticsGheStatsBuilder.builder(fixture).build())
@@ -2066,7 +2067,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStatsComments_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsCommentsIsCopied() {
         final GitHubServerStatisticsGheStatsComments fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGheStatsComments();
 
@@ -2076,7 +2077,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStatsGists_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsGistsIsCopied() {
         final GitHubServerStatisticsGheStatsGists fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGheStatsGists();
 
@@ -2085,7 +2086,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStatsHooks_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsHooksIsCopied() {
         final GitHubServerStatisticsGheStatsHooks fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGheStatsHooks();
 
@@ -2094,7 +2095,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStatsIssues_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsIssuesIsCopied() {
         final GitHubServerStatisticsGheStatsIssues fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGheStatsIssues();
 
@@ -2103,7 +2104,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStatsMilestones_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsMilestonesIsCopied() {
         final GitHubServerStatisticsGheStatsMilestones fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGheStatsMilestones();
 
@@ -2113,7 +2114,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStatsOrgs_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsOrgsIsCopied() {
         final GitHubServerStatisticsGheStatsOrgs fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGheStatsOrgs();
 
@@ -2122,7 +2123,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStatsPages_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsPagesIsCopied() {
         final GitHubServerStatisticsGheStatsPages fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGheStatsPages();
 
@@ -2131,7 +2132,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStatsPulls_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsPullsIsCopied() {
         final GitHubServerStatisticsGheStatsPulls fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGheStatsPulls();
 
@@ -2140,7 +2141,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStatsRepos_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsReposIsCopied() {
         final GitHubServerStatisticsGheStatsRepos fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGheStatsRepos();
 
@@ -2149,7 +2150,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGheStatsUsers_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGheStatsUsersIsCopied() {
         final GitHubServerStatisticsGheStatsUsers fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGheStatsUsers();
 
@@ -2158,7 +2159,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsGithubConnect_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsGithubConnectIsCopied() {
         final GitHubServerStatisticsGithubConnect fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsGithubConnect();
 
@@ -2167,7 +2168,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsPackages_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsPackagesIsCopied() {
         final GitHubServerStatisticsPackages fixture = EnterpriseAdminCatalogFixtures.serverStatisticsPackages();
 
         assertThat(GitHubServerStatisticsPackagesBuilder.builder(fixture).build())
@@ -2175,7 +2176,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void serverStatisticsPackagesEcosystem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenServerStatisticsPackagesEcosystemIsCopied() {
         final GitHubServerStatisticsPackagesEcosystem fixture =
                 EnterpriseAdminCatalogFixtures.serverStatisticsPackagesEcosystem();
 
@@ -2185,21 +2186,21 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void splunkConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSplunkConfigIsCopied() {
         final GitHubSplunkConfig fixture = EnterpriseAdminCatalogFixtures.splunkConfig();
 
         assertThat(GitHubSplunkConfigBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void suspendUserPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSuspendUserPayloadIsCopied() {
         final GitHubSuspendUserPayload fixture = EnterpriseAdminCatalogFixtures.suspendUserPayload();
 
         assertThat(GitHubSuspendUserPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void syncEnterpriseInnersourceVulnerabilitiesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSyncEnterpriseInnersourceVulnerabilitiesPayloadIsCopied() {
         final GitHubSyncEnterpriseInnersourceVulnerabilitiesPayload fixture =
                 EnterpriseAdminCatalogFixtures.syncEnterpriseInnersourceVulnerabilitiesPayload();
 
@@ -2209,28 +2210,28 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void syncLdapMappingForTeam_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSyncLdapMappingForTeamIsCopied() {
         final GitHubSyncLdapMappingForTeam fixture = EnterpriseAdminCatalogFixtures.syncLdapMappingForTeam();
 
         assertThat(GitHubSyncLdapMappingForTeamBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void syncLdapMappingForUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSyncLdapMappingForUserIsCopied() {
         final GitHubSyncLdapMappingForUser fixture = EnterpriseAdminCatalogFixtures.syncLdapMappingForUser();
 
         assertThat(GitHubSyncLdapMappingForUserBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void unsuspendUserPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUnsuspendUserPayloadIsCopied() {
         final GitHubUnsuspendUserPayload fixture = EnterpriseAdminCatalogFixtures.unsuspendUserPayload();
 
         assertThat(GitHubUnsuspendUserPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateAuditLogStreamEmptyVendorSpecific_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateAuditLogStreamEmptyVendorSpecificIsCopied() {
         final GitHubUpdateAuditLogStreamEmptyVendorSpecific fixture =
                 EnterpriseAdminCatalogFixtures.updateAuditLogStreamEmptyVendorSpecific();
 
@@ -2240,7 +2241,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateAuditLogStreamPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateAuditLogStreamPayloadIsCopied() {
         final GitHubUpdateAuditLogStreamPayload fixture = EnterpriseAdminCatalogFixtures.updateAuditLogStreamPayload();
 
         assertThat(GitHubUpdateAuditLogStreamPayloadBuilder.builder(fixture).build())
@@ -2248,7 +2249,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseAppsModelPoliciesModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseAppsModelPoliciesModelIsCopied() {
         final GitHubUpdateEnterpriseAppsModelPoliciesModel fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseAppsModelPoliciesModel();
 
@@ -2258,7 +2259,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseAppsModelPoliciesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseAppsModelPoliciesPayloadIsCopied() {
         final GitHubUpdateEnterpriseAppsModelPoliciesPayload fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseAppsModelPoliciesPayload();
 
@@ -2268,7 +2269,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseAppsModelPoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseAppsModelPoliciesResponseIsCopied() {
         final GitHubUpdateEnterpriseAppsModelPoliciesResponse fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseAppsModelPoliciesResponse();
 
@@ -2278,7 +2279,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseAppsModelPoliciesResponseModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseAppsModelPoliciesResponseModelIsCopied() {
         final GitHubUpdateEnterpriseAppsModelPoliciesResponseModel fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseAppsModelPoliciesResponseModel();
 
@@ -2288,7 +2289,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseFeaturePoliciesDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseFeaturePoliciesDefaultAvailabilityIsCopied() {
         final GitHubUpdateEnterpriseFeaturePoliciesDefaultAvailability fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseFeaturePoliciesDefaultAvailability();
 
@@ -2298,7 +2299,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseFeaturePoliciesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseFeaturePoliciesPayloadIsCopied() {
         final GitHubUpdateEnterpriseFeaturePoliciesPayload fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseFeaturePoliciesPayload();
 
@@ -2308,7 +2309,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseFeaturePoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseFeaturePoliciesResponseIsCopied() {
         final GitHubUpdateEnterpriseFeaturePoliciesResponse fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseFeaturePoliciesResponse();
 
@@ -2318,7 +2319,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseFeaturePoliciesResponseDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseFeaturePoliciesResponseDefaultAvailabilityIsCopied() {
         final GitHubUpdateEnterpriseFeaturePoliciesResponseDefaultAvailability fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseFeaturePoliciesResponseDefaultAvailability();
 
@@ -2328,7 +2329,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseFusionModelPoliciesModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseFusionModelPoliciesModelIsCopied() {
         final GitHubUpdateEnterpriseFusionModelPoliciesModel fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesModel();
 
@@ -2338,7 +2339,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseFusionModelPoliciesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseFusionModelPoliciesPayloadIsCopied() {
         final GitHubUpdateEnterpriseFusionModelPoliciesPayload fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesPayload();
 
@@ -2348,7 +2349,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseFusionModelPoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseFusionModelPoliciesResponseIsCopied() {
         final GitHubUpdateEnterpriseFusionModelPoliciesResponse fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesResponse();
 
@@ -2358,7 +2359,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseFusionModelPoliciesResponseModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseFusionModelPoliciesResponseModelIsCopied() {
         final GitHubUpdateEnterpriseFusionModelPoliciesResponseModel fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseFusionModelPoliciesResponseModel();
 
@@ -2368,7 +2369,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseModelPoliciesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseModelPoliciesPayloadIsCopied() {
         final GitHubUpdateEnterpriseModelPoliciesPayload fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseModelPoliciesPayload();
 
@@ -2378,7 +2379,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseModelPoliciesPayloadDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseModelPoliciesPayloadDefaultAvailabilityIsCopied() {
         final GitHubUpdateEnterpriseModelPoliciesPayloadDefaultAvailability fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseModelPoliciesPayloadDefaultAvailability();
 
@@ -2388,7 +2389,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseModelPoliciesPayloadModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseModelPoliciesPayloadModelIsCopied() {
         final GitHubUpdateEnterpriseModelPoliciesPayloadModel fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseModelPoliciesPayloadModel();
 
@@ -2398,7 +2399,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseModelPoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseModelPoliciesResponseIsCopied() {
         final GitHubUpdateEnterpriseModelPoliciesResponse fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseModelPoliciesResponse();
 
@@ -2408,7 +2409,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseModelPoliciesResponseDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseModelPoliciesResponseDefaultAvailabilityIsCopied() {
         final GitHubUpdateEnterpriseModelPoliciesResponseDefaultAvailability fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseModelPoliciesResponseDefaultAvailability();
 
@@ -2418,7 +2419,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseModelPoliciesResponseModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseModelPoliciesResponseModelIsCopied() {
         final GitHubUpdateEnterpriseModelPoliciesResponseModel fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseModelPoliciesResponseModel();
 
@@ -2428,7 +2429,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseRulesetPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseRulesetPayloadIsCopied() {
         final GitHubUpdateEnterpriseRulesetPayload fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseRulesetPayload();
 
@@ -2437,7 +2438,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseTeamModelPoliciesModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseTeamModelPoliciesModelIsCopied() {
         final GitHubUpdateEnterpriseTeamModelPoliciesModel fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseTeamModelPoliciesModel();
 
@@ -2447,7 +2448,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseTeamModelPoliciesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseTeamModelPoliciesPayloadIsCopied() {
         final GitHubUpdateEnterpriseTeamModelPoliciesPayload fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseTeamModelPoliciesPayload();
 
@@ -2457,7 +2458,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseTeamModelPoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseTeamModelPoliciesResponseIsCopied() {
         final GitHubUpdateEnterpriseTeamModelPoliciesResponse fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseTeamModelPoliciesResponse();
 
@@ -2467,7 +2468,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterpriseTeamModelPoliciesResponseModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterpriseTeamModelPoliciesResponseModelIsCopied() {
         final GitHubUpdateEnterpriseTeamModelPoliciesResponseModel fixture =
                 EnterpriseAdminCatalogFixtures.updateEnterpriseTeamModelPoliciesResponseModel();
 
@@ -2477,7 +2478,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateGlobalWebhookPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateGlobalWebhookPayloadIsCopied() {
         final GitHubUpdateGlobalWebhookPayload fixture = EnterpriseAdminCatalogFixtures.updateGlobalWebhookPayload();
 
         assertThat(GitHubUpdateGlobalWebhookPayloadBuilder.builder(fixture).build())
@@ -2485,7 +2486,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateGlobalWebhookPayloadConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateGlobalWebhookPayloadConfigIsCopied() {
         final GitHubUpdateGlobalWebhookPayloadConfig fixture =
                 EnterpriseAdminCatalogFixtures.updateGlobalWebhookPayloadConfig();
 
@@ -2495,7 +2496,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateLdapMappingForTeamPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateLdapMappingForTeamPayloadIsCopied() {
         final GitHubUpdateLdapMappingForTeamPayload fixture =
                 EnterpriseAdminCatalogFixtures.updateLdapMappingForTeamPayload();
 
@@ -2504,7 +2505,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateLdapMappingForUserPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateLdapMappingForUserPayloadIsCopied() {
         final GitHubUpdateLdapMappingForUserPayload fixture =
                 EnterpriseAdminCatalogFixtures.updateLdapMappingForUserPayload();
 
@@ -2513,7 +2514,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateNetworkConfigurationForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateNetworkConfigurationForEnterprisePayloadIsCopied() {
         final GitHubUpdateNetworkConfigurationForEnterprisePayload fixture =
                 EnterpriseAdminCatalogFixtures.updateNetworkConfigurationForEnterprisePayload();
 
@@ -2523,21 +2524,21 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateOrgName_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrgNameIsCopied() {
         final GitHubUpdateOrgName fixture = EnterpriseAdminCatalogFixtures.updateOrgName();
 
         assertThat(GitHubUpdateOrgNameBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateOrgNamePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrgNamePayloadIsCopied() {
         final GitHubUpdateOrgNamePayload fixture = EnterpriseAdminCatalogFixtures.updateOrgNamePayload();
 
         assertThat(GitHubUpdateOrgNamePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updatePreReceiveEnvironmentPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdatePreReceiveEnvironmentPayloadIsCopied() {
         final GitHubUpdatePreReceiveEnvironmentPayload fixture =
                 EnterpriseAdminCatalogFixtures.updatePreReceiveEnvironmentPayload();
 
@@ -2547,7 +2548,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updatePreReceiveHookEnforcementForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdatePreReceiveHookEnforcementForOrgPayloadIsCopied() {
         final GitHubUpdatePreReceiveHookEnforcementForOrgPayload fixture =
                 EnterpriseAdminCatalogFixtures.updatePreReceiveHookEnforcementForOrgPayload();
 
@@ -2557,7 +2558,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updatePreReceiveHookEnforcementForRepoPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdatePreReceiveHookEnforcementForRepoPayloadIsCopied() {
         final GitHubUpdatePreReceiveHookEnforcementForRepoPayload fixture =
                 EnterpriseAdminCatalogFixtures.updatePreReceiveHookEnforcementForRepoPayload();
 
@@ -2567,7 +2568,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updatePreReceiveHookPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdatePreReceiveHookPayloadIsCopied() {
         final GitHubUpdatePreReceiveHookPayload fixture = EnterpriseAdminCatalogFixtures.updatePreReceiveHookPayload();
 
         assertThat(GitHubUpdatePreReceiveHookPayloadBuilder.builder(fixture).build())
@@ -2575,7 +2576,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateUsernameForUserPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateUsernameForUserPayloadIsCopied() {
         final GitHubUpdateUsernameForUserPayload fixture =
                 EnterpriseAdminCatalogFixtures.updateUsernameForUserPayload();
 
@@ -2584,7 +2585,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateUsernameForUserResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateUsernameForUserResponseIsCopied() {
         final GitHubUpdateUsernameForUserResponse fixture =
                 EnterpriseAdminCatalogFixtures.updateUsernameForUserResponse();
 
@@ -2593,7 +2594,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void updateVssManualMatchPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateVssManualMatchPayloadIsCopied() {
         final GitHubUpdateVssManualMatchPayload fixture = EnterpriseAdminCatalogFixtures.updateVssManualMatchPayload();
 
         assertThat(GitHubUpdateVssManualMatchPayloadBuilder.builder(fixture).build())
@@ -2601,49 +2602,49 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void userEmail_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUserEmailIsCopied() {
         final GitHubUserEmail fixture = EnterpriseAdminCatalogFixtures.userEmail();
 
         assertThat(GitHubUserEmailBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void userEmailResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUserEmailResponseIsCopied() {
         final GitHubUserEmailResponse fixture = EnterpriseAdminCatalogFixtures.userEmailResponse();
 
         assertThat(GitHubUserEmailResponseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void userName_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUserNameIsCopied() {
         final GitHubUserName fixture = EnterpriseAdminCatalogFixtures.userName();
 
         assertThat(GitHubUserNameBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void userNameResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUserNameResponseIsCopied() {
         final GitHubUserNameResponse fixture = EnterpriseAdminCatalogFixtures.userNameResponse();
 
         assertThat(GitHubUserNameResponseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void userResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUserResponseIsCopied() {
         final GitHubUserResponse fixture = EnterpriseAdminCatalogFixtures.userResponse();
 
         assertThat(GitHubUserResponseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void userRole_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUserRoleIsCopied() {
         final GitHubUserRole fixture = EnterpriseAdminCatalogFixtures.userRole();
 
         assertThat(GitHubUserRoleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void visualStudioSubscriptionAssignment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenVisualStudioSubscriptionAssignmentIsCopied() {
         final GitHubVisualStudioSubscriptionAssignment fixture =
                 EnterpriseAdminCatalogFixtures.visualStudioSubscriptionAssignment();
 
@@ -2653,7 +2654,7 @@ class EnterpriseAdminCatalogFixturesTest {
     }
 
     @Test
-    void visualStudioSubscriptionsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenVisualStudioSubscriptionsPageIsCopied() {
         final GitHubVisualStudioSubscriptionsPage fixture =
                 EnterpriseAdminCatalogFixtures.visualStudioSubscriptionsPage();
 

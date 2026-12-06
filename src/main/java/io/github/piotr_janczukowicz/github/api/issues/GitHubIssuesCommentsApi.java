@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueComment;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -29,8 +29,8 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
             PathTemplate.of("/repos/{owner}/{repo}/issues/{issue_number}/comments");
     private static final JsonType<List<GitHubIssueComment>> ISSUE_COMMENT_LIST_TYPE =
             JsonTypes.listOf(GitHubIssueComment.class);
-    private static final GitHubListSpec<GitHubIssueComment> ISSUE_COMMENT_SINCE_SPEC =
-            GitHubListSpec.since(ISSUE_COMMENT_LIST_TYPE);
+    private static final GitHubListSpec<GitHubIssueComment> ISSUE_COMMENT_SPEC =
+            GitHubListSpec.pages(ISSUE_COMMENT_LIST_TYPE);
 
     public GitHubIssuesCommentsApi(final GitHubCaller caller) {
         super(caller);
@@ -48,7 +48,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubIssueComment> listCommentsForRepo(final String owner, final String repo)
             throws IOException {
-        return listCommentsForRepo(owner, repo, GitHubListCommentsForRepoFilter.empty(), GitHubPageRequest.bySince());
+        return listCommentsForRepo(owner, repo, GitHubListCommentsForRepoFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -82,7 +82,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubIssueComment> listCommentsForRepo(
             final String owner, final String repo, final GitHubListCommentsForRepoFilter filter) throws IOException {
-        return listCommentsForRepo(owner, repo, filter, GitHubPageRequest.bySince());
+        return listCommentsForRepo(owner, repo, filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -108,8 +108,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
-                LIST_COMMENTS_FOR_REPO, filter.toQueryParameters(), request, ISSUE_COMMENT_SINCE_SPEC, owner, repo);
+        return list(LIST_COMMENTS_FOR_REPO, filter.toQueryParameters(), request, ISSUE_COMMENT_SPEC, owner, repo);
     }
 
     /**
@@ -117,7 +116,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -135,7 +134,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -157,7 +156,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -173,7 +172,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -191,7 +190,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -207,7 +206,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -215,7 +214,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubIssueComment> listComments(final String owner, final String repo, final long issueNumber)
             throws IOException {
-        return listComments(owner, repo, issueNumber, GitHubListCommentsFilter.empty(), GitHubPageRequest.bySince());
+        return listComments(owner, repo, issueNumber, GitHubListCommentsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -223,7 +222,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -242,7 +241,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -253,7 +252,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
     public GitHubPage<GitHubIssueComment> listComments(
             final String owner, final String repo, final long issueNumber, final GitHubListCommentsFilter filter)
             throws IOException {
-        return listComments(owner, repo, issueNumber, filter, GitHubPageRequest.bySince());
+        return listComments(owner, repo, issueNumber, filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -261,7 +260,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -281,8 +280,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
-                LIST_COMMENTS, filter.toQueryParameters(), request, ISSUE_COMMENT_SINCE_SPEC, owner, repo, issueNumber);
+        return list(LIST_COMMENTS, filter.toQueryParameters(), request, ISSUE_COMMENT_SPEC, owner, repo, issueNumber);
     }
 
     /**
@@ -290,7 +288,7 @@ public final class GitHubIssuesCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank

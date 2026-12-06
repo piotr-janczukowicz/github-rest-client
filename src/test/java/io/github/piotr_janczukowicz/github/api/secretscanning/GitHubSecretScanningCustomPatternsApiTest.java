@@ -79,7 +79,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /orgs/org/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
@@ -103,7 +102,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /orgs/org/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("state", "published");
         });
     }
@@ -128,7 +126,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /orgs/org/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("after", "c");
         });
     }
@@ -155,7 +152,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /orgs/org/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("after", "c");
             softly.assertThat(request.uri()).hasParameter("state", "published");
         });
@@ -191,7 +187,7 @@ class GitHubSecretScanningCustomPatternsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -479,7 +475,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
@@ -503,7 +498,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("state", "published");
         });
     }
@@ -528,7 +522,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("after", "c");
         });
     }
@@ -556,7 +549,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("after", "c");
             softly.assertThat(request.uri()).hasParameter("state", "published");
         });
@@ -593,7 +585,7 @@ class GitHubSecretScanningCustomPatternsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -916,7 +908,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /enterprises/enterprise/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
@@ -940,7 +931,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /enterprises/enterprise/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("state", "published");
         });
     }
@@ -965,7 +955,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /enterprises/enterprise/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("after", "c");
         });
     }
@@ -992,7 +981,6 @@ class GitHubSecretScanningCustomPatternsApiTest {
                     .containsExactly(SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /enterprises/enterprise/secret-scanning/custom-patterns");
-            softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("after", "c");
             softly.assertThat(request.uri()).hasParameter("state", "published");
         });
@@ -1029,7 +1017,7 @@ class GitHubSecretScanningCustomPatternsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

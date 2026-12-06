@@ -8,7 +8,8 @@ public enum GitHubCommitStatusState {
     ERROR("error"),
     FAILURE("failure"),
     PENDING("pending"),
-    SUCCESS("success");
+    SUCCESS("success"),
+    UNRECOGNIZED("unrecognized");
 
     private static final EnumUtils.ValueIndex<GitHubCommitStatusState> VALUE_INDEX =
             EnumUtils.index(GitHubCommitStatusState.class, GitHubCommitStatusState::value);
@@ -28,12 +29,11 @@ public enum GitHubCommitStatusState {
      * Resolves the constant that has {@code value}.
      *
      * @param value the value of a constant
-     * @return the matching constant
+     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
      * @throws NullPointerException if {@code value} is {@code null}
-     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
     public static GitHubCommitStatusState of(final String value) {
-        return VALUE_INDEX.require(value, "commit status state");
+        return VALUE_INDEX.of(value, UNRECOGNIZED);
     }
 }

@@ -8,9 +8,9 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorization;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -38,8 +38,8 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
             JsonTypes.listOf(GitHubPublicKeyFull.class);
     private static final JsonType<List<GitHubAuthorization>> AUTHORIZATION_LIST_TYPE =
             JsonTypes.listOf(GitHubAuthorization.class);
-    private static final GitHubListSpec<GitHubPublicKeyFull> PUBLIC_KEY_FULL_SINCE_SPEC =
-            GitHubListSpec.since(PUBLIC_KEY_FULL_LIST_TYPE);
+    private static final GitHubListSpec<GitHubPublicKeyFull> PUBLIC_KEY_FULL_SPEC =
+            GitHubListSpec.pages(PUBLIC_KEY_FULL_LIST_TYPE);
     private static final GitHubListSpec<GitHubAuthorization> AUTHORIZATION_SPEC =
             GitHubListSpec.pages(AUTHORIZATION_LIST_TYPE);
 
@@ -57,7 +57,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubPage<GitHubPublicKeyFull> listPublicKeys() throws IOException {
-        return listPublicKeys(GitHubListPublicKeysFilter.empty(), GitHubPageRequest.bySince());
+        return listPublicKeys(GitHubListPublicKeysFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -87,7 +87,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubPage<GitHubPublicKeyFull> listPublicKeys(final GitHubListPublicKeysFilter filter) throws IOException {
-        return listPublicKeys(filter, GitHubPageRequest.bySince());
+        return listPublicKeys(filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -104,16 +104,16 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public GitHubPage<GitHubPublicKeyFull> listPublicKeys(
             final GitHubListPublicKeysFilter filter, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/list-public-keys", GitHubFlavor.GHES);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_PUBLIC_KEYS, filter.toQueryParameters(), request, PUBLIC_KEY_FULL_SINCE_SPEC);
+        return list(LIST_PUBLIC_KEYS, filter.toQueryParameters(), request, PUBLIC_KEY_FULL_SPEC);
     }
 
     /**
      * Delete public key ({@code DELETE /admin/keys/{key_ids}}).
      *
-     * @param keyIds the key_ids
+     * @param keyIds the key ids
      * @throws IllegalArgumentException if {@code keyIds} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -121,7 +121,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public void deletePublicKey(final String keyIds) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/delete-public-key", GitHubFlavor.GHES);
         requireNotBlank(keyIds, "keyIds");
         caller.send(delete(DELETE_PUBLIC_KEY, keyIds));
     }
@@ -152,22 +152,22 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public GitHubPage<GitHubAuthorization> listPersonalAccessTokens(final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/list-personal-access-tokens", GitHubFlavor.GHES);
         requireNonNull(request, "request");
-        return pageList(LIST_PERSONAL_ACCESS_TOKENS, Map.of(), request, AUTHORIZATION_SPEC);
+        return list(LIST_PERSONAL_ACCESS_TOKENS, Map.of(), request, AUTHORIZATION_SPEC);
     }
 
     /**
      * Delete personal access token ({@code DELETE /admin/tokens/{token_id}}).
      *
-     * @param tokenId the token_id
+     * @param tokenId the token id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHES}
      */
     @Flavors(GitHubFlavor.GHES)
     public void deletePersonalAccessToken(final long tokenId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/delete-personal-access-token", GitHubFlavor.GHES);
         caller.send(delete(DELETE_PERSONAL_ACCESS_TOKEN, tokenId));
     }
 
@@ -183,7 +183,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubSimpleUser createUser(final GitHubCreateUserPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/create-user", GitHubFlavor.GHES);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(caller.json(post(CREATE_USER), payload), GitHubSimpleUser.class);
     }
@@ -203,7 +203,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public GitHubUpdateUsernameForUserResponse updateUsernameForUser(
             final String username, final GitHubUpdateUsernameForUserPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/update-username-for-user", GitHubFlavor.GHES);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -222,7 +222,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public void deleteUser(final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/delete-user", GitHubFlavor.GHES);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(delete(UPDATE_USERNAME_FOR_USER, username));
     }
@@ -242,7 +242,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public GitHubAuthorization createImpersonationOAuthToken(
             final String username, final GitHubCreateImpersonationOAuthTokenPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/create-impersonation-o-auth-token", GitHubFlavor.GHES);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -260,7 +260,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public void deleteImpersonationOAuthToken(final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/delete-impersonation-o-auth-token", GitHubFlavor.GHES);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(delete(CREATE_IMPERSONATION_OAUTH_TOKEN, username));
     }
@@ -276,7 +276,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public void promoteUserToBeSiteAdministrator(final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/promote-user-to-be-site-administrator", GitHubFlavor.GHES);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(put(PROMOTE_USER_TO_BE_SITE_ADMINISTRATOR, username));
     }
@@ -292,7 +292,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public void demoteSiteAdministrator(final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/demote-site-administrator", GitHubFlavor.GHES);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(delete(PROMOTE_USER_TO_BE_SITE_ADMINISTRATOR, username));
     }
@@ -310,7 +310,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public void suspendUser(final String username, final GitHubSuspendUserPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/suspend-user", GitHubFlavor.GHES);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(SUSPEND_USER, username), payload));
@@ -327,7 +327,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public void suspendUser(final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/suspend-user", GitHubFlavor.GHES);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(put(SUSPEND_USER, username));
     }
@@ -345,7 +345,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public void unsuspendUser(final String username, final GitHubUnsuspendUserPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/unsuspend-user", GitHubFlavor.GHES);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(delete(SUSPEND_USER, username), payload));
@@ -362,7 +362,7 @@ public final class GitHubEnterpriseAdminUsersApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public void unsuspendUser(final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/unsuspend-user", GitHubFlavor.GHES);
         requireNotBlank(username, PARAM_USERNAME);
         caller.send(delete(SUSPEND_USER, username));
     }

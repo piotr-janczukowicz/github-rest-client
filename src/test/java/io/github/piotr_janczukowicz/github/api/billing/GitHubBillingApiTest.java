@@ -26,9 +26,17 @@ class GitHubBillingApiTest {
         final GitHubBillingApi target = new GitHubBillingApi(caller);
 
         final List<Object> first = List.of(
-                target.budgets(), target.usage(), target.costCenters(), target.usageReports(), target.billing());
+                target.advancedSecurity(),
+                target.budgets(),
+                target.costCenters(),
+                target.usage(),
+                target.usageReports());
         final List<Object> second = List.of(
-                target.budgets(), target.usage(), target.costCenters(), target.usageReports(), target.billing());
+                target.advancedSecurity(),
+                target.budgets(),
+                target.costCenters(),
+                target.usage(),
+                target.usageReports());
 
         assertThat(second)
                 .usingElementComparator((left, right) -> left == right ? 0 : 1)

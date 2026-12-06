@@ -3,7 +3,6 @@ package io.github.piotr_janczukowicz.github.api.activity;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubLabel;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
@@ -13,12 +12,10 @@ import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-@RecordBuilder
 public record GitHubDiscussion(
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String activeLockReason,
 
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant answerChosenAt,
-
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubDiscussionUser answerChosenBy,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String answerHtmlUrl,
         @Nullable GitHubDiscussionAuthorAssociation authorAssociation,

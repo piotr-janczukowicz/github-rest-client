@@ -4,22 +4,12 @@ import io.github.piotr_janczukowicz.github.client.GhesVersion;
 import io.github.piotr_janczukowicz.github.client.GitHubClient;
 import io.github.piotr_janczukowicz.github.client.GitHubClientConfiguration;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
-import io.github.piotr_janczukowicz.github.client.internal.ClientStacks;
 import io.github.piotr_janczukowicz.github.client.internal.DefaultGitHubClient;
 import io.github.piotr_janczukowicz.http.client.authentication.AuthenticationProvider;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
-import io.github.piotr_janczukowicz.http.transport.RetryConfiguration;
 import io.github.piotr_janczukowicz.pagination.PaginationConfiguration;
-import io.github.piotr_janczukowicz.test.http.TestRetryingTransports;
-import io.github.piotr_janczukowicz.testsupport.MutableClock;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 
 public final class TestGitHubClients {
-
-    public static final Duration TEST_MUTATION_INTERVAL = Duration.ofMillis(1);
 
     private TestGitHubClients() {
         throw new UnsupportedOperationException("Utility class");
@@ -78,7 +68,7 @@ public final class TestGitHubClients {
         return GitHubClientConfiguration.builder()
                 .baseUri(configuration.baseUri())
                 .defaultHeaders(configuration.defaultHeaders())
-                .transport(configuration.transport())
+                .transport(seed -> configuration.transport().toBuilder())
                 .retry(configuration.retry())
                 .mutationInterval(configuration.mutationInterval())
                 .conditionalCache(configuration.conditionalCache())
@@ -89,50 +79,5 @@ public final class TestGitHubClients {
                 .ghesVersion(configuration.ghesVersion().orElse(null))
                 .pagination(configuration.pagination())
                 .uploadsUri(configuration.uploadsUri().orElse(null));
-    }
-
-    public static GitHubClient defaultStack(final HttpTransport transport) {
-        return defaultStack(transport, GitHubClientConfiguration.defaults());
-    }
-
-    public static GitHubClient defaultStack(
-            final HttpTransport transport, final GitHubClientConfiguration configuration) {
-        return defaultStack(transport, configuration, TEST_MUTATION_INTERVAL);
-    }
-
-    public static GitHubClient defaultStack(
-            final HttpTransport transport,
-            final GitHubClientConfiguration configuration,
-            final Duration mutationInterval) {
-        return defaultStack(transport, TestClients.auth(), configuration, mutationInterval);
-    }
-
-    public static GitHubClient defaultStack(final HttpTransport transport, final AuthenticationProvider auth) {
-        return defaultStack(transport, auth, GitHubClientConfiguration.defaults(), TEST_MUTATION_INTERVAL);
-    }
-
-    public static GitHubClient defaultStack(
-            final HttpTransport transport,
-            final AuthenticationProvider auth,
-            final GitHubClientConfiguration configuration,
-            final Duration mutationInterval) {
-        final MutableClock clock = new MutableClock(Instant.EPOCH);
-        final List<Duration> sleeps = new ArrayList<>();
-        return ClientStacks.assemble(
-                        transport,
-                        auth,
-                        TestClients.USER_AGENT,
-                        configuration,
-                        mutationInterval,
-                        (delegate, retry, detector) -> ClientStacks.retrying(
-                                delegate,
-                                retry,
-                                TestRetryingTransports.recordingAndAdvancing(sleeps, clock)::sleep,
-                                clock))
-                .build();
-    }
-
-    public static HttpTransport retrying(final HttpTransport delegate, final RetryConfiguration retry) {
-        return ClientStacks.retrying(delegate, retry);
     }
 }

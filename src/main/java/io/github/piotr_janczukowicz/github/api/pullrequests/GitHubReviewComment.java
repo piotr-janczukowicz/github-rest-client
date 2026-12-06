@@ -5,7 +5,6 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireSizeAtMos
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorAssociation;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentLinks;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentSide;
@@ -17,7 +16,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubReviewComment(
         @Nullable Boolean isCopilotCodeReview,
         @Nullable GitHubReviewCommentCopilotCodeReviewSeverity copilotCodeReviewSeverity,

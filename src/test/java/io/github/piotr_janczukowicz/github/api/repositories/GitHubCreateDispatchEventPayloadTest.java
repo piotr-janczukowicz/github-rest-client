@@ -113,14 +113,16 @@ class GitHubCreateDispatchEventPayloadTest {
 
     @Test
     void constructor_shouldCopyClientPayload_whenSourceChanges() {
-        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> nested = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> source = new HashMap<>(Map.of("key", nested));
         final GitHubCreateDispatchEventPayload value = GitHubCreateDispatchEventPayloadBuilder.builder(
                         RepositoriesCatalogFixtures.createDispatchEventPayload())
                 .clientPayload(source)
                 .build();
 
         source.clear();
+        nested.clear();
 
-        assertThat(value.clientPayload()).isEqualTo(Map.of("key", "value"));
+        assertThat(value.clientPayload()).isEqualTo(Map.of("key", Map.of("key", "value")));
     }
 }

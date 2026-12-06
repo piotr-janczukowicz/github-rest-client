@@ -6,18 +6,19 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubHookDelivery;
 import io.github.piotr_janczukowicz.github.api.common.GitHubHookDeliveryItem;
 import io.github.piotr_janczukowicz.github.api.common.GitHubWebhookConfig;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubAppsWebhooksApi extends GitHubResourceApi {
     private static final PathTemplate GET_WEBHOOK_CONFIG_FOR_APP = PathTemplate.of("/app/hook/config");
@@ -28,7 +29,7 @@ public final class GitHubAppsWebhooksApi extends GitHubResourceApi {
     private static final JsonType<List<GitHubHookDeliveryItem>> HOOK_DELIVERY_ITEM_LIST_TYPE =
             JsonTypes.listOf(GitHubHookDeliveryItem.class);
     private static final GitHubListSpec<GitHubHookDeliveryItem> HOOK_DELIVERY_ITEM_DELIVERY_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.DELIVERY_CURSOR, HOOK_DELIVERY_ITEM_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.DELIVERY_CURSOR), HOOK_DELIVERY_ITEM_LIST_TYPE);
 
     public GitHubAppsWebhooksApi(final GitHubCaller caller) {
         super(caller);
@@ -113,14 +114,14 @@ public final class GitHubAppsWebhooksApi extends GitHubResourceApi {
             final GitHubListWebhookDeliveriesFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_WEBHOOK_DELIVERIES, filter.toQueryParameters(), request, HOOK_DELIVERY_ITEM_DELIVERY_CURSOR_SPEC);
     }
 
     /**
      * Get webhook delivery ({@code GET /app/hook/deliveries/{delivery_id}}).
      *
-     * @param deliveryId the delivery_id
+     * @param deliveryId the delivery id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -132,7 +133,7 @@ public final class GitHubAppsWebhooksApi extends GitHubResourceApi {
     /**
      * Redeliver webhook delivery ({@code POST /app/hook/deliveries/{delivery_id}/attempts}).
      *
-     * @param deliveryId the delivery_id
+     * @param deliveryId the delivery id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */

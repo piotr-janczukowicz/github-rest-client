@@ -34,7 +34,7 @@ public final class GitHubDependabotRunnerSettingsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubDependabotRunnerSettings getRepositoryRunnerSettings(final String owner, final String repo)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("dependabot/get-repository-runner-settings", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         return caller.fetch(get(GET_REPOSITORY_RUNNER_SETTINGS, owner, repo), GitHubDependabotRunnerSettings.class);
@@ -59,7 +59,7 @@ public final class GitHubDependabotRunnerSettingsApi extends GitHubResourceApi {
     public GitHubDependabotRunnerSettings setRepositoryRunnerSettings(
             final String owner, final String repo, final GitHubSetRepositoryRunnerSettingsPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("dependabot/set-repository-runner-settings", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         requireNonNull(payload, "payload");

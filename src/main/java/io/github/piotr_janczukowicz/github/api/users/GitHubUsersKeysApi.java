@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -53,7 +53,7 @@ public final class GitHubUsersKeysApi extends GitHubResourceApi {
     public GitHubPage<GitHubKey> listPublicSshKeysForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, "request");
-        return pageList(LIST_PUBLIC_SSH_KEYS_FOR_AUTHENTICATED_U, Map.of(), request, KEY_SPEC);
+        return list(LIST_PUBLIC_SSH_KEYS_FOR_AUTHENTICATED_U, Map.of(), request, KEY_SPEC);
     }
 
     /**
@@ -74,7 +74,7 @@ public final class GitHubUsersKeysApi extends GitHubResourceApi {
     /**
      * Get public ssh key for authenticated user ({@code GET /user/keys/{key_id}}).
      *
-     * @param keyId the key_id
+     * @param keyId the key id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -86,7 +86,7 @@ public final class GitHubUsersKeysApi extends GitHubResourceApi {
     /**
      * Delete public ssh key for authenticated user ({@code DELETE /user/keys/{key_id}}).
      *
-     * @param keyId the key_id
+     * @param keyId the key id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -122,6 +122,6 @@ public final class GitHubUsersKeysApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(username, "username");
         requireNonNull(request, "request");
-        return pageList(LIST_PUBLIC_KEYS_FOR_USER, Map.of(), request, KEY_SIMPLE_SPEC, username);
+        return list(LIST_PUBLIC_KEYS_FOR_USER, Map.of(), request, KEY_SIMPLE_SPEC, username);
     }
 }

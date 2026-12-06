@@ -3,7 +3,6 @@ package io.github.piotr_janczukowicz.github.api.securityadvisories;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireSizeAtMost;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.http.uri.QueryParameters;
 import io.github.piotr_janczukowicz.util.ListUtils;
@@ -12,15 +11,16 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubListGlobalAdvisoriesFilter(
         @Nullable String ghsaId,
         @Nullable GitHubGlobalAdvisoryType type,
         @Nullable String cveId,
         @Nullable GitHubSecurityAdvisoryEcosystem ecosystem,
         @Nullable GitHubListGlobalAdvisoriesSeverity severity,
+
         @Nullable List<String> cwes,
         @Nullable Boolean isWithdrawn,
+
         @Nullable List<String> affects,
         @Nullable String published,
         @Nullable String updated,

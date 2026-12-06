@@ -65,14 +65,14 @@ class GitHubReactionsApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
         final GitHubReaction result = call(api -> api.createForCommitComment(
-                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload()));
 
         assertThat(result).isEqualTo(ReactionsCatalogFixtures.reaction());
         HTTP.verifyRequested(POST, "/repos/owner/repo/comments/3000000000/reactions");
         HTTP.verifyBody(
                 POST,
                 "/repos/owner/repo/comments/3000000000/reactions",
-                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createReactionPayload()));
         HTTP.verifyHeader(POST, "/repos/owner/repo/comments/3000000000/reactions", "Content-Type", "application/json");
     }
 
@@ -80,7 +80,7 @@ class GitHubReactionsApiIntegrationTest {
     void createForCommitComment_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/owner/repo/comments/3000000000/reactions", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubReactionsApi, Object> request = api -> api.createForCommitComment(
-                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -140,14 +140,14 @@ class GitHubReactionsApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
         final GitHubReaction result = call(api -> api.createForIssueComment(
-                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload()));
 
         assertThat(result).isEqualTo(ReactionsCatalogFixtures.reaction());
         HTTP.verifyRequested(POST, "/repos/owner/repo/issues/comments/3000000000/reactions");
         HTTP.verifyBody(
                 POST,
                 "/repos/owner/repo/issues/comments/3000000000/reactions",
-                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createReactionPayload()));
         HTTP.verifyHeader(
                 POST, "/repos/owner/repo/issues/comments/3000000000/reactions", "Content-Type", "application/json");
     }
@@ -156,7 +156,7 @@ class GitHubReactionsApiIntegrationTest {
     void createForIssueComment_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/owner/repo/issues/comments/3000000000/reactions", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubReactionsApi, Object> request = api -> api.createForIssueComment(
-                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -218,23 +218,23 @@ class GitHubReactionsApiIntegrationTest {
                 "/repos/owner/repo/issues/3000000000/reactions",
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
-        final GitHubReaction result = call(api -> api.createForIssue(
-                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
+        final GitHubReaction result = call(api ->
+                api.createForIssue("owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload()));
 
         assertThat(result).isEqualTo(ReactionsCatalogFixtures.reaction());
         HTTP.verifyRequested(POST, "/repos/owner/repo/issues/3000000000/reactions");
         HTTP.verifyBody(
                 POST,
                 "/repos/owner/repo/issues/3000000000/reactions",
-                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createReactionPayload()));
         HTTP.verifyHeader(POST, "/repos/owner/repo/issues/3000000000/reactions", "Content-Type", "application/json");
     }
 
     @Test
     void createForIssue_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/owner/repo/issues/3000000000/reactions", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubReactionsApi, Object> request = api -> api.createForIssue(
-                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+        final IoFunction<GitHubReactionsApi, Object> request = api ->
+                api.createForIssue("owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -293,14 +293,14 @@ class GitHubReactionsApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
         final GitHubReaction result = call(api -> api.createForPullRequestReviewComment(
-                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload()));
 
         assertThat(result).isEqualTo(ReactionsCatalogFixtures.reaction());
         HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/comments/3000000000/reactions");
         HTTP.verifyBody(
                 POST,
                 "/repos/owner/repo/pulls/comments/3000000000/reactions",
-                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createReactionPayload()));
         HTTP.verifyHeader(
                 POST, "/repos/owner/repo/pulls/comments/3000000000/reactions", "Content-Type", "application/json");
     }
@@ -309,7 +309,7 @@ class GitHubReactionsApiIntegrationTest {
     void createForPullRequestReviewComment_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/owner/repo/pulls/comments/3000000000/reactions", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubReactionsApi, Object> request = api -> api.createForPullRequestReviewComment(
-                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -372,14 +372,14 @@ class GitHubReactionsApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
         final GitHubReaction result = call(api -> api.createForRelease(
-                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForReleasePayload()));
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionForReleasePayload()));
 
         assertThat(result).isEqualTo(ReactionsCatalogFixtures.reaction());
         HTTP.verifyRequested(POST, "/repos/owner/repo/releases/3000000000/reactions");
         HTTP.verifyBody(
                 POST,
                 "/repos/owner/repo/releases/3000000000/reactions",
-                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createForReleasePayload()));
+                GitHubApiStubSupport.json(ReactionsCatalogFixtures.createReactionForReleasePayload()));
         HTTP.verifyHeader(POST, "/repos/owner/repo/releases/3000000000/reactions", "Content-Type", "application/json");
     }
 
@@ -387,7 +387,7 @@ class GitHubReactionsApiIntegrationTest {
     void createForRelease_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/owner/repo/releases/3000000000/reactions", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubReactionsApi, Object> request = api -> api.createForRelease(
-                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForReleasePayload());
+                "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionForReleasePayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 

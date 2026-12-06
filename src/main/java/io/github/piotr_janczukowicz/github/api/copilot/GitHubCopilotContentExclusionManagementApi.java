@@ -40,7 +40,7 @@ public final class GitHubCopilotContentExclusionManagementApi extends GitHubReso
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Map<String, List<String>> copilotContentExclusionForOrganization(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/copilot-content-exclusion-for-organization", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, "org");
         return caller.fetch(get(COPILOT_CONTENT_EXCLUSION_FOR_ORGANIZATI, org), STRING_LIST_MAP_TYPE);
     }
@@ -62,7 +62,7 @@ public final class GitHubCopilotContentExclusionManagementApi extends GitHubReso
     @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubSetCopilotContentExclusionForOrganizationResponse setCopilotContentExclusionForOrganization(
             final String org, final Map<String, List<GitHubCopilotContentExclusionRule>> body) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/set-copilot-content-exclusion-for-organization", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, "org");
         requireNonNull(body, "body");
         return caller.fetch(
@@ -82,7 +82,7 @@ public final class GitHubCopilotContentExclusionManagementApi extends GitHubReso
      */
     @Flavors(GitHubFlavor.GHEC)
     public Map<String, List<String>> copilotContentExclusionForEnterprise(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/copilot-content-exclusion-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         return caller.fetch(get(COPILOT_CONTENT_EXCLUSION_FOR_ENTERPRISE, enterprise), STRING_LIST_MAP_TYPE);
     }
@@ -104,7 +104,7 @@ public final class GitHubCopilotContentExclusionManagementApi extends GitHubReso
     public GitHubSetCopilotContentExclusionForEnterpriseResponse setCopilotContentExclusionForEnterprise(
             final String enterprise, final Map<String, List<GitHubCopilotEnterpriseContentExclusionRule>> body)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/set-copilot-content-exclusion-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         requireNonNull(body, "body");
         return caller.fetch(

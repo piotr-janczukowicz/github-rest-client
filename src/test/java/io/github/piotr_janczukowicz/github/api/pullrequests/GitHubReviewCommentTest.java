@@ -17,25 +17,25 @@ class GitHubReviewCommentTest {
     @Test
     void constructor_shouldRefuse_whenCopilotCodeReviewSourcesHasTooManyItems() {
         final GitHubReviewCommentBuilder builder = GitHubReviewCommentBuilder.builder(
-                        PullrequestsCatalogFixtures.reviewComment())
+                        PullRequestsCatalogFixtures.reviewComment())
                 .copilotCodeReviewSources(List.of(
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
-                        PullrequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource()));
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource(),
+                        PullRequestsCatalogFixtures.reviewCommentCopilotCodeReviewSource()));
 
         final Throwable thrown = catchThrowable(builder::build);
 
@@ -45,7 +45,7 @@ class GitHubReviewCommentTest {
     @Test
     void constructor_shouldLeaveCopilotCodeReviewSourcesNull_whenCopilotCodeReviewSourcesIsNull() {
         final GitHubReviewComment value = GitHubReviewCommentBuilder.builder(
-                        PullrequestsCatalogFixtures.reviewComment())
+                        PullRequestsCatalogFixtures.reviewComment())
                 .copilotCodeReviewSources(null)
                 .build();
 
@@ -53,7 +53,7 @@ class GitHubReviewCommentTest {
     }
 
     private static GitHubReviewCommentBuilder valid() {
-        return GitHubReviewCommentBuilder.builder(PullrequestsCatalogFixtures.reviewComment());
+        return GitHubReviewCommentBuilder.builder(PullRequestsCatalogFixtures.reviewComment());
     }
 
     private static Stream<Arguments> requiredComponents() {

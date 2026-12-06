@@ -4,18 +4,19 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubSecurityAdvisoriesGlobalAdvisoriesApi extends GitHubResourceApi {
     private static final PathTemplate LIST_GLOBAL_ADVISORIES = PathTemplate.of("/advisories");
@@ -23,7 +24,7 @@ public final class GitHubSecurityAdvisoriesGlobalAdvisoriesApi extends GitHubRes
     private static final JsonType<List<GitHubGlobalAdvisory>> GLOBAL_ADVISORY_LIST_TYPE =
             JsonTypes.listOf(GitHubGlobalAdvisory.class);
     private static final GitHubListSpec<GitHubGlobalAdvisory> GLOBAL_ADVISORY_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, GLOBAL_ADVISORY_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.CURSOR), GLOBAL_ADVISORY_LIST_TYPE);
 
     public GitHubSecurityAdvisoriesGlobalAdvisoriesApi(final GitHubCaller caller) {
         super(caller);
@@ -81,13 +82,13 @@ public final class GitHubSecurityAdvisoriesGlobalAdvisoriesApi extends GitHubRes
             final GitHubListGlobalAdvisoriesFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_GLOBAL_ADVISORIES, filter.toQueryParameters(), request, GLOBAL_ADVISORY_CURSOR_SPEC);
+        return list(LIST_GLOBAL_ADVISORIES, filter.toQueryParameters(), request, GLOBAL_ADVISORY_CURSOR_SPEC);
     }
 
     /**
      * Get global advisory ({@code GET /advisories/{ghsa_id}}).
      *
-     * @param ghsaId the ghsa_id
+     * @param ghsaId the ghsa id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code ghsaId} is blank
      * @throws IOException if the transport fails

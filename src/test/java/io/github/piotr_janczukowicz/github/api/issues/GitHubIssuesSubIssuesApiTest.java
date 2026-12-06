@@ -244,7 +244,7 @@ class GitHubIssuesSubIssuesApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

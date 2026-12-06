@@ -4,7 +4,6 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireAtLeast;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPublicMonitoringAlertGist;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPublicMonitoringAlertRepository;
@@ -15,7 +14,6 @@ import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Flavors(GitHubFlavor.GHEC)
-@RecordBuilder
 public record GitHubPublicMonitoringAlert(
         int number,
         String url,

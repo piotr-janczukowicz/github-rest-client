@@ -9,38 +9,38 @@ import org.junit.jupiter.api.Test;
 class ReactionsCatalogFixturesTest {
 
     @Test
-    void createForCommitCommentPayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateForCommitCommentPayload fixture = ReactionsCatalogFixtures.createForCommitCommentPayload();
+    void builder_shouldEqualTheFixture_whenCreateReactionForReleasePayloadIsCopied() {
+        final GitHubCreateReactionForReleasePayload fixture =
+                ReactionsCatalogFixtures.createReactionForReleasePayload();
 
-        assertThat(GitHubCreateForCommitCommentPayloadBuilder.builder(fixture).build())
+        assertThat(GitHubCreateReactionForReleasePayloadBuilder.builder(fixture).build())
                 .isEqualTo(fixture);
     }
 
     @Test
-    void createForReleasePayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateForReleasePayload fixture = ReactionsCatalogFixtures.createForReleasePayload();
+    void builder_shouldEqualTheFixture_whenCreateReactionPayloadIsCopied() {
+        final GitHubCreateReactionPayload fixture = ReactionsCatalogFixtures.createReactionPayload();
 
-        assertThat(GitHubCreateForReleasePayloadBuilder.builder(fixture).build())
+        assertThat(GitHubCreateReactionPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenListReactionsFilterIsCopied() {
+        final GitHubListReactionsFilter fixture = ReactionsCatalogFixtures.listReactionsFilter();
+
+        assertThat(GitHubListReactionsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenListReactionsForReleaseFilterIsCopied() {
+        final GitHubListReactionsForReleaseFilter fixture = ReactionsCatalogFixtures.listReactionsForReleaseFilter();
+
+        assertThat(GitHubListReactionsForReleaseFilterBuilder.builder(fixture).build())
                 .isEqualTo(fixture);
     }
 
     @Test
-    void listForCommitCommentFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListForCommitCommentFilter fixture = ReactionsCatalogFixtures.listForCommitCommentFilter();
-
-        assertThat(GitHubListForCommitCommentFilterBuilder.builder(fixture).build())
-                .isEqualTo(fixture);
-    }
-
-    @Test
-    void listForReleaseFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListForReleaseFilter fixture = ReactionsCatalogFixtures.listForReleaseFilter();
-
-        assertThat(GitHubListForReleaseFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
-    }
-
-    @Test
-    void reaction_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReactionIsCopied() {
         final GitHubReaction fixture = ReactionsCatalogFixtures.reaction();
 
         assertThat(GitHubReactionBuilder.builder(fixture).build()).isEqualTo(fixture);

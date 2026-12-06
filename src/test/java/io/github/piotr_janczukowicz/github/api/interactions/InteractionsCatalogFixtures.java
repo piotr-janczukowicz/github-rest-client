@@ -5,7 +5,9 @@ import java.util.List;
 
 public final class InteractionsCatalogFixtures {
 
-    private InteractionsCatalogFixtures() {}
+    private InteractionsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubInteractionLimit interactionLimit() {
         return GitHubInteractionLimitBuilder.builder()

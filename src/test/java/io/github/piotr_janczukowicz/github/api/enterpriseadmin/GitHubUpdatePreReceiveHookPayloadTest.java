@@ -35,15 +35,17 @@ class GitHubUpdatePreReceiveHookPayloadTest {
 
     @Test
     void constructor_shouldCopyScriptRepository_whenSourceChanges() {
-        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> nested = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> source = new HashMap<>(Map.of("key", nested));
         final GitHubUpdatePreReceiveHookPayload value = GitHubUpdatePreReceiveHookPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.updatePreReceiveHookPayload())
                 .scriptRepository(source)
                 .build();
 
         source.clear();
+        nested.clear();
 
-        assertThat(value.scriptRepository()).isEqualTo(Map.of("key", "value"));
+        assertThat(value.scriptRepository()).isEqualTo(Map.of("key", Map.of("key", "value")));
     }
 
     @Test
@@ -71,14 +73,16 @@ class GitHubUpdatePreReceiveHookPayloadTest {
 
     @Test
     void constructor_shouldCopyEnvironment_whenSourceChanges() {
-        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> nested = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> source = new HashMap<>(Map.of("key", nested));
         final GitHubUpdatePreReceiveHookPayload value = GitHubUpdatePreReceiveHookPayloadBuilder.builder(
                         EnterpriseAdminCatalogFixtures.updatePreReceiveHookPayload())
                 .environment(source)
                 .build();
 
         source.clear();
+        nested.clear();
 
-        assertThat(value.environment()).isEqualTo(Map.of("key", "value"));
+        assertThat(value.environment()).isEqualTo(Map.of("key", Map.of("key", "value")));
     }
 }

@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.issues;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorAssociation;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIntegration;
 import io.github.piotr_janczukowicz.github.api.common.GitHubIssueCommentMinimized;
@@ -16,7 +15,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubTimelineEvent(
         @Nullable Long id,
         @Nullable String nodeId,
@@ -25,9 +23,7 @@ public record GitHubTimelineEvent(
         @Nullable String event,
         @Nullable String commitId,
         @Nullable String commitUrl,
-
         @Nullable Instant createdAt,
-
         @Nullable GitHubIntegration performedViaGithubApp,
         @Nullable GitHubIssueEventLabel label,
         @Nullable GitHubIssueEventIntent intent,

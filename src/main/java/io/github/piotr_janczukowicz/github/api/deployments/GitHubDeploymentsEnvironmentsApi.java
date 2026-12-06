@@ -4,16 +4,17 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubDeploymentsEnvironmentsApi extends GitHubResourceApi {
     private static final String PARAM_ENVIRONMENTNAME = "environmentName";
@@ -23,7 +24,7 @@ public final class GitHubDeploymentsEnvironmentsApi extends GitHubResourceApi {
     private static final PathTemplate GET_ENVIRONMENT =
             PathTemplate.of("/repos/{owner}/{repo}/environments/{environment_name}");
     private static final GitHubListSpec<GitHubEnvironment> ENVIRONMENTS_PAGE_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubEnvironmentsPage.class,
             GitHubEnvironmentsPage::environments,
             GitHubEnvironmentsPage::totalCount);
@@ -63,7 +64,7 @@ public final class GitHubDeploymentsEnvironmentsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(GET_ALL_ENVIRONMENTS, Map.of(), request, ENVIRONMENTS_PAGE_SPEC, owner, repo);
+        return list(GET_ALL_ENVIRONMENTS, Map.of(), request, ENVIRONMENTS_PAGE_SPEC, owner, repo);
     }
 
     /**
@@ -71,7 +72,7 @@ public final class GitHubDeploymentsEnvironmentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws IOException if the transport fails
@@ -90,7 +91,7 @@ public final class GitHubDeploymentsEnvironmentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
@@ -117,7 +118,7 @@ public final class GitHubDeploymentsEnvironmentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws IOException if the transport fails
@@ -136,7 +137,7 @@ public final class GitHubDeploymentsEnvironmentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param environmentName the environment_name
+     * @param environmentName the environment name
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code environmentName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

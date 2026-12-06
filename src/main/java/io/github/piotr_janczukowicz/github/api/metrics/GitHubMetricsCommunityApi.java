@@ -32,7 +32,7 @@ public final class GitHubMetricsCommunityApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCommunityProfile getCommunityProfileMetrics(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/get-community-profile-metrics", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         return caller.fetch(get(GET_COMMUNITY_PROFILE_METRICS, owner, repo), GitHubCommunityProfile.class);

@@ -9,7 +9,9 @@ import java.util.Map;
 
 public final class ProjectsCatalogFixtures {
 
-    private ProjectsCatalogFixtures() {}
+    private ProjectsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAddProjectFieldBasic addProjectFieldBasic() {
         return GitHubAddProjectFieldBasicBuilder.builder()

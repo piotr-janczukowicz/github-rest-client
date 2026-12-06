@@ -7,6 +7,7 @@ import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
@@ -63,5 +64,26 @@ class GitHubContentResultTest {
         final GitHubContentResultUnknown value = new GitHubContentResultUnknown(true);
 
         assertThat((Boolean) value.value()).isTrue();
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubContentResultUnknownHoldsAMap() {
+        final GitHubContentResultUnknown unknown = new GitHubContentResultUnknown(Map.of("key", "secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubContentResultUnknown[keys=[key]]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubContentResultUnknownHoldsAList() {
+        final GitHubContentResultUnknown unknown = new GitHubContentResultUnknown(List.of("secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubContentResultUnknown[type=List]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubContentResultUnknownHoldsAFlag() {
+        final GitHubContentResultUnknown unknown = new GitHubContentResultUnknown(true);
+
+        assertThat(unknown.toString()).isEqualTo("GitHubContentResultUnknown[type=Boolean]");
     }
 }

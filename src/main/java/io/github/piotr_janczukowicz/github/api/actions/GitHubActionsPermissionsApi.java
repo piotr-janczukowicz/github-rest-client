@@ -8,15 +8,16 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationSimple;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRepository;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
+import java.util.Set;
 
 public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     private static final String PARAM_ENTERPRISE = "enterprise";
@@ -81,19 +82,19 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
             PathTemplate.of("/enterprises/{enterprise}/actions/permissions/workflow");
     private static final GitHubListSpec<GitHubRepository> SELECTED_REPOSITORIES_ENABLED_ACTIONS_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubSelectedRepositoriesEnabledActions.class,
                     GitHubSelectedRepositoriesEnabledActions::repositories,
                     GitHubSelectedRepositoriesEnabledActions::totalCount);
     private static final GitHubListSpec<GitHubRepository> SELECTED_REPOSITORIES_SELF_HOSTED_RUNNERS_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubSelectedRepositoriesSelfHostedRunners.class,
                     GitHubSelectedRepositoriesSelfHostedRunners::repositories,
                     GitHubSelectedRepositoriesSelfHostedRunners::totalCount);
     private static final GitHubListSpec<GitHubOrganizationSimple> SELECTED_ORGANIZATIONS_ENABLED_ACTIONS_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubSelectedOrganizationsEnabledActions.class,
                     GitHubSelectedOrganizationsEnabledActions::organizations,
                     GitHubSelectedOrganizationsEnabledActions::totalCount);
@@ -271,7 +272,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
             final String org, final GitHubPageRequest request) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_SELECTED_REPOSITORIES_ENABLED_GITHU,
                 Map.of(),
                 request,
@@ -303,7 +304,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      * /orgs/{org}/actions/permissions/repositories/{repository_id}}).
      *
      * @param org the org
-     * @param repositoryId the repository_id
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -319,7 +320,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      * /orgs/{org}/actions/permissions/repositories/{repository_id}}).
      *
      * @param org the org
-     * @param repositoryId the repository_id
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -440,7 +441,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
             final String org, final GitHubPageRequest request) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_SELECTED_REPOSITORIES_SELF_HOSTED_R,
                 Map.of(),
                 request,
@@ -472,7 +473,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      * /orgs/{org}/actions/permissions/self-hosted-runners/repositories/{repository_id}}).
      *
      * @param org the org
-     * @param repositoryId the repository_id
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -488,7 +489,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      * /orgs/{org}/actions/permissions/self-hosted-runners/repositories/{repository_id}}).
      *
      * @param org the org
-     * @param repositoryId the repository_id
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -852,7 +853,8 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubActionsEnterprisePermissions getGithubActionsPermissionsEnterprise(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/get-github-actions-permissions-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_GITHUB_ACTIONS_PERMISSIONS_ENTERPRIS, enterprise), GitHubActionsEnterprisePermissions.class);
@@ -874,7 +876,8 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     public void setGithubActionsPermissionsEnterprise(
             final String enterprise, final GitHubSetGithubActionsPermissionsEnterprisePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/set-github-actions-permissions-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_GITHUB_ACTIONS_PERMISSIONS_ENTERPRIS, enterprise), payload));
@@ -895,7 +898,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubActionsArtifactAndLogRetentionResponse getArtifactAndLogRetentionSettings(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-artifact-and-log-retention-settings", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_ARTIFACT_AND_LOG_RETENTION_SETTING_3, enterprise),
@@ -918,7 +921,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void setArtifactAndLogRetentionSettings(
             final String enterprise, final GitHubActionsArtifactAndLogRetention payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/set-artifact-and-log-retention-settings", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_ARTIFACT_AND_LOG_RETENTION_SETTING_3, enterprise), payload));
@@ -939,7 +942,8 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubActionsForkPrContributorApproval getForkPrContributorApprovalPermissions(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/get-fork-pr-contributor-approval-permissions", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMI_3, enterprise),
@@ -962,7 +966,8 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void setForkPrContributorApprovalPermissions(
             final String enterprise, final GitHubActionsForkPrContributorApproval payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/set-fork-pr-contributor-approval-permissions", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_FORK_PR_CONTRIBUTOR_APPROVAL_PERMI_3, enterprise), payload));
@@ -983,7 +988,8 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubActionsForkPrWorkflowsPrivateRepos getPrivateRepoForkPrWorkflowsSettings(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/get-private-repo-fork-pr-workflows-settings", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SET_3, enterprise),
@@ -1006,7 +1012,8 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void setPrivateRepoForkPrWorkflowsSettings(
             final String enterprise, final GitHubActionsForkPrWorkflowsPrivateReposRequest payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/set-private-repo-fork-pr-workflows-settings", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_PRIVATE_REPO_FORK_PR_WORKFLOWS_SET_3, enterprise), payload));
@@ -1047,10 +1054,13 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubPage<GitHubOrganizationSimple> listSelectedOrganizationsEnabledGithubActionsEnterprise(
             final String enterprise, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/list-selected-organizations-enabled-github-actions-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_SELECTED_ORGANIZATIONS_ENABLED_GITH,
                 Map.of(),
                 request,
@@ -1075,7 +1085,10 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     public void setSelectedOrganizationsEnabledGithubActionsEnterprise(
             final String enterprise, final GitHubSetSelectedOrganizationsEnabledGithubActionsEnterprisePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/set-selected-organizations-enabled-github-actions-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(LIST_SELECTED_ORGANIZATIONS_ENABLED_GITH, enterprise), payload));
@@ -1086,7 +1099,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/actions/permissions/organizations/{org_id}}).
      *
      * @param enterprise the enterprise
-     * @param orgId the org_id
+     * @param orgId the org id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -1096,7 +1109,10 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void enableSelectedOrganizationGithubActionsEnterprise(final String enterprise, final long orgId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/enable-selected-organization-github-actions-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         caller.send(put(ENABLE_SELECTED_ORGANIZATION_GITHUB_ACTI, enterprise, orgId));
     }
@@ -1106,7 +1122,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/actions/permissions/organizations/{org_id}}).
      *
      * @param enterprise the enterprise
-     * @param orgId the org_id
+     * @param orgId the org id
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -1116,7 +1132,10 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void disableSelectedOrganizationGithubActionsEnterprise(final String enterprise, final long orgId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/disable-selected-organization-github-actions-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         caller.send(delete(ENABLE_SELECTED_ORGANIZATION_GITHUB_ACTI, enterprise, orgId));
     }
@@ -1134,7 +1153,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubSelectedActions getAllowedActionsEnterprise(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-allowed-actions-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(get(GET_ALLOWED_ACTIONS_ENTERPRISE, enterprise), GitHubSelectedActions.class);
     }
@@ -1154,7 +1173,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void setAllowedActionsEnterprise(final String enterprise, final GitHubSelectedActions payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/set-allowed-actions-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_ALLOWED_ACTIONS_ENTERPRISE, enterprise), payload));
@@ -1175,7 +1194,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubSelfHostedRunnersPermissionsForEnterprise getSelfHostedRunnersPermissions(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-self-hosted-runners-permissions", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_SELF_HOSTED_RUNNERS_PERMISSIONS, enterprise),
@@ -1199,7 +1218,7 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     public void setSelfHostedRunnersPermissions(
             final String enterprise, final GitHubSetSelfHostedRunnersPermissionsEnterprisePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/set-self-hosted-runners-permissions", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_SELF_HOSTED_RUNNERS_PERMISSIONS, enterprise), payload));
@@ -1220,7 +1239,10 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubActionsGetDefaultWorkflowPermissions getGithubActionsDefaultWorkflowPermissionsEnterprise(
             final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "actions/get-github-actions-default-workflow-permissions-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PE_3, enterprise),
@@ -1243,7 +1265,10 @@ public final class GitHubActionsPermissionsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void setGithubActionsDefaultWorkflowPermissionsEnterprise(
             final String enterprise, final GitHubActionsSetDefaultWorkflowPermissions payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "actions/set-github-actions-default-workflow-permissions-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(put(GET_GITHUB_ACTIONS_DEFAULT_WORKFLOW_PE_3, enterprise), payload));

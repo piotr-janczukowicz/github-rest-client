@@ -10,7 +10,9 @@ import java.util.List;
 
 public final class CodeScanningCatalogFixtures {
 
-    private CodeScanningCatalogFixtures() {}
+    private CodeScanningCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCodeScanningAiScanEnablement codeScanningAiScanEnablement() {
         return GitHubCodeScanningAiScanEnablementBuilder.builder()

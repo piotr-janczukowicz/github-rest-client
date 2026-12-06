@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
@@ -42,5 +44,27 @@ class GitHubImportLfsPreferenceTest {
         final GitHubImportLfsPreferenceUnknown value = new GitHubImportLfsPreferenceUnknown(true);
 
         assertThat((Boolean) value.value()).isTrue();
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubImportLfsPreferenceUnknownHoldsAMap() {
+        final GitHubImportLfsPreferenceUnknown unknown =
+                new GitHubImportLfsPreferenceUnknown(Map.of("key", "secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubImportLfsPreferenceUnknown[keys=[key]]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubImportLfsPreferenceUnknownHoldsAList() {
+        final GitHubImportLfsPreferenceUnknown unknown = new GitHubImportLfsPreferenceUnknown(List.of("secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubImportLfsPreferenceUnknown[type=List]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubImportLfsPreferenceUnknownHoldsAFlag() {
+        final GitHubImportLfsPreferenceUnknown unknown = new GitHubImportLfsPreferenceUnknown(true);
+
+        assertThat(unknown.toString()).isEqualTo("GitHubImportLfsPreferenceUnknown[type=Boolean]");
     }
 }

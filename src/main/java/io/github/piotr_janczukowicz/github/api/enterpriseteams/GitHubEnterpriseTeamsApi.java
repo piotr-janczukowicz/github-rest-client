@@ -8,26 +8,25 @@ import io.github.piotr_janczukowicz.util.LazyValue;
 public final class GitHubEnterpriseTeamsApi {
 
     private final LazyValue<GitHubEnterpriseTeamApi> enterpriseTeam;
-    private final LazyValue<GitHubEnterpriseTeamsEnterpriseTeamMembersApi> enterpriseTeamMembers;
-    private final LazyValue<GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApi> enterpriseTeamOrganizations;
+    private final LazyValue<GitHubEnterpriseTeamMembersApi> enterpriseTeamMembers;
+    private final LazyValue<GitHubEnterpriseTeamOrganizationsApi> enterpriseTeamOrganizations;
 
     public GitHubEnterpriseTeamsApi(final GitHubCaller caller) {
         requireNonNull(caller, "caller");
         this.enterpriseTeam = new LazyValue<>(() -> new GitHubEnterpriseTeamApi(caller));
-        this.enterpriseTeamMembers = new LazyValue<>(() -> new GitHubEnterpriseTeamsEnterpriseTeamMembersApi(caller));
-        this.enterpriseTeamOrganizations =
-                new LazyValue<>(() -> new GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApi(caller));
+        this.enterpriseTeamMembers = new LazyValue<>(() -> new GitHubEnterpriseTeamMembersApi(caller));
+        this.enterpriseTeamOrganizations = new LazyValue<>(() -> new GitHubEnterpriseTeamOrganizationsApi(caller));
     }
 
     public GitHubEnterpriseTeamApi enterpriseTeam() {
         return enterpriseTeam.get();
     }
 
-    public GitHubEnterpriseTeamsEnterpriseTeamMembersApi enterpriseTeamMembers() {
+    public GitHubEnterpriseTeamMembersApi enterpriseTeamMembers() {
         return enterpriseTeamMembers.get();
     }
 
-    public GitHubEnterpriseTeamsEnterpriseTeamOrganizationsApi enterpriseTeamOrganizations() {
+    public GitHubEnterpriseTeamOrganizationsApi enterpriseTeamOrganizations() {
         return enterpriseTeamOrganizations.get();
     }
 }

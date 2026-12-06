@@ -20,7 +20,7 @@ public final class GitHubOrganizationsApi {
     private final LazyValue<GitHubOrganizationsIssueTypesApi> issueTypes;
     private final LazyValue<GitHubOrganizationsMembersApi> members;
     private final LazyValue<GitHubOrganizationsNetworkConfigurationsApi> networkConfigurations;
-    private final LazyValue<GitHubOrganizationsOrganizationRolesApi> organizationRoles;
+    private final LazyValue<GitHubOrganizationRolesApi> organizationRoles;
     private final LazyValue<GitHubOrganizationsOutsideCollaboratorsApi> outsideCollaborators;
     private final LazyValue<GitHubOrganizationsPersonalAccessTokensApi> personalAccessTokens;
     private final LazyValue<GitHubOrganizationsRuleSuitesApi> ruleSuites;
@@ -43,7 +43,7 @@ public final class GitHubOrganizationsApi {
         this.issueTypes = new LazyValue<>(() -> new GitHubOrganizationsIssueTypesApi(caller));
         this.members = new LazyValue<>(() -> new GitHubOrganizationsMembersApi(caller));
         this.networkConfigurations = new LazyValue<>(() -> new GitHubOrganizationsNetworkConfigurationsApi(caller));
-        this.organizationRoles = new LazyValue<>(() -> new GitHubOrganizationsOrganizationRolesApi(caller));
+        this.organizationRoles = new LazyValue<>(() -> new GitHubOrganizationRolesApi(caller));
         this.outsideCollaborators = new LazyValue<>(() -> new GitHubOrganizationsOutsideCollaboratorsApi(caller));
         this.personalAccessTokens = new LazyValue<>(() -> new GitHubOrganizationsPersonalAccessTokensApi(caller));
         this.ruleSuites = new LazyValue<>(() -> new GitHubOrganizationsRuleSuitesApi(caller));
@@ -104,7 +104,7 @@ public final class GitHubOrganizationsApi {
         return networkConfigurations.get();
     }
 
-    public GitHubOrganizationsOrganizationRolesApi organizationRoles() {
+    public GitHubOrganizationRolesApi organizationRoles() {
         return organizationRoles.get();
     }
 

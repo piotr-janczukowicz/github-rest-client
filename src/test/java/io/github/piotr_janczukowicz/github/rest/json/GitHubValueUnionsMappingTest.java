@@ -15,15 +15,16 @@ import io.github.piotr_janczukowicz.github.api.scim.GitHubScimOperationValue;
 import io.github.piotr_janczukowicz.github.api.scim.GitHubScimOperationValueUnknown;
 import io.github.piotr_janczukowicz.github.api.scim.GitHubUpdateAttributeForUserValue;
 import io.github.piotr_janczukowicz.json.JsonDecodeException;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class GitHubValueUnionsMappingTest extends GitHubMappingTest {
+class GitHubValueUnionsMappingTest extends BaseMappingTest {
 
     private <T> T read(final String json, final Class<T> type) {
         return codec().decode(json.getBytes(StandardCharsets.UTF_8), type);
@@ -39,12 +40,12 @@ class GitHubValueUnionsMappingTest extends GitHubMappingTest {
     }
 
     @Test
-    void decode_shouldRefuseANullItem_whenAScimValueIsAList() {
+    void decode_shouldKeepANullItem_whenAScimValueIsAList() {
         final String json = "[{\"k\": 1}, null]";
 
-        final Throwable thrown = catchThrowable(() -> read(json, GitHubScimOperationValue.class));
+        final GitHubScimOperationValue decoded = read(json, GitHubScimOperationValue.class);
 
-        assertThat(thrown).isInstanceOf(JsonDecodeException.class);
+        assertThat(decoded).isEqualTo(GitHubScimOperationValue.of(Arrays.asList(Map.of("k", 1), null)));
     }
 
     @ParameterizedTest

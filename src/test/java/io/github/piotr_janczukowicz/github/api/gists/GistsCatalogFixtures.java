@@ -4,12 +4,13 @@ import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAuthorAssociation;
 import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 
 public final class GistsCatalogFixtures {
 
-    private GistsCatalogFixtures() {}
+    private GistsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCreateCommentPayload createCommentPayload() {
         return GitHubCreateCommentPayloadBuilder.builder()
@@ -21,11 +22,11 @@ public final class GistsCatalogFixtures {
         return GitHubCreateGistFileBuilder.builder().content("content").build();
     }
 
-    public static GitHubCreatePayload createPayload() {
-        return GitHubCreatePayloadBuilder.builder()
+    public static GitHubCreateGistPayload createGistPayload() {
+        return GitHubCreateGistPayloadBuilder.builder()
                 .description("Example Ruby script")
                 .files(Map.of("key", createGistFile()))
-                .isPublic(GitHubCreatePublic.of(true))
+                .isPublic(GitHubCreateGistPublic.of(true))
                 .build();
     }
 
@@ -119,8 +120,6 @@ public final class GistsCatalogFixtures {
                 .commentsUrl("comments_url")
                 .owner(CommonCatalogFixtures.simpleUser())
                 .truncated(true)
-                .forks(List.of("value"))
-                .history(List.of("value"))
                 .build();
     }
 
@@ -134,20 +133,20 @@ public final class GistsCatalogFixtures {
                 .build();
     }
 
-    public static GitHubListFilter listFilter() {
-        return GitHubListFilterBuilder.builder()
+    public static GitHubListGistsFilter listGistsFilter() {
+        return GitHubListGistsFilterBuilder.builder()
                 .since(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
     }
 
-    public static GitHubListForUserFilter listForUserFilter() {
-        return GitHubListForUserFilterBuilder.builder()
+    public static GitHubListGistsForUserFilter listGistsForUserFilter() {
+        return GitHubListGistsForUserFilterBuilder.builder()
                 .since(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
     }
 
-    public static GitHubListPublicFilter listPublicFilter() {
-        return GitHubListPublicFilterBuilder.builder()
+    public static GitHubListPublicGistsFilter listPublicGistsFilter() {
+        return GitHubListPublicGistsFilterBuilder.builder()
                 .since(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
     }
@@ -171,8 +170,8 @@ public final class GistsCatalogFixtures {
                 .build();
     }
 
-    public static GitHubUpdatePayload updatePayload() {
-        return GitHubUpdatePayloadBuilder.builder()
+    public static GitHubUpdateGistPayload updateGistPayload() {
+        return GitHubUpdateGistPayloadBuilder.builder()
                 .description("Example Ruby script")
                 .files(Map.of("key", updateGistFile()))
                 .build();

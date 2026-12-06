@@ -5,28 +5,30 @@ import java.time.Instant;
 
 public final class ReactionsCatalogFixtures {
 
-    private ReactionsCatalogFixtures() {}
-
-    public static GitHubCreateForCommitCommentPayload createForCommitCommentPayload() {
-        return GitHubCreateForCommitCommentPayloadBuilder.builder()
-                .content(GitHubReactionContent.PLUS_ONE)
-                .build();
+    private ReactionsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
     }
 
-    public static GitHubCreateForReleasePayload createForReleasePayload() {
-        return GitHubCreateForReleasePayloadBuilder.builder()
+    public static GitHubCreateReactionForReleasePayload createReactionForReleasePayload() {
+        return GitHubCreateReactionForReleasePayloadBuilder.builder()
                 .content(GitHubReleaseReactionContent.PLUS_ONE)
                 .build();
     }
 
-    public static GitHubListForCommitCommentFilter listForCommitCommentFilter() {
-        return GitHubListForCommitCommentFilterBuilder.builder()
+    public static GitHubCreateReactionPayload createReactionPayload() {
+        return GitHubCreateReactionPayloadBuilder.builder()
                 .content(GitHubReactionContent.PLUS_ONE)
                 .build();
     }
 
-    public static GitHubListForReleaseFilter listForReleaseFilter() {
-        return GitHubListForReleaseFilterBuilder.builder()
+    public static GitHubListReactionsFilter listReactionsFilter() {
+        return GitHubListReactionsFilterBuilder.builder()
+                .content(GitHubReactionContent.PLUS_ONE)
+                .build();
+    }
+
+    public static GitHubListReactionsForReleaseFilter listReactionsForReleaseFilter() {
+        return GitHubListReactionsForReleaseFilterBuilder.builder()
                 .content(GitHubReleaseReactionContent.PLUS_ONE)
                 .build();
     }

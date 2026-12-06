@@ -1,7 +1,6 @@
 module io.github.piotr_janczukowicz.githubrestclient {
     requires transitive io.github.piotr_janczukowicz.githubclient;
     requires org.jspecify;
-    requires static io.soabase.recordbuilder.core;
     requires static java.compiler;
 
     exports io.github.piotr_janczukowicz.github.api.generic;

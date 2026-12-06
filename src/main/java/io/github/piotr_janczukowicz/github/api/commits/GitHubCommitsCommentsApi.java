@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubCommitComment;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -67,7 +67,7 @@ public final class GitHubCommitsCommentsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(LIST_COMMIT_COMMENTS_FOR_REPO, Map.of(), request, COMMIT_COMMENT_SPEC, owner, repo);
+        return list(LIST_COMMIT_COMMENTS_FOR_REPO, Map.of(), request, COMMIT_COMMENT_SPEC, owner, repo);
     }
 
     /**
@@ -75,7 +75,7 @@ public final class GitHubCommitsCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -93,7 +93,7 @@ public final class GitHubCommitsCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -116,7 +116,7 @@ public final class GitHubCommitsCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -132,7 +132,7 @@ public final class GitHubCommitsCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commitSha the commit_sha
+     * @param commitSha the commit sha
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code commitSha} is blank
      * @throws IOException if the transport fails
@@ -148,7 +148,7 @@ public final class GitHubCommitsCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commitSha the commit_sha
+     * @param commitSha the commit sha
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code commitSha} is blank
@@ -163,7 +163,7 @@ public final class GitHubCommitsCommentsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(commitSha, "commitSha");
         requireNonNull(request, "request");
-        return pageList(LIST_COMMENTS_FOR_COMMIT, Map.of(), request, COMMIT_COMMENT_SPEC, owner, repo, commitSha);
+        return list(LIST_COMMENTS_FOR_COMMIT, Map.of(), request, COMMIT_COMMENT_SPEC, owner, repo, commitSha);
     }
 
     /**
@@ -171,7 +171,7 @@ public final class GitHubCommitsCommentsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commitSha the commit_sha
+     * @param commitSha the commit sha
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code commitSha} is blank

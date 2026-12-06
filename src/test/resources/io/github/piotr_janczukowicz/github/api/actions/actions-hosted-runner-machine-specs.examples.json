@@ -8,7 +8,7 @@
         "memory_gb": 16,
         "storage_gb": 150
       },
-      "refused": "required missing at /machine_specs"
+      "refused": "required missing at /total_count"
     }
   ]
 }

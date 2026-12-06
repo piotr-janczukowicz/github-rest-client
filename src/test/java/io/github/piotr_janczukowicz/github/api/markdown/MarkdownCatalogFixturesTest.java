@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class MarkdownCatalogFixturesTest {
 
     @Test
-    void renderMarkdownPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRenderMarkdownPayloadIsCopied() {
         final GitHubRenderMarkdownPayload fixture = MarkdownCatalogFixtures.renderMarkdownPayload();
 
         assertThat(GitHubRenderMarkdownPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);

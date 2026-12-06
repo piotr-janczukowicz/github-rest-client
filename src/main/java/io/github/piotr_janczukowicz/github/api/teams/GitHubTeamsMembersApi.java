@@ -7,9 +7,9 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationInvitation;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -53,7 +53,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
      * List pending invitations in org ({@code GET /orgs/{org}/teams/{team_slug}/invitations}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
@@ -71,7 +71,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
      * List pending invitations in org ({@code GET /orgs/{org}/teams/{team_slug}/invitations}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
@@ -84,19 +84,18 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubOrganizationInvitation> listPendingInvitationsInOrg(
             final String org, final String teamSlug, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("teams/list-pending-invitations-in-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                LIST_PENDING_INVITATIONS_IN_ORG, Map.of(), request, ORGANIZATION_INVITATION_SPEC, org, teamSlug);
+        return list(LIST_PENDING_INVITATIONS_IN_ORG, Map.of(), request, ORGANIZATION_INVITATION_SPEC, org, teamSlug);
     }
 
     /**
      * List members in org ({@code GET /orgs/{org}/teams/{team_slug}/members}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
@@ -110,7 +109,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
      * List members in org ({@code GET /orgs/{org}/teams/{team_slug}/members}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
@@ -127,7 +126,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
      * List members in org ({@code GET /orgs/{org}/teams/{team_slug}/members}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
@@ -144,7 +143,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
      * List members in org ({@code GET /orgs/{org}/teams/{team_slug}/members}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -163,14 +162,14 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_MEMBERS_IN_ORG, filter.toQueryParameters(), request, TEAM_MEMBER_SPEC, org, teamSlug);
+        return list(LIST_MEMBERS_IN_ORG, filter.toQueryParameters(), request, TEAM_MEMBER_SPEC, org, teamSlug);
     }
 
     /**
      * Get membership for user in org ({@code GET /orgs/{org}/teams/{team_slug}/memberships/{username}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param username the username
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org}, {@code teamSlug} or {@code username} is blank
@@ -189,7 +188,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
      * Add or update membership for user in org ({@code PUT /orgs/{org}/teams/{team_slug}/memberships/{username}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param username the username
      * @param payload the request body
      * @return the resource
@@ -217,7 +216,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
      * Add or update membership for user in org ({@code PUT /orgs/{org}/teams/{team_slug}/memberships/{username}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param username the username
      * @return the resource
      * @throws IllegalArgumentException if {@code org}, {@code teamSlug} or {@code username} is blank
@@ -236,7 +235,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
      * Remove membership for user in org ({@code DELETE /orgs/{org}/teams/{team_slug}/memberships/{username}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param username the username
      * @throws IllegalArgumentException if {@code org}, {@code teamSlug} or {@code username} is blank
      * @throws IOException if the transport fails
@@ -253,7 +252,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * List pending invitations legacy ({@code GET /teams/{team_id}/invitations}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -270,7 +269,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * List pending invitations legacy ({@code GET /teams/{team_id}/invitations}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
@@ -284,15 +283,15 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     @Deprecated(since = SINCE_2020_01_21)
     public GitHubPage<GitHubOrganizationInvitation> listPendingInvitationsLegacy(
             final long teamId, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("teams/list-pending-invitations-legacy", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PENDING_INVITATIONS_LEGACY, Map.of(), request, ORGANIZATION_INVITATION_SPEC, teamId);
+        return list(LIST_PENDING_INVITATIONS_LEGACY, Map.of(), request, ORGANIZATION_INVITATION_SPEC, teamId);
     }
 
     /**
      * List members legacy ({@code GET /teams/{team_id}/members}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -306,7 +305,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * List members legacy ({@code GET /teams/{team_id}/members}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
@@ -323,7 +322,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * List members legacy ({@code GET /teams/{team_id}/members}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} is {@code null}
@@ -340,7 +339,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * List members legacy ({@code GET /teams/{team_id}/members}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -355,13 +354,13 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
             throws IOException {
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_MEMBERS_LEGACY, filter.toQueryParameters(), request, TEAM_MEMBER_SPEC, teamId);
+        return list(LIST_MEMBERS_LEGACY, filter.toQueryParameters(), request, TEAM_MEMBER_SPEC, teamId);
     }
 
     /**
      * Get member legacy ({@code GET /teams/{team_id}/members/{username}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param username the username
      * @return whether the resource exists
      * @throws IllegalArgumentException if {@code username} is blank
@@ -378,7 +377,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * Add member legacy ({@code PUT /teams/{team_id}/members/{username}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param username the username
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
@@ -394,7 +393,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * Remove member legacy ({@code DELETE /teams/{team_id}/members/{username}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param username the username
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails
@@ -410,7 +409,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * Get membership for user legacy ({@code GET /teams/{team_id}/memberships/{username}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param username the username
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code username} is blank
@@ -428,7 +427,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * Add or update membership for user legacy ({@code PUT /teams/{team_id}/memberships/{username}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param username the username
      * @param payload the request body
      * @return the resource
@@ -452,7 +451,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * Add or update membership for user legacy ({@code PUT /teams/{team_id}/memberships/{username}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param username the username
      * @return the resource
      * @throws IllegalArgumentException if {@code username} is blank
@@ -470,7 +469,7 @@ public final class GitHubTeamsMembersApi extends GitHubResourceApi {
     /**
      * Remove membership for user legacy ({@code DELETE /teams/{team_id}/memberships/{username}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param username the username
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails

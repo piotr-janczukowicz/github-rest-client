@@ -1,8 +1,10 @@
 package io.github.piotr_janczukowicz.github.api.ratelimit;
 
-public final class RatelimitCatalogFixtures {
+public final class RateLimitCatalogFixtures {
 
-    private RatelimitCatalogFixtures() {}
+    private RateLimitCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubRateLimit rateLimit() {
         return GitHubRateLimitBuilder.builder()

@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -54,7 +54,7 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     /**
      * Get subscription plan for account ({@code GET /marketplace_listing/accounts/{account_id}}).
      *
-     * @param accountId the account_id
+     * @param accountId the account id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -63,7 +63,7 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubMarketplacePurchase> getSubscriptionPlanForAccount(final long accountId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("apps/get-subscription-plan-for-account", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         return caller.find(get(GET_SUBSCRIPTION_PLAN_FOR_ACCOUNT, accountId), GitHubMarketplacePurchase.class);
     }
 
@@ -94,15 +94,15 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubMarketplaceListingPlan> listPlans(final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("apps/list-plans", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PLANS, Map.of(), request, MARKETPLACE_LISTING_PLAN_SPEC);
+        return list(LIST_PLANS, Map.of(), request, MARKETPLACE_LISTING_PLAN_SPEC);
     }
 
     /**
      * List accounts for plan ({@code GET /marketplace_listing/plans/{plan_id}/accounts}).
      *
-     * @param planId the plan_id
+     * @param planId the plan id
      * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -117,7 +117,7 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     /**
      * List accounts for plan ({@code GET /marketplace_listing/plans/{plan_id}/accounts}).
      *
-     * @param planId the plan_id
+     * @param planId the plan id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
@@ -135,7 +135,7 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     /**
      * List accounts for plan ({@code GET /marketplace_listing/plans/{plan_id}/accounts}).
      *
-     * @param planId the plan_id
+     * @param planId the plan id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} is {@code null}
@@ -153,7 +153,7 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     /**
      * List accounts for plan ({@code GET /marketplace_listing/plans/{plan_id}/accounts}).
      *
-     * @param planId the plan_id
+     * @param planId the plan id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -167,16 +167,16 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     public GitHubPage<GitHubMarketplacePurchase> listAccountsForPlan(
             final long planId, final GitHubListAccountsForPlanFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("apps/list-accounts-for-plan", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_ACCOUNTS_FOR_PLAN, filter.toQueryParameters(), request, MARKETPLACE_PURCHASE_SPEC, planId);
+        return list(LIST_ACCOUNTS_FOR_PLAN, filter.toQueryParameters(), request, MARKETPLACE_PURCHASE_SPEC, planId);
     }
 
     /**
      * Get subscription plan for account stubbed ({@code GET /marketplace_listing/stubbed/accounts/{account_id}}).
      *
-     * @param accountId the account_id
+     * @param accountId the account id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -186,7 +186,7 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubMarketplacePurchase> getSubscriptionPlanForAccountStubbed(final long accountId)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("apps/get-subscription-plan-for-account-stubbed", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         return caller.find(get(GET_SUBSCRIPTION_PLAN_FOR_ACCOUNT_STUBBE, accountId), GitHubMarketplacePurchase.class);
     }
 
@@ -218,15 +218,15 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubMarketplaceListingPlan> listPlansStubbed(final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("apps/list-plans-stubbed", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PLANS_STUBBED, Map.of(), request, MARKETPLACE_LISTING_PLAN_SPEC);
+        return list(LIST_PLANS_STUBBED, Map.of(), request, MARKETPLACE_LISTING_PLAN_SPEC);
     }
 
     /**
      * List accounts for plan stubbed ({@code GET /marketplace_listing/stubbed/plans/{plan_id}/accounts}).
      *
-     * @param planId the plan_id
+     * @param planId the plan id
      * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -242,7 +242,7 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     /**
      * List accounts for plan stubbed ({@code GET /marketplace_listing/stubbed/plans/{plan_id}/accounts}).
      *
-     * @param planId the plan_id
+     * @param planId the plan id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
@@ -260,7 +260,7 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     /**
      * List accounts for plan stubbed ({@code GET /marketplace_listing/stubbed/plans/{plan_id}/accounts}).
      *
-     * @param planId the plan_id
+     * @param planId the plan id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code filter} is {@code null}
@@ -278,7 +278,7 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     /**
      * List accounts for plan stubbed ({@code GET /marketplace_listing/stubbed/plans/{plan_id}/accounts}).
      *
-     * @param planId the plan_id
+     * @param planId the plan id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -292,10 +292,10 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     public GitHubPage<GitHubMarketplacePurchase> listAccountsForPlanStubbed(
             final long planId, final GitHubListAccountsForPlanStubbedFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("apps/list-accounts-for-plan-stubbed", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ACCOUNTS_FOR_PLAN_STUBBED, filter.toQueryParameters(), request, MARKETPLACE_PURCHASE_SPEC, planId);
     }
 
@@ -327,9 +327,9 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubUserMarketplacePurchase> listSubscriptionsForAuthenticatedUser(
             final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("apps/list-subscriptions-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_SUBSCRIPTIONS_FOR_AUTHENTICATED_USE, Map.of(), request, USER_MARKETPLACE_PURCHASE_SPEC);
+        return list(LIST_SUBSCRIPTIONS_FOR_AUTHENTICATED_USE, Map.of(), request, USER_MARKETPLACE_PURCHASE_SPEC);
     }
 
     /**
@@ -360,8 +360,8 @@ public final class GitHubAppsMarketplaceApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubUserMarketplacePurchase> listSubscriptionsForAuthenticatedUserStubbed(
             final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("apps/list-subscriptions-for-authenticated-user-stubbed", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_SUBSCRIPTIONS_FOR_AUTHENTICATED_U_2, Map.of(), request, USER_MARKETPLACE_PURCHASE_SPEC);
+        return list(LIST_SUBSCRIPTIONS_FOR_AUTHENTICATED_U_2, Map.of(), request, USER_MARKETPLACE_PURCHASE_SPEC);
     }
 }

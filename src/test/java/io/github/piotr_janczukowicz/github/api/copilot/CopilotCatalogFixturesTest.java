@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class CopilotCatalogFixturesTest {
 
     @Test
-    void addCopilotSeatsForEnterpriseTeamsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCopilotSeatsForEnterpriseTeamsPayloadIsCopied() {
         final GitHubAddCopilotSeatsForEnterpriseTeamsPayload fixture =
                 CopilotCatalogFixtures.addCopilotSeatsForEnterpriseTeamsPayload();
 
@@ -19,7 +19,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void addCopilotSeatsForEnterpriseTeamsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCopilotSeatsForEnterpriseTeamsResponseIsCopied() {
         final GitHubAddCopilotSeatsForEnterpriseTeamsResponse fixture =
                 CopilotCatalogFixtures.addCopilotSeatsForEnterpriseTeamsResponse();
 
@@ -29,7 +29,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void addCopilotSeatsForEnterpriseUsersPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCopilotSeatsForEnterpriseUsersPayloadIsCopied() {
         final GitHubAddCopilotSeatsForEnterpriseUsersPayload fixture =
                 CopilotCatalogFixtures.addCopilotSeatsForEnterpriseUsersPayload();
 
@@ -39,7 +39,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void addCopilotSeatsForEnterpriseUsersResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCopilotSeatsForEnterpriseUsersResponseIsCopied() {
         final GitHubAddCopilotSeatsForEnterpriseUsersResponse fixture =
                 CopilotCatalogFixtures.addCopilotSeatsForEnterpriseUsersResponse();
 
@@ -49,7 +49,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void addCopilotSeatsForTeamsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCopilotSeatsForTeamsPayloadIsCopied() {
         final GitHubAddCopilotSeatsForTeamsPayload fixture = CopilotCatalogFixtures.addCopilotSeatsForTeamsPayload();
 
         assertThat(GitHubAddCopilotSeatsForTeamsPayloadBuilder.builder(fixture).build())
@@ -57,7 +57,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void addCopilotSeatsForTeamsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCopilotSeatsForTeamsResponseIsCopied() {
         final GitHubAddCopilotSeatsForTeamsResponse fixture = CopilotCatalogFixtures.addCopilotSeatsForTeamsResponse();
 
         assertThat(GitHubAddCopilotSeatsForTeamsResponseBuilder.builder(fixture).build())
@@ -65,7 +65,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void addCopilotSeatsForUsersPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCopilotSeatsForUsersPayloadIsCopied() {
         final GitHubAddCopilotSeatsForUsersPayload fixture = CopilotCatalogFixtures.addCopilotSeatsForUsersPayload();
 
         assertThat(GitHubAddCopilotSeatsForUsersPayloadBuilder.builder(fixture).build())
@@ -73,7 +73,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void addCopilotSeatsForUsersResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCopilotSeatsForUsersResponseIsCopied() {
         final GitHubAddCopilotSeatsForUsersResponse fixture = CopilotCatalogFixtures.addCopilotSeatsForUsersResponse();
 
         assertThat(GitHubAddCopilotSeatsForUsersResponseBuilder.builder(fixture).build())
@@ -81,7 +81,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void addOrganizationsToEnterpriseCodingAgentPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddOrganizationsToEnterpriseCodingAgentPolicyPayloadIsCopied() {
         final GitHubAddOrganizationsToEnterpriseCodingAgentPolicyPayload fixture =
                 CopilotCatalogFixtures.addOrganizationsToEnterpriseCodingAgentPolicyPayload();
 
@@ -91,7 +91,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void cancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponseIsCopied() {
         final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse fixture =
                 CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse();
 
@@ -101,7 +101,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void cancelCopilotSeatAssignmentForEnterpriseTeamsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCancelCopilotSeatAssignmentForEnterpriseTeamsPayloadIsCopied() {
         final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsPayload fixture =
                 CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsPayload();
 
@@ -111,7 +111,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void cancelCopilotSeatAssignmentForEnterpriseTeamsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCancelCopilotSeatAssignmentForEnterpriseTeamsResponseIsCopied() {
         final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResponse fixture =
                 CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsResponse();
 
@@ -121,7 +121,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void cancelCopilotSeatAssignmentForEnterpriseUsersPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCancelCopilotSeatAssignmentForEnterpriseUsersPayloadIsCopied() {
         final GitHubCancelCopilotSeatAssignmentForEnterpriseUsersPayload fixture =
                 CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseUsersPayload();
 
@@ -131,7 +131,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void cancelCopilotSeatAssignmentForEnterpriseUsersResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCancelCopilotSeatAssignmentForEnterpriseUsersResponseIsCopied() {
         final GitHubCancelCopilotSeatAssignmentForEnterpriseUsersResponse fixture =
                 CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseUsersResponse();
 
@@ -141,7 +141,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void cancelCopilotSeatAssignmentForTeamsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCancelCopilotSeatAssignmentForTeamsPayloadIsCopied() {
         final GitHubCancelCopilotSeatAssignmentForTeamsPayload fixture =
                 CopilotCatalogFixtures.cancelCopilotSeatAssignmentForTeamsPayload();
 
@@ -151,7 +151,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void cancelCopilotSeatAssignmentForTeamsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCancelCopilotSeatAssignmentForTeamsResponseIsCopied() {
         final GitHubCancelCopilotSeatAssignmentForTeamsResponse fixture =
                 CopilotCatalogFixtures.cancelCopilotSeatAssignmentForTeamsResponse();
 
@@ -161,7 +161,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void cancelCopilotSeatAssignmentForUsersPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCancelCopilotSeatAssignmentForUsersPayloadIsCopied() {
         final GitHubCancelCopilotSeatAssignmentForUsersPayload fixture =
                 CopilotCatalogFixtures.cancelCopilotSeatAssignmentForUsersPayload();
 
@@ -171,7 +171,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void cancelCopilotSeatAssignmentForUsersResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCancelCopilotSeatAssignmentForUsersResponseIsCopied() {
         final GitHubCancelCopilotSeatAssignmentForUsersResponse fixture =
                 CopilotCatalogFixtures.cancelCopilotSeatAssignmentForUsersResponse();
 
@@ -181,7 +181,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void codingAgentCustomProperty_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodingAgentCustomPropertyIsCopied() {
         final GitHubCodingAgentCustomProperty fixture = CopilotCatalogFixtures.codingAgentCustomProperty();
 
         assertThat(GitHubCodingAgentCustomPropertyBuilder.builder(fixture).build())
@@ -189,7 +189,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotCloudAgentEnabledTools_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotCloudAgentEnabledToolsIsCopied() {
         final GitHubCopilotCloudAgentEnabledTools fixture = CopilotCatalogFixtures.copilotCloudAgentEnabledTools();
 
         assertThat(GitHubCopilotCloudAgentEnabledToolsBuilder.builder(fixture).build())
@@ -197,7 +197,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotContentExclusionRuleIfAnyMatch_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotContentExclusionRuleIfAnyMatchIsCopied() {
         final GitHubCopilotContentExclusionRuleIfAnyMatch fixture =
                 CopilotCatalogFixtures.copilotContentExclusionRuleIfAnyMatch();
 
@@ -207,7 +207,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotContentExclusionRuleIfNoneMatch_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotContentExclusionRuleIfNoneMatchIsCopied() {
         final GitHubCopilotContentExclusionRuleIfNoneMatch fixture =
                 CopilotCatalogFixtures.copilotContentExclusionRuleIfNoneMatch();
 
@@ -217,14 +217,14 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotCustomAgent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotCustomAgentIsCopied() {
         final GitHubCopilotCustomAgent fixture = CopilotCatalogFixtures.copilotCustomAgent();
 
         assertThat(GitHubCopilotCustomAgentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void copilotEnterpriseContentExclusionRuleIfAnyMatch_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotEnterpriseContentExclusionRuleIfAnyMatchIsCopied() {
         final GitHubCopilotEnterpriseContentExclusionRuleIfAnyMatch fixture =
                 CopilotCatalogFixtures.copilotEnterpriseContentExclusionRuleIfAnyMatch();
 
@@ -234,7 +234,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotEnterpriseContentExclusionRuleIfNoneMatch_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotEnterpriseContentExclusionRuleIfNoneMatchIsCopied() {
         final GitHubCopilotEnterpriseContentExclusionRuleIfNoneMatch fixture =
                 CopilotCatalogFixtures.copilotEnterpriseContentExclusionRuleIfNoneMatch();
 
@@ -244,7 +244,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotEnterpriseOneDayUsageMetricsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotEnterpriseOneDayUsageMetricsFilterIsCopied() {
         final GitHubCopilotEnterpriseOneDayUsageMetricsFilter fixture =
                 CopilotCatalogFixtures.copilotEnterpriseOneDayUsageMetricsFilter();
 
@@ -254,7 +254,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotEnterpriseReposOneDayReportFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotEnterpriseReposOneDayReportFilterIsCopied() {
         final GitHubCopilotEnterpriseReposOneDayReportFilter fixture =
                 CopilotCatalogFixtures.copilotEnterpriseReposOneDayReportFilter();
 
@@ -264,7 +264,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotEnterpriseUserTeamsOneDayReportFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotEnterpriseUserTeamsOneDayReportFilterIsCopied() {
         final GitHubCopilotEnterpriseUserTeamsOneDayReportFilter fixture =
                 CopilotCatalogFixtures.copilotEnterpriseUserTeamsOneDayReportFilter();
 
@@ -274,7 +274,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotOrganizationDetails_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotOrganizationDetailsIsCopied() {
         final GitHubCopilotOrganizationDetails fixture = CopilotCatalogFixtures.copilotOrganizationDetails();
 
         assertThat(GitHubCopilotOrganizationDetailsBuilder.builder(fixture).build())
@@ -282,7 +282,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotOrganizationOneDayUsageMetricsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotOrganizationOneDayUsageMetricsFilterIsCopied() {
         final GitHubCopilotOrganizationOneDayUsageMetricsFilter fixture =
                 CopilotCatalogFixtures.copilotOrganizationOneDayUsageMetricsFilter();
 
@@ -292,7 +292,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotOrganizationReposOneDayReportFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotOrganizationReposOneDayReportFilterIsCopied() {
         final GitHubCopilotOrganizationReposOneDayReportFilter fixture =
                 CopilotCatalogFixtures.copilotOrganizationReposOneDayReportFilter();
 
@@ -302,7 +302,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotOrganizationSeatBreakdown_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotOrganizationSeatBreakdownIsCopied() {
         final GitHubCopilotOrganizationSeatBreakdown fixture =
                 CopilotCatalogFixtures.copilotOrganizationSeatBreakdown();
 
@@ -312,7 +312,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotOrganizationUserTeamsOneDayReportFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotOrganizationUserTeamsOneDayReportFilterIsCopied() {
         final GitHubCopilotOrganizationUserTeamsOneDayReportFilter fixture =
                 CopilotCatalogFixtures.copilotOrganizationUserTeamsOneDayReportFilter();
 
@@ -322,7 +322,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotOrganizationUsersOneDayUsageMetricsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotOrganizationUsersOneDayUsageMetricsFilterIsCopied() {
         final GitHubCopilotOrganizationUsersOneDayUsageMetricsFilter fixture =
                 CopilotCatalogFixtures.copilotOrganizationUsersOneDayUsageMetricsFilter();
 
@@ -332,14 +332,14 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotSeatDetails_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotSeatDetailsIsCopied() {
         final GitHubCopilotSeatDetails fixture = CopilotCatalogFixtures.copilotSeatDetails();
 
         assertThat(GitHubCopilotSeatDetailsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void copilotUsageMetrics1DayReport_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotUsageMetrics1DayReportIsCopied() {
         final GitHubCopilotUsageMetrics1DayReport fixture = CopilotCatalogFixtures.copilotUsageMetrics1DayReport();
 
         assertThat(GitHubCopilotUsageMetrics1DayReportBuilder.builder(fixture).build())
@@ -347,7 +347,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotUsageMetrics28DayReport_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotUsageMetrics28DayReportIsCopied() {
         final GitHubCopilotUsageMetrics28DayReport fixture = CopilotCatalogFixtures.copilotUsageMetrics28DayReport();
 
         assertThat(GitHubCopilotUsageMetrics28DayReportBuilder.builder(fixture).build())
@@ -355,7 +355,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void copilotUsersOneDayUsageMetricsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCopilotUsersOneDayUsageMetricsFilterIsCopied() {
         final GitHubCopilotUsersOneDayUsageMetricsFilter fixture =
                 CopilotCatalogFixtures.copilotUsersOneDayUsageMetricsFilter();
 
@@ -365,7 +365,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseCopilotCodeReviewPolicy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseCopilotCodeReviewPolicyIsCopied() {
         final GitHubEnterpriseCopilotCodeReviewPolicy fixture =
                 CopilotCatalogFixtures.enterpriseCopilotCodeReviewPolicy();
 
@@ -375,7 +375,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getCopilotCloudAgentConfigurationResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCopilotCloudAgentConfigurationResponseIsCopied() {
         final GitHubGetCopilotCloudAgentConfigurationResponse fixture =
                 CopilotCatalogFixtures.getCopilotCloudAgentConfigurationResponse();
 
@@ -385,7 +385,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getCopilotCodingAgentPermissionsOrganizationResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCopilotCodingAgentPermissionsOrganizationResponseIsCopied() {
         final GitHubGetCopilotCodingAgentPermissionsOrganizationResponse fixture =
                 CopilotCatalogFixtures.getCopilotCodingAgentPermissionsOrganizationResponse();
 
@@ -395,7 +395,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getCopilotCustomAgentsForEnterpriseResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCopilotCustomAgentsForEnterpriseResponseIsCopied() {
         final GitHubGetCopilotCustomAgentsForEnterpriseResponse fixture =
                 CopilotCatalogFixtures.getCopilotCustomAgentsForEnterpriseResponse();
 
@@ -405,7 +405,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getCopilotCustomAgentsSourceForEnterpriseResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCopilotCustomAgentsSourceForEnterpriseResponseIsCopied() {
         final GitHubGetCopilotCustomAgentsSourceForEnterpriseResponse fixture =
                 CopilotCatalogFixtures.getCopilotCustomAgentsSourceForEnterpriseResponse();
 
@@ -415,7 +415,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getCopilotCustomAgentsSourceForEnterpriseResponseOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCopilotCustomAgentsSourceForEnterpriseResponseOrganizationIsCopied() {
         final GitHubGetCopilotCustomAgentsSourceForEnterpriseResponseOrganization fixture =
                 CopilotCatalogFixtures.getCopilotCustomAgentsSourceForEnterpriseResponseOrganization();
 
@@ -425,7 +425,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getCopilotCustomAgentsSourceForEnterpriseResponseRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCopilotCustomAgentsSourceForEnterpriseResponseRepositoryIsCopied() {
         final GitHubGetCopilotCustomAgentsSourceForEnterpriseResponseRepository fixture =
                 CopilotCatalogFixtures.getCopilotCustomAgentsSourceForEnterpriseResponseRepository();
 
@@ -435,7 +435,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getCopilotSeatDetailsForEnterpriseUserResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCopilotSeatDetailsForEnterpriseUserResponseIsCopied() {
         final GitHubGetCopilotSeatDetailsForEnterpriseUserResponse fixture =
                 CopilotCatalogFixtures.getCopilotSeatDetailsForEnterpriseUserResponse();
 
@@ -445,7 +445,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getCopilotTeamCustomizationsPluginAssignment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCopilotTeamCustomizationsPluginAssignmentIsCopied() {
         final GitHubGetCopilotTeamCustomizationsPluginAssignment fixture =
                 CopilotCatalogFixtures.getCopilotTeamCustomizationsPluginAssignment();
 
@@ -455,7 +455,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getCopilotTeamCustomizationsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetCopilotTeamCustomizationsResponseIsCopied() {
         final GitHubGetCopilotTeamCustomizationsResponse fixture =
                 CopilotCatalogFixtures.getCopilotTeamCustomizationsResponse();
 
@@ -465,7 +465,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getOrganizationFeaturePoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetOrganizationFeaturePoliciesResponseIsCopied() {
         final GitHubGetOrganizationFeaturePoliciesResponse fixture =
                 CopilotCatalogFixtures.getOrganizationFeaturePoliciesResponse();
 
@@ -475,7 +475,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getOrganizationFeaturePoliciesResponseDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetOrganizationFeaturePoliciesResponseDefaultAvailabilityIsCopied() {
         final GitHubGetOrganizationFeaturePoliciesResponseDefaultAvailability fixture =
                 CopilotCatalogFixtures.getOrganizationFeaturePoliciesResponseDefaultAvailability();
 
@@ -485,7 +485,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getOrganizationModelPoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetOrganizationModelPoliciesResponseIsCopied() {
         final GitHubGetOrganizationModelPoliciesResponse fixture =
                 CopilotCatalogFixtures.getOrganizationModelPoliciesResponse();
 
@@ -495,7 +495,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getOrganizationModelPoliciesResponseDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetOrganizationModelPoliciesResponseDefaultAvailabilityIsCopied() {
         final GitHubGetOrganizationModelPoliciesResponseDefaultAvailability fixture =
                 CopilotCatalogFixtures.getOrganizationModelPoliciesResponseDefaultAvailability();
 
@@ -505,7 +505,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getOrganizationModelPoliciesResponseModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetOrganizationModelPoliciesResponseModelIsCopied() {
         final GitHubGetOrganizationModelPoliciesResponseModel fixture =
                 CopilotCatalogFixtures.getOrganizationModelPoliciesResponseModel();
 
@@ -515,21 +515,21 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void getUsageRecordsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetUsageRecordsFilterIsCopied() {
         final GitHubGetUsageRecordsFilter fixture = CopilotCatalogFixtures.getUsageRecordsFilter();
 
         assertThat(GitHubGetUsageRecordsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getUsageRecordsItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetUsageRecordsItemIsCopied() {
         final GitHubGetUsageRecordsItem fixture = CopilotCatalogFixtures.getUsageRecordsItem();
 
         assertThat(GitHubGetUsageRecordsItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listCopilotCodingAgentSelectedRepositoriesForOrganizationResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListCopilotCodingAgentSelectedRepositoriesForOrganizationResponseIsCopied() {
         final GitHubListCopilotCodingAgentSelectedRepositoriesForOrganizationResponse fixture =
                 CopilotCatalogFixtures.listCopilotCodingAgentSelectedRepositoriesForOrganizationResponse();
 
@@ -539,7 +539,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void listCopilotSeatsForEnterpriseResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListCopilotSeatsForEnterpriseResponseIsCopied() {
         final GitHubListCopilotSeatsForEnterpriseResponse fixture =
                 CopilotCatalogFixtures.listCopilotSeatsForEnterpriseResponse();
 
@@ -549,7 +549,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void listCopilotSeatsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListCopilotSeatsResponseIsCopied() {
         final GitHubListCopilotSeatsResponse fixture = CopilotCatalogFixtures.listCopilotSeatsResponse();
 
         assertThat(GitHubListCopilotSeatsResponseBuilder.builder(fixture).build())
@@ -557,7 +557,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void organizationCopilotCodeReviewPolicy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationCopilotCodeReviewPolicyIsCopied() {
         final GitHubOrganizationCopilotCodeReviewPolicy fixture =
                 CopilotCatalogFixtures.organizationCopilotCodeReviewPolicy();
 
@@ -567,7 +567,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void organizationCopilotCodeReviewRunner_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationCopilotCodeReviewRunnerIsCopied() {
         final GitHubOrganizationCopilotCodeReviewRunner fixture =
                 CopilotCatalogFixtures.organizationCopilotCodeReviewRunner();
 
@@ -577,7 +577,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void organizationCopilotCodeReviewSettings_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationCopilotCodeReviewSettingsIsCopied() {
         final GitHubOrganizationCopilotCodeReviewSettings fixture =
                 CopilotCatalogFixtures.organizationCopilotCodeReviewSettings();
 
@@ -587,7 +587,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void organizationCopilotCodeReviewSettingsDefaultReviewEffort_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationCopilotCodeReviewSettingsDefaultReviewEffortIsCopied() {
         final GitHubOrganizationCopilotCodeReviewSettingsDefaultReviewEffort fixture =
                 CopilotCatalogFixtures.organizationCopilotCodeReviewSettingsDefaultReviewEffort();
 
@@ -597,7 +597,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void removeOrganizationsFromEnterpriseCodingAgentPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRemoveOrganizationsFromEnterpriseCodingAgentPolicyPayloadIsCopied() {
         final GitHubRemoveOrganizationsFromEnterpriseCodingAgentPolicyPayload fixture =
                 CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCodingAgentPolicyPayload();
 
@@ -607,7 +607,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void repositoryCopilotCodeReviewSettings_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryCopilotCodeReviewSettingsIsCopied() {
         final GitHubRepositoryCopilotCodeReviewSettings fixture =
                 CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings();
 
@@ -617,7 +617,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void repositoryCopilotCodeReviewSettingsReviewEffort_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryCopilotCodeReviewSettingsReviewEffortIsCopied() {
         final GitHubRepositoryCopilotCodeReviewSettingsReviewEffort fixture =
                 CopilotCatalogFixtures.repositoryCopilotCodeReviewSettingsReviewEffort();
 
@@ -627,7 +627,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotCodingAgentPermissionsOrganizationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotCodingAgentPermissionsOrganizationPayloadIsCopied() {
         final GitHubSetCopilotCodingAgentPermissionsOrganizationPayload fixture =
                 CopilotCatalogFixtures.setCopilotCodingAgentPermissionsOrganizationPayload();
 
@@ -637,7 +637,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotCodingAgentSelectedRepositoriesForOrganizationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotCodingAgentSelectedRepositoriesForOrganizationPayloadIsCopied() {
         final GitHubSetCopilotCodingAgentSelectedRepositoriesForOrganizationPayload fixture =
                 CopilotCatalogFixtures.setCopilotCodingAgentSelectedRepositoriesForOrganizationPayload();
 
@@ -647,7 +647,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotContentExclusionForEnterpriseResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotContentExclusionForEnterpriseResponseIsCopied() {
         final GitHubSetCopilotContentExclusionForEnterpriseResponse fixture =
                 CopilotCatalogFixtures.setCopilotContentExclusionForEnterpriseResponse();
 
@@ -657,7 +657,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotContentExclusionForOrganizationResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotContentExclusionForOrganizationResponseIsCopied() {
         final GitHubSetCopilotContentExclusionForOrganizationResponse fixture =
                 CopilotCatalogFixtures.setCopilotContentExclusionForOrganizationResponse();
 
@@ -667,7 +667,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotCustomAgentsSourceForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotCustomAgentsSourceForEnterprisePayloadIsCopied() {
         final GitHubSetCopilotCustomAgentsSourceForEnterprisePayload fixture =
                 CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterprisePayload();
 
@@ -677,7 +677,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotCustomAgentsSourceForEnterpriseResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotCustomAgentsSourceForEnterpriseResponseIsCopied() {
         final GitHubSetCopilotCustomAgentsSourceForEnterpriseResponse fixture =
                 CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterpriseResponse();
 
@@ -687,7 +687,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotCustomAgentsSourceForEnterpriseResponseOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotCustomAgentsSourceForEnterpriseResponseOrganizationIsCopied() {
         final GitHubSetCopilotCustomAgentsSourceForEnterpriseResponseOrganization fixture =
                 CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterpriseResponseOrganization();
 
@@ -697,7 +697,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotCustomAgentsSourceForEnterpriseResponseRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotCustomAgentsSourceForEnterpriseResponseRepositoryIsCopied() {
         final GitHubSetCopilotCustomAgentsSourceForEnterpriseResponseRepository fixture =
                 CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterpriseResponseRepository();
 
@@ -707,7 +707,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotCustomAgentsSourceForEnterpriseResponseRuleset_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotCustomAgentsSourceForEnterpriseResponseRulesetIsCopied() {
         final GitHubSetCopilotCustomAgentsSourceForEnterpriseResponseRuleset fixture =
                 CopilotCatalogFixtures.setCopilotCustomAgentsSourceForEnterpriseResponseRuleset();
 
@@ -717,7 +717,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotTeamCustomizationsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotTeamCustomizationsPayloadIsCopied() {
         final GitHubSetCopilotTeamCustomizationsPayload fixture =
                 CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload();
 
@@ -727,7 +727,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotTeamCustomizationsPluginAssignment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotTeamCustomizationsPluginAssignmentIsCopied() {
         final GitHubSetCopilotTeamCustomizationsPluginAssignment fixture =
                 CopilotCatalogFixtures.setCopilotTeamCustomizationsPluginAssignment();
 
@@ -737,7 +737,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotTeamCustomizationsResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotTeamCustomizationsResponseIsCopied() {
         final GitHubSetCopilotTeamCustomizationsResponse fixture =
                 CopilotCatalogFixtures.setCopilotTeamCustomizationsResponse();
 
@@ -747,7 +747,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setCopilotTeamCustomizationsResponsePluginAssignment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCopilotTeamCustomizationsResponsePluginAssignmentIsCopied() {
         final GitHubSetCopilotTeamCustomizationsResponsePluginAssignment fixture =
                 CopilotCatalogFixtures.setCopilotTeamCustomizationsResponsePluginAssignment();
 
@@ -757,7 +757,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setEnterpriseCodeReviewPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetEnterpriseCodeReviewPolicyPayloadIsCopied() {
         final GitHubSetEnterpriseCodeReviewPolicyPayload fixture =
                 CopilotCatalogFixtures.setEnterpriseCodeReviewPolicyPayload();
 
@@ -767,7 +767,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setEnterpriseCodingAgentPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetEnterpriseCodingAgentPolicyPayloadIsCopied() {
         final GitHubSetEnterpriseCodingAgentPolicyPayload fixture =
                 CopilotCatalogFixtures.setEnterpriseCodingAgentPolicyPayload();
 
@@ -777,7 +777,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setOrganizationCodeReviewPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetOrganizationCodeReviewPolicyPayloadIsCopied() {
         final GitHubSetOrganizationCodeReviewPolicyPayload fixture =
                 CopilotCatalogFixtures.setOrganizationCodeReviewPolicyPayload();
 
@@ -787,7 +787,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void setOrganizationCodeReviewRunnerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetOrganizationCodeReviewRunnerPayloadIsCopied() {
         final GitHubSetOrganizationCodeReviewRunnerPayload fixture =
                 CopilotCatalogFixtures.setOrganizationCodeReviewRunnerPayload();
 
@@ -797,7 +797,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationCodeReviewSettingsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationCodeReviewSettingsPayloadIsCopied() {
         final GitHubUpdateOrganizationCodeReviewSettingsPayload fixture =
                 CopilotCatalogFixtures.updateOrganizationCodeReviewSettingsPayload();
 
@@ -807,7 +807,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationFeaturePoliciesDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationFeaturePoliciesDefaultAvailabilityIsCopied() {
         final GitHubUpdateOrganizationFeaturePoliciesDefaultAvailability fixture =
                 CopilotCatalogFixtures.updateOrganizationFeaturePoliciesDefaultAvailability();
 
@@ -817,7 +817,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationFeaturePoliciesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationFeaturePoliciesPayloadIsCopied() {
         final GitHubUpdateOrganizationFeaturePoliciesPayload fixture =
                 CopilotCatalogFixtures.updateOrganizationFeaturePoliciesPayload();
 
@@ -827,7 +827,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationFeaturePoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationFeaturePoliciesResponseIsCopied() {
         final GitHubUpdateOrganizationFeaturePoliciesResponse fixture =
                 CopilotCatalogFixtures.updateOrganizationFeaturePoliciesResponse();
 
@@ -837,7 +837,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationFeaturePoliciesResponseDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationFeaturePoliciesResponseDefaultAvailabilityIsCopied() {
         final GitHubUpdateOrganizationFeaturePoliciesResponseDefaultAvailability fixture =
                 CopilotCatalogFixtures.updateOrganizationFeaturePoliciesResponseDefaultAvailability();
 
@@ -847,7 +847,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationModelPoliciesDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationModelPoliciesDefaultAvailabilityIsCopied() {
         final GitHubUpdateOrganizationModelPoliciesDefaultAvailability fixture =
                 CopilotCatalogFixtures.updateOrganizationModelPoliciesDefaultAvailability();
 
@@ -857,7 +857,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationModelPoliciesModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationModelPoliciesModelIsCopied() {
         final GitHubUpdateOrganizationModelPoliciesModel fixture =
                 CopilotCatalogFixtures.updateOrganizationModelPoliciesModel();
 
@@ -867,7 +867,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationModelPoliciesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationModelPoliciesPayloadIsCopied() {
         final GitHubUpdateOrganizationModelPoliciesPayload fixture =
                 CopilotCatalogFixtures.updateOrganizationModelPoliciesPayload();
 
@@ -877,7 +877,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationModelPoliciesResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationModelPoliciesResponseIsCopied() {
         final GitHubUpdateOrganizationModelPoliciesResponse fixture =
                 CopilotCatalogFixtures.updateOrganizationModelPoliciesResponse();
 
@@ -887,7 +887,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationModelPoliciesResponseDefaultAvailability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationModelPoliciesResponseDefaultAvailabilityIsCopied() {
         final GitHubUpdateOrganizationModelPoliciesResponseDefaultAvailability fixture =
                 CopilotCatalogFixtures.updateOrganizationModelPoliciesResponseDefaultAvailability();
 
@@ -897,7 +897,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateOrganizationModelPoliciesResponseModel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrganizationModelPoliciesResponseModelIsCopied() {
         final GitHubUpdateOrganizationModelPoliciesResponseModel fixture =
                 CopilotCatalogFixtures.updateOrganizationModelPoliciesResponseModel();
 
@@ -907,7 +907,7 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
-    void updateRepositoryCodeReviewSettingsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateRepositoryCodeReviewSettingsPayloadIsCopied() {
         final GitHubUpdateRepositoryCodeReviewSettingsPayload fixture =
                 CopilotCatalogFixtures.updateRepositoryCodeReviewSettingsPayload();
 

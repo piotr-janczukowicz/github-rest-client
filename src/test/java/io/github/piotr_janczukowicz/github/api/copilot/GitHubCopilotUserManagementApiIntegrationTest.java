@@ -325,12 +325,12 @@ class GitHubCopilotUserManagementApiIntegrationTest {
                                         "cancel-copilot-seat-assignment-for-enterprise-teams-response.json"))
                                 .getBytes(StandardCharsets.UTF_8)));
 
-        final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult result =
+        final GitHubCancelCopilotSeatsForEnterpriseTeamsResult result =
                 call(api -> api.cancelCopilotSeatsForEnterpriseTeams(
                         "enterprise", CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsPayload()));
 
         assertThat(result)
-                .isEqualTo(new GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Ok(
+                .isEqualTo(new GitHubCancelCopilotSeatsForEnterpriseTeamsResult.Ok(
                         CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsResponse()));
         HTTP.verifyRequested(DELETE, "/enterprises/enterprise/copilot/billing/selected_enterprise_teams");
         HTTP.verifyBody(
@@ -357,12 +357,12 @@ class GitHubCopilotUserManagementApiIntegrationTest {
                                         "cancel-copilot-seat-assignment-for-enterprise-teams-accepted-response.json"))
                                 .getBytes(StandardCharsets.UTF_8)));
 
-        final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult result =
+        final GitHubCancelCopilotSeatsForEnterpriseTeamsResult result =
                 call(api -> api.cancelCopilotSeatsForEnterpriseTeams(
                         "enterprise", CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsPayload()));
 
         assertThat(result)
-                .isEqualTo(new GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Accepted(
+                .isEqualTo(new GitHubCancelCopilotSeatsForEnterpriseTeamsResult.Accepted(
                         CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse()));
         HTTP.verifyRequested(DELETE, "/enterprises/enterprise/copilot/billing/selected_enterprise_teams");
         HTTP.verifyBody(

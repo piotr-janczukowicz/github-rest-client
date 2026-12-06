@@ -43,7 +43,7 @@ public final class GitHubGitBlobsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param fileSha the file_sha
+     * @param fileSha the file sha
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code fileSha} is blank
      * @throws IOException if the transport fails

@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -53,7 +53,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -62,7 +62,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
     public GitHubPage<GitHubReaction> listForCommitComment(final String owner, final String repo, final long commentId)
             throws IOException {
         return listForCommitComment(
-                owner, repo, commentId, GitHubListForCommitCommentFilter.empty(), GitHubPageRequest.byPage());
+                owner, repo, commentId, GitHubListReactionsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -70,7 +70,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -81,7 +81,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
     public GitHubPage<GitHubReaction> listForCommitComment(
             final String owner, final String repo, final long commentId, final GitHubPageRequest request)
             throws IOException {
-        return listForCommitComment(owner, repo, commentId, GitHubListForCommitCommentFilter.empty(), request);
+        return listForCommitComment(owner, repo, commentId, GitHubListReactionsFilter.empty(), request);
     }
 
     /**
@@ -89,7 +89,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -98,7 +98,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubReaction> listForCommitComment(
-            final String owner, final String repo, final long commentId, final GitHubListForCommitCommentFilter filter)
+            final String owner, final String repo, final long commentId, final GitHubListReactionsFilter filter)
             throws IOException {
         return listForCommitComment(owner, repo, commentId, filter, GitHubPageRequest.byPage());
     }
@@ -108,7 +108,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -121,14 +121,14 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
             final String owner,
             final String repo,
             final long commentId,
-            final GitHubListForCommitCommentFilter filter,
+            final GitHubListReactionsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_FOR_COMMIT_COMMENT, filter.toQueryParameters(), request, REACTION_SPEC, owner, repo, commentId);
     }
 
@@ -137,7 +137,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -146,10 +146,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubReaction createForCommitComment(
-            final String owner,
-            final String repo,
-            final long commentId,
-            final GitHubCreateForCommitCommentPayload payload)
+            final String owner, final String repo, final long commentId, final GitHubCreateReactionPayload payload)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
@@ -163,8 +160,8 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
-     * @param reactionId the reaction_id
+     * @param commentId the comment id
+     * @param reactionId the reaction id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -181,7 +178,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -190,7 +187,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
     public GitHubPage<GitHubReaction> listForIssueComment(final String owner, final String repo, final long commentId)
             throws IOException {
         return listForIssueComment(
-                owner, repo, commentId, GitHubListForCommitCommentFilter.empty(), GitHubPageRequest.byPage());
+                owner, repo, commentId, GitHubListReactionsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -198,7 +195,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -209,7 +206,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
     public GitHubPage<GitHubReaction> listForIssueComment(
             final String owner, final String repo, final long commentId, final GitHubPageRequest request)
             throws IOException {
-        return listForIssueComment(owner, repo, commentId, GitHubListForCommitCommentFilter.empty(), request);
+        return listForIssueComment(owner, repo, commentId, GitHubListReactionsFilter.empty(), request);
     }
 
     /**
@@ -217,7 +214,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -226,7 +223,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubReaction> listForIssueComment(
-            final String owner, final String repo, final long commentId, final GitHubListForCommitCommentFilter filter)
+            final String owner, final String repo, final long commentId, final GitHubListReactionsFilter filter)
             throws IOException {
         return listForIssueComment(owner, repo, commentId, filter, GitHubPageRequest.byPage());
     }
@@ -236,7 +233,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -249,15 +246,14 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
             final String owner,
             final String repo,
             final long commentId,
-            final GitHubListForCommitCommentFilter filter,
+            final GitHubListReactionsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                LIST_FOR_ISSUE_COMMENT, filter.toQueryParameters(), request, REACTION_SPEC, owner, repo, commentId);
+        return list(LIST_FOR_ISSUE_COMMENT, filter.toQueryParameters(), request, REACTION_SPEC, owner, repo, commentId);
     }
 
     /**
@@ -265,7 +261,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -274,10 +270,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubReaction createForIssueComment(
-            final String owner,
-            final String repo,
-            final long commentId,
-            final GitHubCreateForCommitCommentPayload payload)
+            final String owner, final String repo, final long commentId, final GitHubCreateReactionPayload payload)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
@@ -292,8 +285,8 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
-     * @param reactionId the reaction_id
+     * @param commentId the comment id
+     * @param reactionId the reaction id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -310,7 +303,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -318,8 +311,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubReaction> listForIssue(final String owner, final String repo, final long issueNumber)
             throws IOException {
-        return listForIssue(
-                owner, repo, issueNumber, GitHubListForCommitCommentFilter.empty(), GitHubPageRequest.byPage());
+        return listForIssue(owner, repo, issueNumber, GitHubListReactionsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -327,7 +319,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -338,7 +330,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
     public GitHubPage<GitHubReaction> listForIssue(
             final String owner, final String repo, final long issueNumber, final GitHubPageRequest request)
             throws IOException {
-        return listForIssue(owner, repo, issueNumber, GitHubListForCommitCommentFilter.empty(), request);
+        return listForIssue(owner, repo, issueNumber, GitHubListReactionsFilter.empty(), request);
     }
 
     /**
@@ -346,7 +338,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -355,10 +347,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubReaction> listForIssue(
-            final String owner,
-            final String repo,
-            final long issueNumber,
-            final GitHubListForCommitCommentFilter filter)
+            final String owner, final String repo, final long issueNumber, final GitHubListReactionsFilter filter)
             throws IOException {
         return listForIssue(owner, repo, issueNumber, filter, GitHubPageRequest.byPage());
     }
@@ -368,7 +357,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -381,14 +370,14 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
             final String owner,
             final String repo,
             final long issueNumber,
-            final GitHubListForCommitCommentFilter filter,
+            final GitHubListReactionsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_ISSUE, filter.toQueryParameters(), request, REACTION_SPEC, owner, repo, issueNumber);
+        return list(LIST_FOR_ISSUE, filter.toQueryParameters(), request, REACTION_SPEC, owner, repo, issueNumber);
     }
 
     /**
@@ -396,7 +385,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -405,10 +394,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubReaction createForIssue(
-            final String owner,
-            final String repo,
-            final long issueNumber,
-            final GitHubCreateForCommitCommentPayload payload)
+            final String owner, final String repo, final long issueNumber, final GitHubCreateReactionPayload payload)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
@@ -421,8 +407,8 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
-     * @param reactionId the reaction_id
+     * @param issueNumber the issue number
+     * @param reactionId the reaction id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -439,7 +425,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -448,7 +434,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
     public GitHubPage<GitHubReaction> listForPullRequestReviewComment(
             final String owner, final String repo, final long commentId) throws IOException {
         return listForPullRequestReviewComment(
-                owner, repo, commentId, GitHubListForCommitCommentFilter.empty(), GitHubPageRequest.byPage());
+                owner, repo, commentId, GitHubListReactionsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -456,7 +442,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -467,8 +453,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
     public GitHubPage<GitHubReaction> listForPullRequestReviewComment(
             final String owner, final String repo, final long commentId, final GitHubPageRequest request)
             throws IOException {
-        return listForPullRequestReviewComment(
-                owner, repo, commentId, GitHubListForCommitCommentFilter.empty(), request);
+        return listForPullRequestReviewComment(owner, repo, commentId, GitHubListReactionsFilter.empty(), request);
     }
 
     /**
@@ -476,7 +461,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -485,7 +470,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubReaction> listForPullRequestReviewComment(
-            final String owner, final String repo, final long commentId, final GitHubListForCommitCommentFilter filter)
+            final String owner, final String repo, final long commentId, final GitHubListReactionsFilter filter)
             throws IOException {
         return listForPullRequestReviewComment(owner, repo, commentId, filter, GitHubPageRequest.byPage());
     }
@@ -495,7 +480,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -508,14 +493,14 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
             final String owner,
             final String repo,
             final long commentId,
-            final GitHubListForCommitCommentFilter filter,
+            final GitHubListReactionsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_FOR_PULL_REQUEST_REVIEW_COMMENT,
                 filter.toQueryParameters(),
                 request,
@@ -531,7 +516,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
+     * @param commentId the comment id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -540,10 +525,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubReaction createForPullRequestReviewComment(
-            final String owner,
-            final String repo,
-            final long commentId,
-            final GitHubCreateForCommitCommentPayload payload)
+            final String owner, final String repo, final long commentId, final GitHubCreateReactionPayload payload)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
@@ -559,8 +541,8 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commentId the comment_id
-     * @param reactionId the reaction_id
+     * @param commentId the comment id
+     * @param reactionId the reaction id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -577,7 +559,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -585,7 +567,8 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubReaction> listForRelease(final String owner, final String repo, final long releaseId)
             throws IOException {
-        return listForRelease(owner, repo, releaseId, GitHubListForReleaseFilter.empty(), GitHubPageRequest.byPage());
+        return listForRelease(
+                owner, repo, releaseId, GitHubListReactionsForReleaseFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -593,7 +576,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -604,7 +587,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
     public GitHubPage<GitHubReaction> listForRelease(
             final String owner, final String repo, final long releaseId, final GitHubPageRequest request)
             throws IOException {
-        return listForRelease(owner, repo, releaseId, GitHubListForReleaseFilter.empty(), request);
+        return listForRelease(owner, repo, releaseId, GitHubListReactionsForReleaseFilter.empty(), request);
     }
 
     /**
@@ -612,7 +595,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -621,7 +604,10 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubReaction> listForRelease(
-            final String owner, final String repo, final long releaseId, final GitHubListForReleaseFilter filter)
+            final String owner,
+            final String repo,
+            final long releaseId,
+            final GitHubListReactionsForReleaseFilter filter)
             throws IOException {
         return listForRelease(owner, repo, releaseId, filter, GitHubPageRequest.byPage());
     }
@@ -631,7 +617,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -644,14 +630,14 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
             final String owner,
             final String repo,
             final long releaseId,
-            final GitHubListForReleaseFilter filter,
+            final GitHubListReactionsForReleaseFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_RELEASE, filter.toQueryParameters(), request, REACTION_SPEC, owner, repo, releaseId);
+        return list(LIST_FOR_RELEASE, filter.toQueryParameters(), request, REACTION_SPEC, owner, repo, releaseId);
     }
 
     /**
@@ -659,7 +645,7 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
+     * @param releaseId the release id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -668,7 +654,10 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubReaction createForRelease(
-            final String owner, final String repo, final long releaseId, final GitHubCreateForReleasePayload payload)
+            final String owner,
+            final String repo,
+            final long releaseId,
+            final GitHubCreateReactionForReleasePayload payload)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
@@ -681,8 +670,8 @@ public final class GitHubReactionsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param releaseId the release_id
-     * @param reactionId the reaction_id
+     * @param releaseId the release id
+     * @param reactionId the reaction id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

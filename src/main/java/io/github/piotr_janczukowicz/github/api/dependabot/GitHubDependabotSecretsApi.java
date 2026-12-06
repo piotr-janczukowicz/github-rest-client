@@ -5,17 +5,18 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.http.HttpUpsertOutcome;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
     private static final String PARAM_ORG = "org";
@@ -38,18 +39,18 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
             PathTemplate.of("/repos/{owner}/{repo}/dependabot/secrets/{secret_name}");
     private static final GitHubListSpec<GitHubOrgDependabotSecret> ORG_DEPENDABOT_SECRETS_PAGE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubOrgDependabotSecretsPage.class,
                     GitHubOrgDependabotSecretsPage::secrets,
                     GitHubOrgDependabotSecretsPage::totalCount);
     private static final GitHubListSpec<GitHubMinimalRepository> DEPENDABOT_SELECTED_REPOSITORIES_PAGE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubDependabotSelectedRepositoriesPage.class,
                     GitHubDependabotSelectedRepositoriesPage::repositories,
                     GitHubDependabotSelectedRepositoriesPage::totalCount);
     private static final GitHubListSpec<GitHubDependabotSecret> DEPENDABOT_SECRETS_PAGE_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubDependabotSecretsPage.class,
             GitHubDependabotSecretsPage::secrets,
             GitHubDependabotSecretsPage::totalCount);
@@ -86,7 +87,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_ORG_SECRETS, Map.of(), request, ORG_DEPENDABOT_SECRETS_PAGE_SPEC, org);
+        return list(LIST_ORG_SECRETS, Map.of(), request, ORG_DEPENDABOT_SECRETS_PAGE_SPEC, org);
     }
 
     /**
@@ -107,7 +108,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      * Get org secret ({@code GET /orgs/{org}/dependabot/secrets/{secret_name}}).
      *
      * @param org the org
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code secretName} is blank
      * @throws IOException if the transport fails
@@ -124,7 +125,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      * Create or update org secret ({@code PUT /orgs/{org}/dependabot/secrets/{secret_name}}).
      *
      * @param org the org
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @param payload the request body
      * @return {@link HttpUpsertOutcome#CREATED} when GitHub created the resource (HTTP 201),
      *     {@link HttpUpsertOutcome#UPDATED} when it replaced an existing one (HTTP 204)
@@ -146,7 +147,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      * Delete org secret ({@code DELETE /orgs/{org}/dependabot/secrets/{secret_name}}).
      *
      * @param org the org
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @throws IllegalArgumentException if {@code org} or {@code secretName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -161,7 +162,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      * List selected repos for org secret ({@code GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories}).
      *
      * @param org the org
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code secretName} is blank
      * @throws IOException if the transport fails
@@ -176,7 +177,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      * List selected repos for org secret ({@code GET /orgs/{org}/dependabot/secrets/{secret_name}/repositories}).
      *
      * @param org the org
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code secretName} is blank
@@ -189,7 +190,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(secretName, PARAM_SECRETNAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_SELECTED_REPOS_FOR_ORG_SECRET,
                 Map.of(),
                 request,
@@ -202,7 +203,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      * Set selected repos for org secret ({@code PUT /orgs/{org}/dependabot/secrets/{secret_name}/repositories}).
      *
      * @param org the org
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @param payload the request body
      * @throws IllegalArgumentException if {@code org} or {@code secretName} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -223,8 +224,8 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      * /orgs/{org}/dependabot/secrets/{secret_name}/repositories/{repository_id}}).
      *
      * @param org the org
-     * @param secretName the secret_name
-     * @param repositoryId the repository_id
+     * @param secretName the secret name
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} or {@code secretName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -241,8 +242,8 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      * /orgs/{org}/dependabot/secrets/{secret_name}/repositories/{repository_id}}).
      *
      * @param org the org
-     * @param secretName the secret_name
-     * @param repositoryId the repository_id
+     * @param secretName the secret name
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} or {@code secretName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -286,7 +287,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_REPO_SECRETS, Map.of(), request, DEPENDABOT_SECRETS_PAGE_SPEC, owner, repo);
+        return list(LIST_REPO_SECRETS, Map.of(), request, DEPENDABOT_SECRETS_PAGE_SPEC, owner, repo);
     }
 
     /**
@@ -310,7 +311,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code secretName} is blank
      * @throws IOException if the transport fails
@@ -329,7 +330,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @param payload the request body
      * @return {@link HttpUpsertOutcome#CREATED} when GitHub created the resource (HTTP 201),
      *     {@link HttpUpsertOutcome#UPDATED} when it replaced an existing one (HTTP 204)
@@ -356,7 +357,7 @@ public final class GitHubDependabotSecretsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param secretName the secret_name
+     * @param secretName the secret name
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code secretName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

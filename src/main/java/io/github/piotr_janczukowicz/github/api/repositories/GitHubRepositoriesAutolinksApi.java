@@ -65,7 +65,7 @@ public final class GitHubRepositoriesAutolinksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param autolinkId the autolink_id
+     * @param autolinkId the autolink id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -83,7 +83,7 @@ public final class GitHubRepositoriesAutolinksApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param autolinkId the autolink_id
+     * @param autolinkId the autolink id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful

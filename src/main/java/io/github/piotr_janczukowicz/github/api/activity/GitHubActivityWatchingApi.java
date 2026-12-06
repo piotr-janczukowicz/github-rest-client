@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -71,7 +71,7 @@ public final class GitHubActivityWatchingApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_WATCHERS_FOR_REPO, Map.of(), request, SIMPLE_USER_SPEC, owner, repo);
+        return list(LIST_WATCHERS_FOR_REPO, Map.of(), request, SIMPLE_USER_SPEC, owner, repo);
     }
 
     /**
@@ -168,7 +168,7 @@ public final class GitHubActivityWatchingApi extends GitHubResourceApi {
     public GitHubPage<GitHubMinimalRepository> listWatchedReposForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_WATCHED_REPOS_FOR_AUTHENTICATED_USE, Map.of(), request, MINIMAL_REPOSITORY_SPEC);
+        return list(LIST_WATCHED_REPOS_FOR_AUTHENTICATED_USE, Map.of(), request, MINIMAL_REPOSITORY_SPEC);
     }
 
     /**
@@ -199,6 +199,6 @@ public final class GitHubActivityWatchingApi extends GitHubResourceApi {
             final String username, final GitHubPageRequest request) throws IOException {
         requireNotBlank(username, "username");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_REPOS_WATCHED_BY_USER, Map.of(), request, MINIMAL_REPOSITORY_SPEC, username);
+        return list(LIST_REPOS_WATCHED_BY_USER, Map.of(), request, MINIMAL_REPOSITORY_SPEC, username);
     }
 }

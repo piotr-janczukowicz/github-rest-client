@@ -35,7 +35,7 @@ public final class GitHubBillingUsageReportsApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHEC)
     public GitHubUsageReportExportList listUsageReportExports(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/list-usage-report-exports", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(get(LIST_USAGE_REPORT_EXPORTS, enterprise), GitHubUsageReportExportList.class);
     }
@@ -55,7 +55,7 @@ public final class GitHubBillingUsageReportsApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubUsageReportExport createUsageReportExport(
             final String enterprise, final GitHubCreateUsageReportExportPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/create-usage-report-export", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -66,7 +66,7 @@ public final class GitHubBillingUsageReportsApi extends GitHubResourceApi {
      * Get usage report export ({@code GET /enterprises/{enterprise}/settings/billing/reports/{report_id}}).
      *
      * @param enterprise the enterprise
-     * @param reportId the report_id
+     * @param reportId the report id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code reportId} is blank
      * @throws IOException if the transport fails
@@ -76,7 +76,7 @@ public final class GitHubBillingUsageReportsApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubUsageReportExport> getUsageReportExport(final String enterprise, final String reportId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-usage-report-export", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(reportId, "reportId");
         return caller.find(get(GET_USAGE_REPORT_EXPORT, enterprise, reportId), GitHubUsageReportExport.class);

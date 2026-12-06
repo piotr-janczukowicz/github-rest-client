@@ -6,25 +6,25 @@ import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
-class RatelimitCatalogFixturesTest {
+class RateLimitCatalogFixturesTest {
 
     @Test
-    void rateLimit_shouldEqualItsBuilderCopy() {
-        final GitHubRateLimit fixture = RatelimitCatalogFixtures.rateLimit();
+    void builder_shouldEqualTheFixture_whenRateLimitIsCopied() {
+        final GitHubRateLimit fixture = RateLimitCatalogFixtures.rateLimit();
 
         assertThat(GitHubRateLimitBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void rateLimitOverview_shouldEqualItsBuilderCopy() {
-        final GitHubRateLimitOverview fixture = RatelimitCatalogFixtures.rateLimitOverview();
+    void builder_shouldEqualTheFixture_whenRateLimitOverviewIsCopied() {
+        final GitHubRateLimitOverview fixture = RateLimitCatalogFixtures.rateLimitOverview();
 
         assertThat(GitHubRateLimitOverviewBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void rateLimitResources_shouldEqualItsBuilderCopy() {
-        final GitHubRateLimitResources fixture = RatelimitCatalogFixtures.rateLimitResources();
+    void builder_shouldEqualTheFixture_whenRateLimitResourcesIsCopied() {
+        final GitHubRateLimitResources fixture = RateLimitCatalogFixtures.rateLimitResources();
 
         assertThat(GitHubRateLimitResourcesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }

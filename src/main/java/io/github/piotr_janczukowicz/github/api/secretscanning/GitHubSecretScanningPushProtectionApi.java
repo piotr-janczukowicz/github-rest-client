@@ -69,7 +69,7 @@ public final class GitHubSecretScanningPushProtectionApi extends GitHubResourceA
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubSecretScanningPatternConfiguration listEnterprisePatternConfigs(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/list-enterprise-pattern-configs", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, "enterprise");
         return caller.fetch(
                 get(LIST_ENTERPRISE_PATTERN_CONFIGS, enterprise), GitHubSecretScanningPatternConfiguration.class);
@@ -92,7 +92,7 @@ public final class GitHubSecretScanningPushProtectionApi extends GitHubResourceA
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubUpdateEnterprisePatternConfigsResult updateEnterprisePatternConfigs(
             final String enterprise, final GitHubUpdateEnterprisePatternConfigsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/update-enterprise-pattern-configs", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, "enterprise");
         requireNonNull(payload, "payload");
         return caller.fetch(

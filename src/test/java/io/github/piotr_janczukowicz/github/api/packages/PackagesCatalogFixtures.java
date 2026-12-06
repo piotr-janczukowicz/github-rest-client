@@ -6,7 +6,9 @@ import java.util.List;
 
 public final class PackagesCatalogFixtures {
 
-    private PackagesCatalogFixtures() {}
+    private PackagesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubListPackageVersionsFilter listPackageVersionsFilter() {
         return GitHubListPackageVersionsFilterBuilder.builder()

@@ -3,9 +3,9 @@ package io.github.piotr_janczukowicz.github.api.search;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubIssueSearchType;
 import io.github.piotr_janczukowicz.github.pagination.GitHubLexicalFallbackReason;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
@@ -101,7 +101,7 @@ public final class GitHubSearchApi extends GitHubResourceApi {
             final GitHubSearchCodeFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(CODE, filter.toQueryParameters(), request, CODE_SEARCH_RESULTS_SPEC);
+        return list(CODE, filter.toQueryParameters(), request, CODE_SEARCH_RESULTS_SPEC);
     }
 
     /**
@@ -167,7 +167,7 @@ public final class GitHubSearchApi extends GitHubResourceApi {
             final GitHubSearchCommitsFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(COMMITS, filter.toQueryParameters(), request, COMMIT_SEARCH_RESULTS_SPEC);
+        return list(COMMITS, filter.toQueryParameters(), request, COMMIT_SEARCH_RESULTS_SPEC);
     }
 
     /**
@@ -234,7 +234,7 @@ public final class GitHubSearchApi extends GitHubResourceApi {
             final GitHubSearchIssuesFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(ISSUES_AND_PULL_REQUESTS, filter.toQueryParameters(), request, ISSUE_SEARCH_RESULTS_SPEC);
+        return list(ISSUES_AND_PULL_REQUESTS, filter.toQueryParameters(), request, ISSUE_SEARCH_RESULTS_SPEC);
     }
 
     /**
@@ -300,7 +300,7 @@ public final class GitHubSearchApi extends GitHubResourceApi {
             final GitHubSearchLabelsFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LABELS, filter.toQueryParameters(), request, LABEL_SEARCH_RESULTS_SPEC);
+        return list(LABELS, filter.toQueryParameters(), request, LABEL_SEARCH_RESULTS_SPEC);
     }
 
     /**
@@ -366,7 +366,7 @@ public final class GitHubSearchApi extends GitHubResourceApi {
             final GitHubSearchReposFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(REPOS, filter.toQueryParameters(), request, REPO_SEARCH_RESULTS_SPEC);
+        return list(REPOS, filter.toQueryParameters(), request, REPO_SEARCH_RESULTS_SPEC);
     }
 
     /**
@@ -432,7 +432,7 @@ public final class GitHubSearchApi extends GitHubResourceApi {
             final GitHubSearchTopicsFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(TOPICS, filter.toQueryParameters(), request, TOPIC_SEARCH_RESULTS_SPEC);
+        return list(TOPICS, filter.toQueryParameters(), request, TOPIC_SEARCH_RESULTS_SPEC);
     }
 
     /**
@@ -498,7 +498,7 @@ public final class GitHubSearchApi extends GitHubResourceApi {
             final GitHubSearchUsersFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(USERS, filter.toQueryParameters(), request, USER_SEARCH_RESULTS_SPEC);
+        return list(USERS, filter.toQueryParameters(), request, USER_SEARCH_RESULTS_SPEC);
     }
 
     /**

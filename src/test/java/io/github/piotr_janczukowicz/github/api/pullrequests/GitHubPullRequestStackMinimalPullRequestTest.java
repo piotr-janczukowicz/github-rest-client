@@ -13,7 +13,7 @@ class GitHubPullRequestStackMinimalPullRequestTest {
     void constructor_shouldRefuseNull_whenStateIsNull() {
         final GitHubPullRequestStackMinimalPullRequestBuilder builder =
                 GitHubPullRequestStackMinimalPullRequestBuilder.builder(
-                                PullrequestsCatalogFixtures.pullRequestStackMinimalPullRequest())
+                                PullRequestsCatalogFixtures.pullRequestStackMinimalPullRequest())
                         .state(null);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -25,7 +25,7 @@ class GitHubPullRequestStackMinimalPullRequestTest {
     void constructor_shouldRefuseNull_whenHeadIsNull() {
         final GitHubPullRequestStackMinimalPullRequestBuilder builder =
                 GitHubPullRequestStackMinimalPullRequestBuilder.builder(
-                                PullrequestsCatalogFixtures.pullRequestStackMinimalPullRequest())
+                                PullRequestsCatalogFixtures.pullRequestStackMinimalPullRequest())
                         .head(null);
 
         final Throwable thrown = catchThrowable(builder::build);

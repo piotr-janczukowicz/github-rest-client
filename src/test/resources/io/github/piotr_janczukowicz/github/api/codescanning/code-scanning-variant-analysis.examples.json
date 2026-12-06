@@ -5,7 +5,7 @@
       "json": {
         "$ref": "#/components/examples/code-scanning-variant-analysis"
       },
-      "refused": "required missing at /controller_repo"
+      "refused": "required missing at /id"
     },
     {
       "from": "cloud#/components/examples/code-scanning-variant-analysis/value",
@@ -180,7 +180,7 @@
           }
         }
       },
-      "mismatch": "the example omits a property the schema requires"
+      "refused": "required missing at /scanned_repositories/0/repository/stargazers_count"
     }
   ]
 }

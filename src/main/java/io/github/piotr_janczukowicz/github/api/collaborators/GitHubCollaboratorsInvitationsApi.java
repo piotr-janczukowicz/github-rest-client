@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -67,7 +67,7 @@ public final class GitHubCollaboratorsInvitationsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(LIST_INVITATIONS, Map.of(), request, REPOSITORY_INVITATION_SPEC, owner, repo);
+        return list(LIST_INVITATIONS, Map.of(), request, REPOSITORY_INVITATION_SPEC, owner, repo);
     }
 
     /**
@@ -75,7 +75,7 @@ public final class GitHubCollaboratorsInvitationsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param invitationId the invitation_id
+     * @param invitationId the invitation id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -102,7 +102,7 @@ public final class GitHubCollaboratorsInvitationsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param invitationId the invitation_id
+     * @param invitationId the invitation id
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -120,7 +120,7 @@ public final class GitHubCollaboratorsInvitationsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param invitationId the invitation_id
+     * @param invitationId the invitation id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -154,13 +154,13 @@ public final class GitHubCollaboratorsInvitationsApi extends GitHubResourceApi {
     public GitHubPage<GitHubRepositoryInvitation> listInvitationsForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, "request");
-        return pageList(LIST_INVITATIONS_FOR_AUTHENTICATED_USER, Map.of(), request, REPOSITORY_INVITATION_SPEC);
+        return list(LIST_INVITATIONS_FOR_AUTHENTICATED_USER, Map.of(), request, REPOSITORY_INVITATION_SPEC);
     }
 
     /**
      * Accept invitation for authenticated user ({@code PATCH /user/repository_invitations/{invitation_id}}).
      *
-     * @param invitationId the invitation_id
+     * @param invitationId the invitation id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -171,7 +171,7 @@ public final class GitHubCollaboratorsInvitationsApi extends GitHubResourceApi {
     /**
      * Decline invitation for authenticated user ({@code DELETE /user/repository_invitations/{invitation_id}}).
      *
-     * @param invitationId the invitation_id
+     * @param invitationId the invitation id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */

@@ -21,13 +21,13 @@ class GitHubBranchWithProtectionLinksTest {
     }
 
     @Test
-    void constructor_shouldRefuseNull_whenSelfUrlIsNull() {
+    void constructor_shouldRefuseNull_whenSelfIsNull() {
         final GitHubBranchWithProtectionLinksBuilder builder = GitHubBranchWithProtectionLinksBuilder.builder(
                         BranchesCatalogFixtures.branchWithProtectionLinks())
-                .selfUrl(null);
+                .self(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("selfUrl");
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("self");
     }
 }

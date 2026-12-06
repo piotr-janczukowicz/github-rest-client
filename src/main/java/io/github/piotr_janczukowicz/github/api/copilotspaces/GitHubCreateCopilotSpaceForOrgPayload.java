@@ -1,0 +1,26 @@
+package io.github.piotr_janczukowicz.github.api.copilotspaces;
+
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireMaxLength;
+import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import io.github.piotr_janczukowicz.github.api.Flavors;
+import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.util.ListUtils;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+public record GitHubCreateCopilotSpaceForOrgPayload(
+        String name,
+        @Nullable String description,
+        @Nullable String generalInstructions,
+        @Nullable GitHubCopilotSpaceBaseRole baseRole,
+        @Nullable List<GitHubCopilotSpaceResourceAttributeInput> resourcesAttributes) {
+    public GitHubCreateCopilotSpaceForOrgPayload {
+        requireNonNull(name, "name");
+        requireMaxLength(generalInstructions, 4000, "generalInstructions");
+        resourcesAttributes = ListUtils.copy(resourcesAttributes);
+    }
+}

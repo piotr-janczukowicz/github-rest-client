@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
@@ -42,5 +44,28 @@ class GitHubLicenseInfoSeatsAvailableTest {
         final GitHubLicenseInfoSeatsAvailableUnknown value = new GitHubLicenseInfoSeatsAvailableUnknown(true);
 
         assertThat((Boolean) value.value()).isTrue();
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubLicenseInfoSeatsAvailableUnknownHoldsAMap() {
+        final GitHubLicenseInfoSeatsAvailableUnknown unknown =
+                new GitHubLicenseInfoSeatsAvailableUnknown(Map.of("key", "secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubLicenseInfoSeatsAvailableUnknown[keys=[key]]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubLicenseInfoSeatsAvailableUnknownHoldsAList() {
+        final GitHubLicenseInfoSeatsAvailableUnknown unknown =
+                new GitHubLicenseInfoSeatsAvailableUnknown(List.of("secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubLicenseInfoSeatsAvailableUnknown[type=List]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubLicenseInfoSeatsAvailableUnknownHoldsAFlag() {
+        final GitHubLicenseInfoSeatsAvailableUnknown unknown = new GitHubLicenseInfoSeatsAvailableUnknown(true);
+
+        assertThat(unknown.toString()).isEqualTo("GitHubLicenseInfoSeatsAvailableUnknown[type=Boolean]");
     }
 }

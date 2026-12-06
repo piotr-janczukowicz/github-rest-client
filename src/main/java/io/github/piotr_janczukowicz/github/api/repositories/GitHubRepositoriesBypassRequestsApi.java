@@ -7,9 +7,9 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPushRuleBypassRequest;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -115,12 +115,12 @@ public final class GitHubRepositoriesBypassRequestsApi extends GitHubResourceApi
             final GitHubListRepoPushBypassRequestsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("repos/list-repo-push-bypass-requests", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_REPO_PUSH_BYPASS_REQUESTS,
                 filter.toQueryParameters(),
                 request,
@@ -135,7 +135,7 @@ public final class GitHubRepositoriesBypassRequestsApi extends GitHubResourceApi
      *
      * @param owner the owner
      * @param repo the repo
-     * @param bypassRequestNumber the bypass_request_number
+     * @param bypassRequestNumber the bypass request number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -146,7 +146,7 @@ public final class GitHubRepositoriesBypassRequestsApi extends GitHubResourceApi
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubPushRuleBypassRequest> getRepoPushBypassRequest(
             final String owner, final String repo, final long bypassRequestNumber) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("repos/get-repo-push-bypass-request", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         return caller.find(

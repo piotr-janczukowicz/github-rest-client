@@ -43,7 +43,7 @@ public final class GitHubGitCommitsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param commitSha the commit_sha
+     * @param commitSha the commit sha
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code commitSha} is blank
      * @throws IOException if the transport fails

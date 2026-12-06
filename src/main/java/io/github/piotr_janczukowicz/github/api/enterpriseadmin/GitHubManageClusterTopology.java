@@ -8,7 +8,7 @@ import io.github.piotr_janczukowicz.util.EnumUtils;
 
 @Flavors(GitHubFlavor.GHES)
 public enum GitHubManageClusterTopology {
-    SINGLENODE("SingleNode"),
+    SINGLE_NODE("SingleNode"),
     HA("Ha"),
     CLUSTER("Cluster"),
     UNRECOGNIZED("unrecognized");

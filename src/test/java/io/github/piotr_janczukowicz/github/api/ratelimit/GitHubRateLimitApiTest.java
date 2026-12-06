@@ -42,7 +42,7 @@ class GitHubRateLimitApiTest {
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).contains(RatelimitCatalogFixtures.rateLimitOverview());
+            softly.assertThat(result).contains(RateLimitCatalogFixtures.rateLimitOverview());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /rate_limit");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });

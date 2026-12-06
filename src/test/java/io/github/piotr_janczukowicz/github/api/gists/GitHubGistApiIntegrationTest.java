@@ -66,18 +66,18 @@ class GitHubGistApiIntegrationTest {
                 "/gists",
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGistSimple.class, "gist-simple.json")));
 
-        final GitHubGistSimple result = call(api -> api.create(GistsCatalogFixtures.createPayload()));
+        final GitHubGistSimple result = call(api -> api.create(GistsCatalogFixtures.createGistPayload()));
 
         assertThat(result).isEqualTo(GistsCatalogFixtures.gistSimple());
         HTTP.verifyRequested(POST, "/gists");
-        HTTP.verifyBody(POST, "/gists", GitHubApiStubSupport.json(GistsCatalogFixtures.createPayload()));
+        HTTP.verifyBody(POST, "/gists", GitHubApiStubSupport.json(GistsCatalogFixtures.createGistPayload()));
         HTTP.verifyHeader(POST, "/gists", "Content-Type", "application/json");
     }
 
     @Test
     void create_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/gists", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubGistApi, Object> request = api -> api.create(GistsCatalogFixtures.createPayload());
+        final IoFunction<GitHubGistApi, Object> request = api -> api.create(GistsCatalogFixtures.createGistPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -148,11 +148,11 @@ class GitHubGistApiIntegrationTest {
                 "/gists/gist_id",
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubGistSimple.class, "gist-simple.json")));
 
-        final GitHubGistSimple result = call(api -> api.update("gist_id", GistsCatalogFixtures.updatePayload()));
+        final GitHubGistSimple result = call(api -> api.update("gist_id", GistsCatalogFixtures.updateGistPayload()));
 
         assertThat(result).isEqualTo(GistsCatalogFixtures.gistSimple());
         HTTP.verifyRequested(PATCH, "/gists/gist_id");
-        HTTP.verifyBody(PATCH, "/gists/gist_id", GitHubApiStubSupport.json(GistsCatalogFixtures.updatePayload()));
+        HTTP.verifyBody(PATCH, "/gists/gist_id", GitHubApiStubSupport.json(GistsCatalogFixtures.updateGistPayload()));
         HTTP.verifyHeader(PATCH, "/gists/gist_id", "Content-Type", "application/json");
     }
 
@@ -160,7 +160,7 @@ class GitHubGistApiIntegrationTest {
     void update_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PATCH, "/gists/gist_id", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubGistApi, Object> request =
-                api -> api.update("gist_id", GistsCatalogFixtures.updatePayload());
+                api -> api.update("gist_id", GistsCatalogFixtures.updateGistPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 

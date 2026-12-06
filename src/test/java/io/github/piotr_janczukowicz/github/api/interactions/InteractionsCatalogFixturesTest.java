@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 class InteractionsCatalogFixturesTest {
 
     @Test
-    void interactionLimit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenInteractionLimitIsCopied() {
         final GitHubInteractionLimit fixture = InteractionsCatalogFixtures.interactionLimit();
 
         assertThat(GitHubInteractionLimitBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void interactionLimitPullRequestBypassList_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenInteractionLimitPullRequestBypassListIsCopied() {
         final GitHubInteractionLimitPullRequestBypassList fixture =
                 InteractionsCatalogFixtures.interactionLimitPullRequestBypassList();
 
@@ -26,7 +26,7 @@ class InteractionsCatalogFixturesTest {
     }
 
     @Test
-    void interactionLimitResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenInteractionLimitResponseIsCopied() {
         final GitHubInteractionLimitResponse fixture = InteractionsCatalogFixtures.interactionLimitResponse();
 
         assertThat(GitHubInteractionLimitResponseBuilder.builder(fixture).build())
@@ -34,14 +34,14 @@ class InteractionsCatalogFixturesTest {
     }
 
     @Test
-    void pullRequestCreationCap_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestCreationCapIsCopied() {
         final GitHubPullRequestCreationCap fixture = InteractionsCatalogFixtures.pullRequestCreationCap();
 
         assertThat(GitHubPullRequestCreationCapBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updatePullRequestCreationCapForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdatePullRequestCreationCapForOrgPayloadIsCopied() {
         final GitHubUpdatePullRequestCreationCapForOrgPayload fixture =
                 InteractionsCatalogFixtures.updatePullRequestCreationCapForOrgPayload();
 

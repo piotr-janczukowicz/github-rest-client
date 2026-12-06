@@ -8,7 +8,9 @@ import java.util.Map;
 
 public final class CopilotSpacesCatalogFixtures {
 
-    private CopilotSpacesCatalogFixtures() {}
+    private CopilotSpacesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAddCollaboratorForOrgPayload addCollaboratorForOrgPayload() {
         return GitHubAddCollaboratorForOrgPayloadBuilder.builder()
@@ -165,8 +167,8 @@ public final class CopilotSpacesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubCreateForOrgPayload createForOrgPayload() {
-        return GitHubCreateForOrgPayloadBuilder.builder()
+    public static GitHubCreateCopilotSpaceForOrgPayload createCopilotSpaceForOrgPayload() {
+        return GitHubCreateCopilotSpaceForOrgPayloadBuilder.builder()
                 .name("Team Planning Space")
                 .description("Organization space for team planning and coordination")
                 .generalInstructions("Help the team with planning and coordination tasks")
@@ -175,8 +177,8 @@ public final class CopilotSpacesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubCreateForUserPayload createForUserPayload() {
-        return GitHubCreateForUserPayloadBuilder.builder()
+    public static GitHubCreateCopilotSpaceForUserPayload createCopilotSpaceForUserPayload() {
+        return GitHubCreateCopilotSpaceForUserPayloadBuilder.builder()
                 .name("My Development Space")
                 .description("Personal space for development assistance")
                 .generalInstructions("Help me with React development patterns and best practices")
@@ -198,8 +200,8 @@ public final class CopilotSpacesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubUpdateForOrgPayload updateForOrgPayload() {
-        return GitHubUpdateForOrgPayloadBuilder.builder()
+    public static GitHubUpdateCopilotSpaceForOrgPayload updateCopilotSpaceForOrgPayload() {
+        return GitHubUpdateCopilotSpaceForOrgPayloadBuilder.builder()
                 .name("Updated Team Planning Space")
                 .description("Updated organization space for team planning and coordination")
                 .generalInstructions("Updated instructions to help the team with planning and coordination tasks")
@@ -208,8 +210,8 @@ public final class CopilotSpacesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubUpdateForUserPayload updateForUserPayload() {
-        return GitHubUpdateForUserPayloadBuilder.builder()
+    public static GitHubUpdateCopilotSpaceForUserPayload updateCopilotSpaceForUserPayload() {
+        return GitHubUpdateCopilotSpaceForUserPayloadBuilder.builder()
                 .name("Updated Development Space")
                 .description("Updated personal space for development assistance")
                 .generalInstructions(

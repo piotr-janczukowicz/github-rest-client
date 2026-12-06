@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class TeamsCatalogFixturesTest {
 
     @Test
-    void createOrUpdateIdpGroupConnectionsInOrgGroup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateIdpGroupConnectionsInOrgGroupIsCopied() {
         final GitHubCreateOrUpdateIdpGroupConnectionsInOrgGroup fixture =
                 TeamsCatalogFixtures.createOrUpdateIdpGroupConnectionsInOrgGroup();
 
@@ -19,7 +19,7 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateIdpGroupConnectionsInOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateIdpGroupConnectionsInOrgPayloadIsCopied() {
         final GitHubCreateOrUpdateIdpGroupConnectionsInOrgPayload fixture =
                 TeamsCatalogFixtures.createOrUpdateIdpGroupConnectionsInOrgPayload();
 
@@ -29,7 +29,7 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateIdpGroupConnectionsLegacyGroup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateIdpGroupConnectionsLegacyGroupIsCopied() {
         final GitHubCreateOrUpdateIdpGroupConnectionsLegacyGroup fixture =
                 TeamsCatalogFixtures.createOrUpdateIdpGroupConnectionsLegacyGroup();
 
@@ -39,7 +39,7 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateIdpGroupConnectionsLegacyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateIdpGroupConnectionsLegacyPayloadIsCopied() {
         final GitHubCreateOrUpdateIdpGroupConnectionsLegacyPayload fixture =
                 TeamsCatalogFixtures.createOrUpdateIdpGroupConnectionsLegacyPayload();
 
@@ -49,63 +49,63 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void createTeamPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateTeamPayloadIsCopied() {
         final GitHubCreateTeamPayload fixture = TeamsCatalogFixtures.createTeamPayload();
 
         assertThat(GitHubCreateTeamPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void externalGroup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenExternalGroupIsCopied() {
         final GitHubExternalGroup fixture = TeamsCatalogFixtures.externalGroup();
 
         assertThat(GitHubExternalGroupBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void externalGroupMember_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenExternalGroupMemberIsCopied() {
         final GitHubExternalGroupMember fixture = TeamsCatalogFixtures.externalGroupMember();
 
         assertThat(GitHubExternalGroupMemberBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void externalGroupTeam_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenExternalGroupTeamIsCopied() {
         final GitHubExternalGroupTeam fixture = TeamsCatalogFixtures.externalGroupTeam();
 
         assertThat(GitHubExternalGroupTeamBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void externalGroups_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenExternalGroupsIsCopied() {
         final GitHubExternalGroups fixture = TeamsCatalogFixtures.externalGroups();
 
         assertThat(GitHubExternalGroupsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void externalGroupsGroup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenExternalGroupsGroupIsCopied() {
         final GitHubExternalGroupsGroup fixture = TeamsCatalogFixtures.externalGroupsGroup();
 
         assertThat(GitHubExternalGroupsGroupBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void groupMapping_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGroupMappingIsCopied() {
         final GitHubGroupMapping fixture = TeamsCatalogFixtures.groupMapping();
 
         assertThat(GitHubGroupMappingBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void groupMappingGroup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGroupMappingGroupIsCopied() {
         final GitHubGroupMappingGroup fixture = TeamsCatalogFixtures.groupMappingGroup();
 
         assertThat(GitHubGroupMappingGroupBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void linkExternalIdpGroupToTeamForOrgPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLinkExternalIdpGroupToTeamForOrgPayloadIsCopied() {
         final GitHubLinkExternalIdpGroupToTeamForOrgPayload fixture =
                 TeamsCatalogFixtures.linkExternalIdpGroupToTeamForOrgPayload();
 
@@ -115,7 +115,7 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void listExternalIdpGroupsForOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListExternalIdpGroupsForOrgFilterIsCopied() {
         final GitHubListExternalIdpGroupsForOrgFilter fixture =
                 TeamsCatalogFixtures.listExternalIdpGroupsForOrgFilter();
 
@@ -125,7 +125,7 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void listIdpGroupsForOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListIdpGroupsForOrgFilterIsCopied() {
         final GitHubListIdpGroupsForOrgFilter fixture = TeamsCatalogFixtures.listIdpGroupsForOrgFilter();
 
         assertThat(GitHubListIdpGroupsForOrgFilterBuilder.builder(fixture).build())
@@ -133,56 +133,56 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void listTeamMembersFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTeamMembersFilterIsCopied() {
         final GitHubListTeamMembersFilter fixture = TeamsCatalogFixtures.listTeamMembersFilter();
 
         assertThat(GitHubListTeamMembersFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listTeamsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListTeamsFilterIsCopied() {
         final GitHubListTeamsFilter fixture = TeamsCatalogFixtures.listTeamsFilter();
 
         assertThat(GitHubListTeamsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void teamFull_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTeamFullIsCopied() {
         final GitHubTeamFull fixture = TeamsCatalogFixtures.teamFull();
 
         assertThat(GitHubTeamFullBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void teamMember_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTeamMemberIsCopied() {
         final GitHubTeamMember fixture = TeamsCatalogFixtures.teamMember();
 
         assertThat(GitHubTeamMemberBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void teamMembership_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTeamMembershipIsCopied() {
         final GitHubTeamMembership fixture = TeamsCatalogFixtures.teamMembership();
 
         assertThat(GitHubTeamMembershipBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void teamOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTeamOrganizationIsCopied() {
         final GitHubTeamOrganization fixture = TeamsCatalogFixtures.teamOrganization();
 
         assertThat(GitHubTeamOrganizationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void teamRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTeamRepositoryIsCopied() {
         final GitHubTeamRepository fixture = TeamsCatalogFixtures.teamRepository();
 
         assertThat(GitHubTeamRepositoryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void teamRepositoryPermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTeamRepositoryPermissionsIsCopied() {
         final GitHubTeamRepositoryPermissions fixture = TeamsCatalogFixtures.teamRepositoryPermissions();
 
         assertThat(GitHubTeamRepositoryPermissionsBuilder.builder(fixture).build())
@@ -190,7 +190,7 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void updateTeamLegacyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateTeamLegacyPayloadIsCopied() {
         final GitHubUpdateTeamLegacyPayload fixture = TeamsCatalogFixtures.updateTeamLegacyPayload();
 
         assertThat(GitHubUpdateTeamLegacyPayloadBuilder.builder(fixture).build())
@@ -198,14 +198,14 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void updateTeamPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateTeamPayloadIsCopied() {
         final GitHubUpdateTeamPayload fixture = TeamsCatalogFixtures.updateTeamPayload();
 
         assertThat(GitHubUpdateTeamPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void upsertTeamMembershipPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpsertTeamMembershipPayloadIsCopied() {
         final GitHubUpsertTeamMembershipPayload fixture = TeamsCatalogFixtures.upsertTeamMembershipPayload();
 
         assertThat(GitHubUpsertTeamMembershipPayloadBuilder.builder(fixture).build())
@@ -213,7 +213,7 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void upsertTeamRepositoryPermissionLegacyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpsertTeamRepositoryPermissionLegacyPayloadIsCopied() {
         final GitHubUpsertTeamRepositoryPermissionLegacyPayload fixture =
                 TeamsCatalogFixtures.upsertTeamRepositoryPermissionLegacyPayload();
 
@@ -223,7 +223,7 @@ class TeamsCatalogFixturesTest {
     }
 
     @Test
-    void upsertTeamRepositoryPermissionPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpsertTeamRepositoryPermissionPayloadIsCopied() {
         final GitHubUpsertTeamRepositoryPermissionPayload fixture =
                 TeamsCatalogFixtures.upsertTeamRepositoryPermissionPayload();
 

@@ -306,8 +306,10 @@ public final class GitHubRepositoriesContentsApi extends GitHubResourceApi {
      * @param owner the owner
      * @param repo the repo
      * @param ref the ref
+     * @param out the stream to write the content to
      * @return the number of bytes written
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
+     * @throws NullPointerException if {@code out} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -326,8 +328,10 @@ public final class GitHubRepositoriesContentsApi extends GitHubResourceApi {
      * @param owner the owner
      * @param repo the repo
      * @param ref the ref
+     * @param target the file to write the content to
      * @return the file that was written
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
+     * @throws NullPointerException if {@code target} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -364,8 +368,10 @@ public final class GitHubRepositoriesContentsApi extends GitHubResourceApi {
      * @param owner the owner
      * @param repo the repo
      * @param ref the ref
+     * @param out the stream to write the content to
      * @return the number of bytes written
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
+     * @throws NullPointerException if {@code out} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -384,8 +390,10 @@ public final class GitHubRepositoriesContentsApi extends GitHubResourceApi {
      * @param owner the owner
      * @param repo the repo
      * @param ref the ref
+     * @param target the file to write the content to
      * @return the file that was written
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code ref} is blank
+     * @throws NullPointerException if {@code target} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */

@@ -32,7 +32,7 @@ public enum GitHubAutomationMinuteUtc {
      * @throws IllegalStateException if this is {@link #UNRECOGNIZED}
      */
     public int value() {
-        if (this == UNRECOGNIZED) {
+        if (value == null) {
             throw new IllegalStateException("UNRECOGNIZED has no value");
         }
         return value;

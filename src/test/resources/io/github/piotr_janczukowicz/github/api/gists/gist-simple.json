@@ -72,13 +72,7 @@
       "starred_at": "2026-01-01T00:00:00Z",
       "user_view_type": "public"
     },
-    "truncated": true,
-    "forks": [
-      "value"
-    ],
-    "history": [
-      "value"
-    ]
+    "truncated": true
   },
   "url": "url",
   "forks_url": "forks_url",

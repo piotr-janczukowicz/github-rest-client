@@ -140,7 +140,7 @@ class GitHubLicensesApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -208,7 +208,7 @@ class GitHubLicensesApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubLicenseContent.class, "license-content.json")));
 
-        api().getForRepo("owner", "repo", LicensesCatalogFixtures.getForRepoFilter());
+        api().getForRepo("owner", "repo", LicensesCatalogFixtures.getLicenseForRepoFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertThat(request.uri()).hasParameter("ref", "ref");

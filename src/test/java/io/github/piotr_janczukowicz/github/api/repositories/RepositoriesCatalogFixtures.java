@@ -31,6 +31,7 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRuleRequir
 import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRuleTagNamePatternType;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRuleUpdateType;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRuleWorkflowsType;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteEvaluateStatus;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteListResult;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
@@ -43,7 +44,9 @@ import java.util.Map;
 
 public final class RepositoriesCatalogFixtures {
 
-    private RepositoriesCatalogFixtures() {}
+    private RepositoriesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAutolink autolink() {
         return GitHubAutolinkBuilder.builder()
@@ -216,8 +219,38 @@ public final class RepositoriesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubCreateForAuthenticatedUserPayload createForAuthenticatedUserPayload() {
-        return GitHubCreateForAuthenticatedUserPayloadBuilder.builder()
+    public static GitHubCreateForkPayload createForkPayload() {
+        return GitHubCreateForkPayloadBuilder.builder()
+                .organization("organization")
+                .name("name")
+                .defaultBranchOnly(true)
+                .build();
+    }
+
+    public static GitHubCreateOrUpdateFileContentsPayload createOrUpdateFileContentsPayload() {
+        return GitHubCreateOrUpdateFileContentsPayloadBuilder.builder()
+                .message("message")
+                .content("content")
+                .sha("sha")
+                .branch("branch")
+                .committer(fileContentsAuthor())
+                .author(fileContentsAuthor())
+                .build();
+    }
+
+    public static GitHubCreateRepoRulesetPayload createRepoRulesetPayload() {
+        return GitHubCreateRepoRulesetPayloadBuilder.builder()
+                .name("name")
+                .target(GitHubRepositoryRulesetPayloadTarget.BRANCH)
+                .enforcement(GitHubRepositoryRuleEnforcement.DISABLED)
+                .bypassActors(List.of(CommonCatalogFixtures.repositoryRulesetBypassActor()))
+                .conditions(CommonCatalogFixtures.repositoryRulesetConditions())
+                .rules(List.of(CommonCatalogFixtures.repositoryRuleCreation()))
+                .build();
+    }
+
+    public static GitHubCreateRepositoryForAuthenticatedUserPayload createRepositoryForAuthenticatedUserPayload() {
+        return GitHubCreateRepositoryForAuthenticatedUserPayloadBuilder.builder()
                 .name("Team Environment")
                 .description("description")
                 .homepage("homepage")
@@ -244,16 +277,8 @@ public final class RepositoriesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubCreateForkPayload createForkPayload() {
-        return GitHubCreateForkPayloadBuilder.builder()
-                .organization("organization")
-                .name("name")
-                .defaultBranchOnly(true)
-                .build();
-    }
-
-    public static GitHubCreateInOrgPayload createInOrgPayload() {
-        return GitHubCreateInOrgPayloadBuilder.builder()
+    public static GitHubCreateRepositoryInOrgPayload createRepositoryInOrgPayload() {
+        return GitHubCreateRepositoryInOrgPayloadBuilder.builder()
                 .name("name")
                 .description("description")
                 .homepage("homepage")
@@ -282,30 +307,8 @@ public final class RepositoriesCatalogFixtures {
                 .build();
     }
 
-    public static GitHubCreateOrUpdateFileContentsPayload createOrUpdateFileContentsPayload() {
-        return GitHubCreateOrUpdateFileContentsPayloadBuilder.builder()
-                .message("message")
-                .content("content")
-                .sha("sha")
-                .branch("branch")
-                .committer(fileContentsAuthor())
-                .author(fileContentsAuthor())
-                .build();
-    }
-
-    public static GitHubCreateRepoRulesetPayload createRepoRulesetPayload() {
-        return GitHubCreateRepoRulesetPayloadBuilder.builder()
-                .name("name")
-                .target(GitHubRepositoryRulesetPayloadTarget.BRANCH)
-                .enforcement(GitHubRepositoryRuleEnforcement.DISABLED)
-                .bypassActors(List.of(CommonCatalogFixtures.repositoryRulesetBypassActor()))
-                .conditions(CommonCatalogFixtures.repositoryRulesetConditions())
-                .rules(List.of(CommonCatalogFixtures.repositoryRuleCreation()))
-                .build();
-    }
-
-    public static GitHubCreateUsingTemplatePayload createUsingTemplatePayload() {
-        return GitHubCreateUsingTemplatePayloadBuilder.builder()
+    public static GitHubCreateRepositoryUsingTemplatePayload createRepositoryUsingTemplatePayload() {
+        return GitHubCreateRepositoryUsingTemplatePayloadBuilder.builder()
                 .owner("owner")
                 .name("name")
                 .description("description")
@@ -431,7 +434,7 @@ public final class RepositoriesCatalogFixtures {
         return GitHubFileContentsAuthorBuilder.builder()
                 .name("name")
                 .email("email")
-                .date("\"2013-01-15T17:13:22+05:00\"")
+                .date(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
     }
 
@@ -534,42 +537,14 @@ public final class RepositoriesCatalogFixtures {
         return GitHubListContributorsFilterBuilder.builder().anon("anon").build();
     }
 
-    public static GitHubListForAuthenticatedUserFilter listForAuthenticatedUserFilter() {
-        return GitHubListForAuthenticatedUserFilterBuilder.builder()
-                .visibility(GitHubAuthenticatedUserReposVisibility.ALL)
-                .affiliation("affiliation")
-                .type(GitHubAuthenticatedUserReposType.ALL)
-                .sort(GitHubReposSort.CREATED)
-                .direction(GitHubReposSortDirection.ASC)
-                .since(Instant.parse("2026-01-01T00:00:00Z"))
-                .before(Instant.parse("2026-01-01T00:00:00Z"))
-                .build();
-    }
-
-    public static GitHubListForOrgFilter listForOrgFilter() {
-        return GitHubListForOrgFilterBuilder.builder()
-                .type(GitHubOrgReposListType.ALL)
-                .sort(GitHubReposSort.CREATED)
-                .direction(GitHubReposSortDirection.ASC)
-                .build();
-    }
-
-    public static GitHubListForUserFilter listForUserFilter() {
-        return GitHubListForUserFilterBuilder.builder()
-                .type(GitHubUserReposListType.ALL)
-                .sort(GitHubReposSort.CREATED)
-                .direction(GitHubReposSortDirection.ASC)
-                .build();
-    }
-
     public static GitHubListForksFilter listForksFilter() {
         return GitHubListForksFilterBuilder.builder()
                 .sort(GitHubRepoForksSort.NEWEST)
                 .build();
     }
 
-    public static GitHubListPublicFilter listPublicFilter() {
-        return GitHubListPublicFilterBuilder.builder()
+    public static GitHubListPublicRepositoriesFilter listPublicRepositoriesFilter() {
+        return GitHubListPublicRepositoriesFilterBuilder.builder()
                 .visibility(GitHubPublicReposVisibility.ALL)
                 .build();
     }
@@ -580,6 +555,34 @@ public final class RepositoriesCatalogFixtures {
                 .requester("requester")
                 .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
                 .requestStatus(GitHubBypassRequestStatus.COMPLETED)
+                .build();
+    }
+
+    public static GitHubListRepositoriesForAuthenticatedUserFilter listRepositoriesForAuthenticatedUserFilter() {
+        return GitHubListRepositoriesForAuthenticatedUserFilterBuilder.builder()
+                .visibility(GitHubAuthenticatedUserReposVisibility.ALL)
+                .affiliation("affiliation")
+                .type(GitHubAuthenticatedUserReposType.ALL)
+                .sort(GitHubReposSort.CREATED)
+                .direction(GitHubReposSortDirection.ASC)
+                .since(Instant.parse("2026-01-01T00:00:00Z"))
+                .before(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubListRepositoriesForOrgFilter listRepositoriesForOrgFilter() {
+        return GitHubListRepositoriesForOrgFilterBuilder.builder()
+                .type(GitHubOrgReposListType.ALL)
+                .sort(GitHubReposSort.CREATED)
+                .direction(GitHubReposSortDirection.ASC)
+                .build();
+    }
+
+    public static GitHubListRepositoriesForUserFilter listRepositoriesForUserFilter() {
+        return GitHubListRepositoriesForUserFilterBuilder.builder()
+                .type(GitHubUserReposListType.ALL)
+                .sort(GitHubReposSort.CREATED)
+                .direction(GitHubReposSortDirection.ASC)
                 .build();
     }
 
@@ -895,16 +898,27 @@ public final class RepositoriesCatalogFixtures {
         return GitHubRepositoryTopicsBuilder.builder().names(List.of("name")).build();
     }
 
-    public static GitHubTransferPayload transferPayload() {
-        return GitHubTransferPayloadBuilder.builder()
+    public static GitHubTransferRepositoryPayload transferRepositoryPayload() {
+        return GitHubTransferRepositoryPayloadBuilder.builder()
                 .newOwner("new_owner")
                 .newName("new_name")
                 .teamIds(List.of(3_000_000_000L))
                 .build();
     }
 
-    public static GitHubUpdatePayload updatePayload() {
-        return GitHubUpdatePayloadBuilder.builder()
+    public static GitHubUpdateRepoRulesetPayload updateRepoRulesetPayload() {
+        return GitHubUpdateRepoRulesetPayloadBuilder.builder()
+                .name("name")
+                .target(GitHubRepositoryRulesetPayloadTarget.BRANCH)
+                .enforcement(GitHubRepositoryRuleEnforcement.DISABLED)
+                .bypassActors(List.of(CommonCatalogFixtures.repositoryRulesetBypassActor()))
+                .conditions(CommonCatalogFixtures.repositoryRulesetConditions())
+                .rules(List.of(CommonCatalogFixtures.repositoryRuleCreation()))
+                .build();
+    }
+
+    public static GitHubUpdateRepositoryPayload updateRepositoryPayload() {
+        return GitHubUpdateRepositoryPayloadBuilder.builder()
                 .name("name")
                 .description("description")
                 .homepage("homepage")
@@ -932,17 +946,6 @@ public final class RepositoriesCatalogFixtures {
                 .archived(true)
                 .allowForking(true)
                 .webCommitSignoffRequired(true)
-                .build();
-    }
-
-    public static GitHubUpdateRepoRulesetPayload updateRepoRulesetPayload() {
-        return GitHubUpdateRepoRulesetPayloadBuilder.builder()
-                .name("name")
-                .target(GitHubRepositoryRulesetPayloadTarget.BRANCH)
-                .enforcement(GitHubRepositoryRuleEnforcement.DISABLED)
-                .bypassActors(List.of(CommonCatalogFixtures.repositoryRulesetBypassActor()))
-                .conditions(CommonCatalogFixtures.repositoryRulesetConditions())
-                .rules(List.of(CommonCatalogFixtures.repositoryRuleCreation()))
                 .build();
     }
 

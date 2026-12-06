@@ -93,7 +93,7 @@ class GitHubChecksSuitesApiTest {
                         200, FileUtils.readString(GitHubCheckSuitePreference.class, "check-suite-preference.json")));
 
         final GitHubCheckSuitePreference result =
-                api().setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setSuitesPreferencesPayload());
+                api().setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setCheckSuitePreferencesPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -109,8 +109,8 @@ class GitHubChecksSuitesApiTest {
     void setSuitesPreferences_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(
-                () -> api().setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setSuitesPreferencesPayload()));
+        final Throwable thrown = catchThrowable(() ->
+                api().setSuitesPreferences("owner", "repo", ChecksCatalogFixtures.setCheckSuitePreferencesPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -129,7 +129,7 @@ class GitHubChecksSuitesApiTest {
     @ValueSource(strings = {"", " "})
     void setSuitesPreferences_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubChecksSuitesApi api = api();
-        final GitHubSetSuitesPreferencesPayload payload = ChecksCatalogFixtures.setSuitesPreferencesPayload();
+        final GitHubSetCheckSuitePreferencesPayload payload = ChecksCatalogFixtures.setCheckSuitePreferencesPayload();
 
         final Throwable thrown = catchThrowable(() -> api.setSuitesPreferences(value, "repo", payload));
 
@@ -323,7 +323,7 @@ class GitHubChecksSuitesApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

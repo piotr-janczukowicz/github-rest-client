@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class DependabotCatalogFixturesTest {
 
     @Test
-    void createDismissalRequestPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateDismissalRequestPayloadIsCopied() {
         final GitHubCreateDismissalRequestPayload fixture = DependabotCatalogFixtures.createDismissalRequestPayload();
 
         assertThat(GitHubCreateDismissalRequestPayloadBuilder.builder(fixture).build())
@@ -17,7 +17,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateOrgSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateOrgSecretPayloadIsCopied() {
         final GitHubCreateOrUpdateOrgSecretPayload fixture = DependabotCatalogFixtures.createOrUpdateOrgSecretPayload();
 
         assertThat(GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(fixture).build())
@@ -25,7 +25,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateRepoSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateRepoSecretPayloadIsCopied() {
         final GitHubCreateOrUpdateRepoSecretPayload fixture =
                 DependabotCatalogFixtures.createOrUpdateRepoSecretPayload();
 
@@ -34,14 +34,14 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlert_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertIsCopied() {
         final GitHubDependabotAlert fixture = DependabotCatalogFixtures.dependabotAlert();
 
         assertThat(GitHubDependabotAlertBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void dependabotAlertAgentAssignment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertAgentAssignmentIsCopied() {
         final GitHubDependabotAlertAgentAssignment fixture = DependabotCatalogFixtures.dependabotAlertAgentAssignment();
 
         assertThat(GitHubDependabotAlertAgentAssignmentBuilder.builder(fixture).build())
@@ -49,7 +49,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertDependency_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertDependencyIsCopied() {
         final GitHubDependabotAlertDependency fixture = DependabotCatalogFixtures.dependabotAlertDependency();
 
         assertThat(GitHubDependabotAlertDependencyBuilder.builder(fixture).build())
@@ -57,7 +57,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertDismissalRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertDismissalRequestIsCopied() {
         final GitHubDependabotAlertDismissalRequest fixture =
                 DependabotCatalogFixtures.dependabotAlertDismissalRequest();
 
@@ -66,7 +66,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertDismissalRequestRequester_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertDismissalRequestRequesterIsCopied() {
         final GitHubDependabotAlertDismissalRequestRequester fixture =
                 DependabotCatalogFixtures.dependabotAlertDismissalRequestRequester();
 
@@ -76,7 +76,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertFirstPatchedVersion_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertFirstPatchedVersionIsCopied() {
         final GitHubDependabotAlertFirstPatchedVersion fixture =
                 DependabotCatalogFixtures.dependabotAlertFirstPatchedVersion();
 
@@ -86,14 +86,14 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertPackage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertPackageIsCopied() {
         final GitHubDependabotAlertPackage fixture = DependabotCatalogFixtures.dependabotAlertPackage();
 
         assertThat(GitHubDependabotAlertPackageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void dependabotAlertReachability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertReachabilityIsCopied() {
         final GitHubDependabotAlertReachability fixture = DependabotCatalogFixtures.dependabotAlertReachability();
 
         assertThat(GitHubDependabotAlertReachabilityBuilder.builder(fixture).build())
@@ -101,7 +101,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertSecurityAdvisory_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertSecurityAdvisoryIsCopied() {
         final GitHubDependabotAlertSecurityAdvisory fixture =
                 DependabotCatalogFixtures.dependabotAlertSecurityAdvisory();
 
@@ -110,7 +110,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertSecurityAdvisoryCwe_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertSecurityAdvisoryCweIsCopied() {
         final GitHubDependabotAlertSecurityAdvisoryCwe fixture =
                 DependabotCatalogFixtures.dependabotAlertSecurityAdvisoryCwe();
 
@@ -120,7 +120,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertSecurityAdvisoryIdentifier_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertSecurityAdvisoryIdentifierIsCopied() {
         final GitHubDependabotAlertSecurityAdvisoryIdentifier fixture =
                 DependabotCatalogFixtures.dependabotAlertSecurityAdvisoryIdentifier();
 
@@ -130,7 +130,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertSecurityAdvisoryReference_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertSecurityAdvisoryReferenceIsCopied() {
         final GitHubDependabotAlertSecurityAdvisoryReference fixture =
                 DependabotCatalogFixtures.dependabotAlertSecurityAdvisoryReference();
 
@@ -140,7 +140,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertSecurityVulnerability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertSecurityVulnerabilityIsCopied() {
         final GitHubDependabotAlertSecurityVulnerability fixture =
                 DependabotCatalogFixtures.dependabotAlertSecurityVulnerability();
 
@@ -150,7 +150,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertWithRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertWithRepositoryIsCopied() {
         final GitHubDependabotAlertWithRepository fixture = DependabotCatalogFixtures.dependabotAlertWithRepository();
 
         assertThat(GitHubDependabotAlertWithRepositoryBuilder.builder(fixture).build())
@@ -158,7 +158,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotAlertWithRepositoryReachability_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotAlertWithRepositoryReachabilityIsCopied() {
         final GitHubDependabotAlertWithRepositoryReachability fixture =
                 DependabotCatalogFixtures.dependabotAlertWithRepositoryReachability();
 
@@ -168,7 +168,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotDismissalRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotDismissalRequestIsCopied() {
         final GitHubDependabotDismissalRequest fixture = DependabotCatalogFixtures.dependabotDismissalRequest();
 
         assertThat(GitHubDependabotDismissalRequestBuilder.builder(fixture).build())
@@ -176,7 +176,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotDismissalRequestData_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotDismissalRequestDataIsCopied() {
         final GitHubDependabotDismissalRequestData fixture = DependabotCatalogFixtures.dependabotDismissalRequestData();
 
         assertThat(GitHubDependabotDismissalRequestDataBuilder.builder(fixture).build())
@@ -184,7 +184,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotDismissalRequestOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotDismissalRequestOrganizationIsCopied() {
         final GitHubDependabotDismissalRequestOrganization fixture =
                 DependabotCatalogFixtures.dependabotDismissalRequestOrganization();
 
@@ -194,7 +194,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotDismissalRequestRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotDismissalRequestRepositoryIsCopied() {
         final GitHubDependabotDismissalRequestRepository fixture =
                 DependabotCatalogFixtures.dependabotDismissalRequestRepository();
 
@@ -204,7 +204,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotDismissalRequestRequester_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotDismissalRequestRequesterIsCopied() {
         final GitHubDependabotDismissalRequestRequester fixture =
                 DependabotCatalogFixtures.dependabotDismissalRequestRequester();
 
@@ -214,14 +214,14 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotPublicKey_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotPublicKeyIsCopied() {
         final GitHubDependabotPublicKey fixture = DependabotCatalogFixtures.dependabotPublicKey();
 
         assertThat(GitHubDependabotPublicKeyBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void dependabotRepositoryAccessDetails_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotRepositoryAccessDetailsIsCopied() {
         final GitHubDependabotRepositoryAccessDetails fixture =
                 DependabotCatalogFixtures.dependabotRepositoryAccessDetails();
 
@@ -231,7 +231,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotRunnerSettings_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotRunnerSettingsIsCopied() {
         final GitHubDependabotRunnerSettings fixture = DependabotCatalogFixtures.dependabotRunnerSettings();
 
         assertThat(GitHubDependabotRunnerSettingsBuilder.builder(fixture).build())
@@ -239,21 +239,21 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void dependabotSecret_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotSecretIsCopied() {
         final GitHubDependabotSecret fixture = DependabotCatalogFixtures.dependabotSecret();
 
         assertThat(GitHubDependabotSecretBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void dependabotSecretsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotSecretsPageIsCopied() {
         final GitHubDependabotSecretsPage fixture = DependabotCatalogFixtures.dependabotSecretsPage();
 
         assertThat(GitHubDependabotSecretsPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void dependabotSelectedRepositoriesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDependabotSelectedRepositoriesPageIsCopied() {
         final GitHubDependabotSelectedRepositoriesPage fixture =
                 DependabotCatalogFixtures.dependabotSelectedRepositoriesPage();
 
@@ -263,7 +263,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void listAlertsForEnterpriseFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAlertsForEnterpriseFilterIsCopied() {
         final GitHubListAlertsForEnterpriseFilter fixture = DependabotCatalogFixtures.listAlertsForEnterpriseFilter();
 
         assertThat(GitHubListAlertsForEnterpriseFilterBuilder.builder(fixture).build())
@@ -271,22 +271,24 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void listAlertsForOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAlertsForOrgFilterIsCopied() {
         final GitHubListAlertsForOrgFilter fixture = DependabotCatalogFixtures.listAlertsForOrgFilter();
 
         assertThat(GitHubListAlertsForOrgFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listAlertsForRepoFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListAlertsForRepoFilter fixture = DependabotCatalogFixtures.listAlertsForRepoFilter();
+    void builder_shouldEqualTheFixture_whenListDependabotAlertsForRepoFilterIsCopied() {
+        final GitHubListDependabotAlertsForRepoFilter fixture =
+                DependabotCatalogFixtures.listDependabotAlertsForRepoFilter();
 
-        assertThat(GitHubListAlertsForRepoFilterBuilder.builder(fixture).build())
+        assertThat(GitHubListDependabotAlertsForRepoFilterBuilder.builder(fixture)
+                        .build())
                 .isEqualTo(fixture);
     }
 
     @Test
-    void listDismissalRequestsForOrgFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListDismissalRequestsForOrgFilterIsCopied() {
         final GitHubListDismissalRequestsForOrgFilter fixture =
                 DependabotCatalogFixtures.listDismissalRequestsForOrgFilter();
 
@@ -296,7 +298,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void listDismissalRequestsForRepoFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListDismissalRequestsForRepoFilterIsCopied() {
         final GitHubListDismissalRequestsForRepoFilter fixture =
                 DependabotCatalogFixtures.listDismissalRequestsForRepoFilter();
 
@@ -306,14 +308,14 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void orgDependabotSecret_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgDependabotSecretIsCopied() {
         final GitHubOrgDependabotSecret fixture = DependabotCatalogFixtures.orgDependabotSecret();
 
         assertThat(GitHubOrgDependabotSecretBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void orgDependabotSecretsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgDependabotSecretsPageIsCopied() {
         final GitHubOrgDependabotSecretsPage fixture = DependabotCatalogFixtures.orgDependabotSecretsPage();
 
         assertThat(GitHubOrgDependabotSecretsPageBuilder.builder(fixture).build())
@@ -321,7 +323,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void reviewDismissalRequestPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewDismissalRequestPayloadIsCopied() {
         final GitHubReviewDismissalRequestPayload fixture = DependabotCatalogFixtures.reviewDismissalRequestPayload();
 
         assertThat(GitHubReviewDismissalRequestPayloadBuilder.builder(fixture).build())
@@ -329,7 +331,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void reviewDismissalRequestResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewDismissalRequestResultIsCopied() {
         final GitHubReviewDismissalRequestResult fixture = DependabotCatalogFixtures.reviewDismissalRequestResult();
 
         assertThat(GitHubReviewDismissalRequestResultBuilder.builder(fixture).build())
@@ -337,7 +339,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void setRepositoryAccessDefaultLevelPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetRepositoryAccessDefaultLevelPayloadIsCopied() {
         final GitHubSetRepositoryAccessDefaultLevelPayload fixture =
                 DependabotCatalogFixtures.setRepositoryAccessDefaultLevelPayload();
 
@@ -347,7 +349,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void setRepositoryRunnerSettingsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetRepositoryRunnerSettingsPayloadIsCopied() {
         final GitHubSetRepositoryRunnerSettingsPayload fixture =
                 DependabotCatalogFixtures.setRepositoryRunnerSettingsPayload();
 
@@ -357,7 +359,7 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void setSelectedReposForOrgSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelectedReposForOrgSecretPayloadIsCopied() {
         final GitHubSetSelectedReposForOrgSecretPayload fixture =
                 DependabotCatalogFixtures.setSelectedReposForOrgSecretPayload();
 
@@ -367,14 +369,14 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
-    void updateAlertPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateAlertPayloadIsCopied() {
         final GitHubUpdateAlertPayload fixture = DependabotCatalogFixtures.updateAlertPayload();
 
         assertThat(GitHubUpdateAlertPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateRepositoryAccessPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateRepositoryAccessPayloadIsCopied() {
         final GitHubUpdateRepositoryAccessPayload fixture = DependabotCatalogFixtures.updateRepositoryAccessPayload();
 
         assertThat(GitHubUpdateRepositoryAccessPayloadBuilder.builder(fixture).build())

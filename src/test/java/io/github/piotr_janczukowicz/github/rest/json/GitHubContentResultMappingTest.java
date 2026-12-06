@@ -7,10 +7,10 @@ import io.github.piotr_janczukowicz.github.api.repositories.GitHubContentResult;
 import io.github.piotr_janczukowicz.github.api.repositories.GitHubContentResultDetailsUnknown;
 import io.github.piotr_janczukowicz.github.api.repositories.GitHubContentSubmodule;
 import io.github.piotr_janczukowicz.github.api.repositories.GitHubContentSymlink;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 
-class GitHubContentResultMappingTest extends GitHubMappingTest {
+class GitHubContentResultMappingTest extends BaseMappingTest {
 
     @Test
     void decode_shouldReturnDetailsUnknown_whenTypeUnknown() {

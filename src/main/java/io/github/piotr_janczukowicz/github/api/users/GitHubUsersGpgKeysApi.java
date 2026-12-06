@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -52,7 +52,7 @@ public final class GitHubUsersGpgKeysApi extends GitHubResourceApi {
     public GitHubPage<GitHubGpgKey> listGpgKeysForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, "request");
-        return pageList(LIST_GPG_KEYS_FOR_AUTHENTICATED_USER, Map.of(), request, GPG_KEY_SPEC);
+        return list(LIST_GPG_KEYS_FOR_AUTHENTICATED_USER, Map.of(), request, GPG_KEY_SPEC);
     }
 
     /**
@@ -72,7 +72,7 @@ public final class GitHubUsersGpgKeysApi extends GitHubResourceApi {
     /**
      * Get gpg key for authenticated user ({@code GET /user/gpg_keys/{gpg_key_id}}).
      *
-     * @param gpgKeyId the gpg_key_id
+     * @param gpgKeyId the gpg key id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -84,7 +84,7 @@ public final class GitHubUsersGpgKeysApi extends GitHubResourceApi {
     /**
      * Delete gpg key for authenticated user ({@code DELETE /user/gpg_keys/{gpg_key_id}}).
      *
-     * @param gpgKeyId the gpg_key_id
+     * @param gpgKeyId the gpg key id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -120,6 +120,6 @@ public final class GitHubUsersGpgKeysApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(username, "username");
         requireNonNull(request, "request");
-        return pageList(LIST_GPG_KEYS_FOR_USER, Map.of(), request, GPG_KEY_SPEC, username);
+        return list(LIST_GPG_KEYS_FOR_USER, Map.of(), request, GPG_KEY_SPEC, username);
     }
 }

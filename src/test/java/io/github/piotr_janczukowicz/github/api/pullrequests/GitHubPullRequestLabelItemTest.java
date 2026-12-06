@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class GitHubPullRequestLabelItemTest {
 
     private static GitHubPullRequestLabelItemBuilder valid() {
-        return GitHubPullRequestLabelItemBuilder.builder(PullrequestsCatalogFixtures.pullRequestLabelItem());
+        return GitHubPullRequestLabelItemBuilder.builder(PullRequestsCatalogFixtures.pullRequestLabelItem());
     }
 
     private static Stream<Arguments> requiredComponents() {

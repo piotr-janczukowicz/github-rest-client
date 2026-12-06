@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 class MetaCatalogFixturesTest {
 
     @Test
-    void apiOverview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenApiOverviewIsCopied() {
         final GitHubApiOverview fixture = MetaCatalogFixtures.apiOverview();
 
         assertThat(GitHubApiOverviewBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void apiOverviewActionsInbound_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenApiOverviewActionsInboundIsCopied() {
         final GitHubApiOverviewActionsInbound fixture = MetaCatalogFixtures.apiOverviewActionsInbound();
 
         assertThat(GitHubApiOverviewActionsInboundBuilder.builder(fixture).build())
@@ -24,7 +24,7 @@ class MetaCatalogFixturesTest {
     }
 
     @Test
-    void apiOverviewArtifactAttestations_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenApiOverviewArtifactAttestationsIsCopied() {
         final GitHubApiOverviewArtifactAttestations fixture = MetaCatalogFixtures.apiOverviewArtifactAttestations();
 
         assertThat(GitHubApiOverviewArtifactAttestationsBuilder.builder(fixture).build())
@@ -32,28 +32,28 @@ class MetaCatalogFixturesTest {
     }
 
     @Test
-    void apiOverviewDomains_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenApiOverviewDomainsIsCopied() {
         final GitHubApiOverviewDomains fixture = MetaCatalogFixtures.apiOverviewDomains();
 
         assertThat(GitHubApiOverviewDomainsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void apiRoot_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenApiRootIsCopied() {
         final GitHubApiRoot fixture = MetaCatalogFixtures.apiRoot();
 
         assertThat(GitHubApiRootBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void getOctocatFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetOctocatFilterIsCopied() {
         final GitHubGetOctocatFilter fixture = MetaCatalogFixtures.getOctocatFilter();
 
         assertThat(GitHubGetOctocatFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void sshKeyFingerprints_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSshKeyFingerprintsIsCopied() {
         final GitHubSshKeyFingerprints fixture = MetaCatalogFixtures.sshKeyFingerprints();
 
         assertThat(GitHubSshKeyFingerprintsBuilder.builder(fixture).build()).isEqualTo(fixture);

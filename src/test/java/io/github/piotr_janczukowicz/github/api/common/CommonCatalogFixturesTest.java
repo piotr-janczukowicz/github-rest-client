@@ -9,28 +9,28 @@ import org.junit.jupiter.api.Test;
 class CommonCatalogFixturesTest {
 
     @Test
-    void actionsPublicKey_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsPublicKeyIsCopied() {
         final GitHubActionsPublicKey fixture = CommonCatalogFixtures.actionsPublicKey();
 
         assertThat(GitHubActionsPublicKeyBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsSecret_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsSecretIsCopied() {
         final GitHubActionsSecret fixture = CommonCatalogFixtures.actionsSecret();
 
         assertThat(GitHubActionsSecretBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void actionsVariable_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenActionsVariableIsCopied() {
         final GitHubActionsVariable fixture = CommonCatalogFixtures.actionsVariable();
 
         assertThat(GitHubActionsVariableBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void advancedSecurityActiveCommitters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAdvancedSecurityActiveCommittersIsCopied() {
         final GitHubAdvancedSecurityActiveCommitters fixture = CommonCatalogFixtures.advancedSecurityActiveCommitters();
 
         assertThat(GitHubAdvancedSecurityActiveCommittersBuilder.builder(fixture)
@@ -39,7 +39,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void advancedSecurityActiveCommittersRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAdvancedSecurityActiveCommittersRepositoryIsCopied() {
         final GitHubAdvancedSecurityActiveCommittersRepository fixture =
                 CommonCatalogFixtures.advancedSecurityActiveCommittersRepository();
 
@@ -49,7 +49,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void advancedSecurityActiveCommittersUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAdvancedSecurityActiveCommittersUserIsCopied() {
         final GitHubAdvancedSecurityActiveCommittersUser fixture =
                 CommonCatalogFixtures.advancedSecurityActiveCommittersUser();
 
@@ -59,63 +59,63 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void announcement_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAnnouncementIsCopied() {
         final GitHubAnnouncement fixture = CommonCatalogFixtures.announcement();
 
         assertThat(GitHubAnnouncementBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void appPermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAppPermissionsIsCopied() {
         final GitHubAppPermissions fixture = CommonCatalogFixtures.appPermissions();
 
         assertThat(GitHubAppPermissionsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void attestation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAttestationIsCopied() {
         final GitHubAttestation fixture = CommonCatalogFixtures.attestation();
 
         assertThat(GitHubAttestationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void attestationDigestItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAttestationDigestItemIsCopied() {
         final GitHubAttestationDigestItem fixture = CommonCatalogFixtures.attestationDigestItem();
 
         assertThat(GitHubAttestationDigestItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void attestations_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAttestationsIsCopied() {
         final GitHubAttestations fixture = CommonCatalogFixtures.attestations();
 
         assertThat(GitHubAttestationsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void attestationsBulk_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAttestationsBulkIsCopied() {
         final GitHubAttestationsBulk fixture = CommonCatalogFixtures.attestationsBulk();
 
         assertThat(GitHubAttestationsBulkBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void attestationsPageInfo_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAttestationsPageInfoIsCopied() {
         final GitHubAttestationsPageInfo fixture = CommonCatalogFixtures.attestationsPageInfo();
 
         assertThat(GitHubAttestationsPageInfoBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void auditLogEvent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAuditLogEventIsCopied() {
         final GitHubAuditLogEvent fixture = CommonCatalogFixtures.auditLogEvent();
 
         assertThat(GitHubAuditLogEventBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void auditLogEventActorLocation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAuditLogEventActorLocationIsCopied() {
         final GitHubAuditLogEventActorLocation fixture = CommonCatalogFixtures.auditLogEventActorLocation();
 
         assertThat(GitHubAuditLogEventActorLocationBuilder.builder(fixture).build())
@@ -123,126 +123,126 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void authorization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAuthorizationIsCopied() {
         final GitHubAuthorization fixture = CommonCatalogFixtures.authorization();
 
         assertThat(GitHubAuthorizationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void authorizationApp_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAuthorizationAppIsCopied() {
         final GitHubAuthorizationApp fixture = CommonCatalogFixtures.authorizationApp();
 
         assertThat(GitHubAuthorizationAppBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void autoMerge_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAutoMergeIsCopied() {
         final GitHubAutoMerge fixture = CommonCatalogFixtures.autoMerge();
 
         assertThat(GitHubAutoMergeBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void baseGist_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBaseGistIsCopied() {
         final GitHubBaseGist fixture = CommonCatalogFixtures.baseGist();
 
         assertThat(GitHubBaseGistBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void baseGistFile_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBaseGistFileIsCopied() {
         final GitHubBaseGistFile fixture = CommonCatalogFixtures.baseGistFile();
 
         assertThat(GitHubBaseGistFileBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void bypassResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBypassResponseIsCopied() {
         final GitHubBypassResponse fixture = CommonCatalogFixtures.bypassResponse();
 
         assertThat(GitHubBypassResponseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void bypassResponseReviewer_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBypassResponseReviewerIsCopied() {
         final GitHubBypassResponseReviewer fixture = CommonCatalogFixtures.bypassResponseReviewer();
 
         assertThat(GitHubBypassResponseReviewerBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeOfConduct_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeOfConductIsCopied() {
         final GitHubCodeOfConduct fixture = CommonCatalogFixtures.codeOfConduct();
 
         assertThat(GitHubCodeOfConductBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeOfConductSimple_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeOfConductSimpleIsCopied() {
         final GitHubCodeOfConductSimple fixture = CommonCatalogFixtures.codeOfConductSimple();
 
         assertThat(GitHubCodeOfConductSimpleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeSearchIndexStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeSearchIndexStatusIsCopied() {
         final GitHubCodeSearchIndexStatus fixture = CommonCatalogFixtures.codeSearchIndexStatus();
 
         assertThat(GitHubCodeSearchIndexStatusBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void commit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitIsCopied() {
         final GitHubCommit fixture = CommonCatalogFixtures.commit();
 
         assertThat(GitHubCommitBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void commitComment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitCommentIsCopied() {
         final GitHubCommitComment fixture = CommonCatalogFixtures.commitComment();
 
         assertThat(GitHubCommitCommentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void commitDetail_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitDetailIsCopied() {
         final GitHubCommitDetail fixture = CommonCatalogFixtures.commitDetail();
 
         assertThat(GitHubCommitDetailBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void commitParent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitParentIsCopied() {
         final GitHubCommitParent fixture = CommonCatalogFixtures.commitParent();
 
         assertThat(GitHubCommitParentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void commitStats_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitStatsIsCopied() {
         final GitHubCommitStats fixture = CommonCatalogFixtures.commitStats();
 
         assertThat(GitHubCommitStatsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void commitTree_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitTreeIsCopied() {
         final GitHubCommitTree fixture = CommonCatalogFixtures.commitTree();
 
         assertThat(GitHubCommitTreeBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void customProperty_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCustomPropertyIsCopied() {
         final GitHubCustomProperty fixture = CommonCatalogFixtures.customProperty();
 
         assertThat(GitHubCustomPropertyBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void customPropertyBatchItemPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCustomPropertyBatchItemPayloadIsCopied() {
         final GitHubCustomPropertyBatchItemPayload fixture = CommonCatalogFixtures.customPropertyBatchItemPayload();
 
         assertThat(GitHubCustomPropertyBatchItemPayloadBuilder.builder(fixture).build())
@@ -250,7 +250,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void customPropertySetPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCustomPropertySetPayloadIsCopied() {
         final GitHubCustomPropertySetPayload fixture = CommonCatalogFixtures.customPropertySetPayload();
 
         assertThat(GitHubCustomPropertySetPayloadBuilder.builder(fixture).build())
@@ -258,28 +258,28 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void customPropertyValue_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCustomPropertyValueIsCopied() {
         final GitHubCustomPropertyValue fixture = CommonCatalogFixtures.customPropertyValue();
 
         assertThat(GitHubCustomPropertyValueBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void cvssScore_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCvssScoreIsCopied() {
         final GitHubCvssScore fixture = CommonCatalogFixtures.cvssScore();
 
         assertThat(GitHubCvssScoreBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void cvssSeverities_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCvssSeveritiesIsCopied() {
         final GitHubCvssSeverities fixture = CommonCatalogFixtures.cvssSeverities();
 
         assertThat(GitHubCvssSeveritiesBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void deleteAttestationsBulkPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeleteAttestationsBulkPayloadIsCopied() {
         final GitHubDeleteAttestationsBulkPayload fixture = CommonCatalogFixtures.deleteAttestationsBulkPayload();
 
         assertThat(GitHubDeleteAttestationsBulkPayloadBuilder.builder(fixture).build())
@@ -287,21 +287,21 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void deployment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeploymentIsCopied() {
         final GitHubDeployment fixture = CommonCatalogFixtures.deployment();
 
         assertThat(GitHubDeploymentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void diffEntry_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDiffEntryIsCopied() {
         final GitHubDiffEntry fixture = CommonCatalogFixtures.diffEntry();
 
         assertThat(GitHubDiffEntryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void dismissalRequestResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDismissalRequestResponseIsCopied() {
         final GitHubDismissalRequestResponse fixture = CommonCatalogFixtures.dismissalRequestResponse();
 
         assertThat(GitHubDismissalRequestResponseBuilder.builder(fixture).build())
@@ -309,7 +309,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void dismissalRequestResponseReviewer_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDismissalRequestResponseReviewerIsCopied() {
         final GitHubDismissalRequestResponseReviewer fixture = CommonCatalogFixtures.dismissalRequestResponseReviewer();
 
         assertThat(GitHubDismissalRequestResponseReviewerBuilder.builder(fixture)
@@ -318,14 +318,14 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void enterprise_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseIsCopied() {
         final GitHubEnterprise fixture = CommonCatalogFixtures.enterprise();
 
         assertThat(GitHubEnterpriseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void enterpriseRulesetConditionsOrganizationIdTarget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseRulesetConditionsOrganizationIdTargetIsCopied() {
         final GitHubEnterpriseRulesetConditionsOrganizationIdTarget fixture =
                 CommonCatalogFixtures.enterpriseRulesetConditionsOrganizationIdTarget();
 
@@ -335,7 +335,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseRulesetConditionsOrganizationIdTargetOrganizationId_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseRulesetConditionsOrganizationIdTargetOrganizationIdIsCopied() {
         final GitHubEnterpriseRulesetConditionsOrganizationIdTargetOrganizationId fixture =
                 CommonCatalogFixtures.enterpriseRulesetConditionsOrganizationIdTargetOrganizationId();
 
@@ -345,7 +345,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseRulesetConditionsOrganizationNameTarget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseRulesetConditionsOrganizationNameTargetIsCopied() {
         final GitHubEnterpriseRulesetConditionsOrganizationNameTarget fixture =
                 CommonCatalogFixtures.enterpriseRulesetConditionsOrganizationNameTarget();
 
@@ -355,7 +355,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseRulesetConditionsOrganizationNameTargetOrganizationName_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseRulesetConditionsOrganizationNameTargetOrganizationNameIsCopied() {
         final GitHubEnterpriseRulesetConditionsOrganizationNameTargetOrganizationName fixture =
                 CommonCatalogFixtures.enterpriseRulesetConditionsOrganizationNameTargetOrganizationName();
 
@@ -365,7 +365,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseRulesetConditionsOrganizationPropertySpec_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseRulesetConditionsOrganizationPropertySpecIsCopied() {
         final GitHubEnterpriseRulesetConditionsOrganizationPropertySpec fixture =
                 CommonCatalogFixtures.enterpriseRulesetConditionsOrganizationPropertySpec();
 
@@ -375,7 +375,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseRulesetConditionsOrganizationPropertyTarget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseRulesetConditionsOrganizationPropertyTargetIsCopied() {
         final GitHubEnterpriseRulesetConditionsOrganizationPropertyTarget fixture =
                 CommonCatalogFixtures.enterpriseRulesetConditionsOrganizationPropertyTarget();
 
@@ -385,7 +385,8 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseRulesetConditionsOrganizationPropertyTargetOrganizationProperty_shouldEqualItsBuilderCopy() {
+    void
+            builder_shouldEqualTheFixture_whenEnterpriseRulesetConditionsOrganizationPropertyTargetOrganizationPropertyIsCopied() {
         final GitHubEnterpriseRulesetConditionsOrganizationPropertyTargetOrganizationProperty fixture =
                 CommonCatalogFixtures.enterpriseRulesetConditionsOrganizationPropertyTargetOrganizationProperty();
 
@@ -396,49 +397,49 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void enterpriseTeam_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnterpriseTeamIsCopied() {
         final GitHubEnterpriseTeam fixture = CommonCatalogFixtures.enterpriseTeam();
 
         assertThat(GitHubEnterpriseTeamBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void fullRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenFullRepositoryIsCopied() {
         final GitHubFullRepository fixture = CommonCatalogFixtures.fullRepository();
 
         assertThat(GitHubFullRepositoryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void gitUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGitUserIsCopied() {
         final GitHubGitUser fixture = CommonCatalogFixtures.gitUser();
 
         assertThat(GitHubGitUserBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void hookDelivery_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenHookDeliveryIsCopied() {
         final GitHubHookDelivery fixture = CommonCatalogFixtures.hookDelivery();
 
         assertThat(GitHubHookDeliveryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void hookDeliveryItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenHookDeliveryItemIsCopied() {
         final GitHubHookDeliveryItem fixture = CommonCatalogFixtures.hookDeliveryItem();
 
         assertThat(GitHubHookDeliveryItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void hookDeliveryMessage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenHookDeliveryMessageIsCopied() {
         final GitHubHookDeliveryMessage fixture = CommonCatalogFixtures.hookDeliveryMessage();
 
         assertThat(GitHubHookDeliveryMessageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void hookDeliveryResponseMessage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenHookDeliveryResponseMessageIsCopied() {
         final GitHubHookDeliveryResponseMessage fixture = CommonCatalogFixtures.hookDeliveryResponseMessage();
 
         assertThat(GitHubHookDeliveryResponseMessageBuilder.builder(fixture).build())
@@ -446,49 +447,49 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void installation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenInstallationIsCopied() {
         final GitHubInstallation fixture = CommonCatalogFixtures.installation();
 
         assertThat(GitHubInstallationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void integration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIntegrationIsCopied() {
         final GitHubIntegration fixture = CommonCatalogFixtures.integration();
 
         assertThat(GitHubIntegrationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void integrationPermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIntegrationPermissionsIsCopied() {
         final GitHubIntegrationPermissions fixture = CommonCatalogFixtures.integrationPermissions();
 
         assertThat(GitHubIntegrationPermissionsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issue_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueIsCopied() {
         final GitHubIssue fixture = CommonCatalogFixtures.issue();
 
         assertThat(GitHubIssueBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issueComment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueCommentIsCopied() {
         final GitHubIssueComment fixture = CommonCatalogFixtures.issueComment();
 
         assertThat(GitHubIssueCommentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issueCommentMinimized_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueCommentMinimizedIsCopied() {
         final GitHubIssueCommentMinimized fixture = CommonCatalogFixtures.issueCommentMinimized();
 
         assertThat(GitHubIssueCommentMinimizedBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issueCommentPinnedComment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueCommentPinnedCommentIsCopied() {
         final GitHubIssueCommentPinnedComment fixture = CommonCatalogFixtures.issueCommentPinnedComment();
 
         assertThat(GitHubIssueCommentPinnedCommentBuilder.builder(fixture).build())
@@ -496,7 +497,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void issueDependenciesSummary_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueDependenciesSummaryIsCopied() {
         final GitHubIssueDependenciesSummary fixture = CommonCatalogFixtures.issueDependenciesSummary();
 
         assertThat(GitHubIssueDependenciesSummaryBuilder.builder(fixture).build())
@@ -504,14 +505,14 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void issueFieldValue_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueFieldValueIsCopied() {
         final GitHubIssueFieldValue fixture = CommonCatalogFixtures.issueFieldValue();
 
         assertThat(GitHubIssueFieldValueBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issueFieldValueSelectOption_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueFieldValueSelectOptionIsCopied() {
         final GitHubIssueFieldValueSelectOption fixture = CommonCatalogFixtures.issueFieldValueSelectOption();
 
         assertThat(GitHubIssueFieldValueSelectOptionBuilder.builder(fixture).build())
@@ -519,63 +520,63 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void issueLabel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueLabelIsCopied() {
         final GitHubIssueLabel fixture = CommonCatalogFixtures.issueLabel();
 
         assertThat(GitHubIssueLabelBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issuePullRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssuePullRequestIsCopied() {
         final GitHubIssuePullRequest fixture = CommonCatalogFixtures.issuePullRequest();
 
         assertThat(GitHubIssuePullRequestBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issueStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueStatusIsCopied() {
         final GitHubIssueStatus fixture = CommonCatalogFixtures.issueStatus();
 
         assertThat(GitHubIssueStatusBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issueType_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueTypeIsCopied() {
         final GitHubIssueType fixture = CommonCatalogFixtures.issueType();
 
         assertThat(GitHubIssueTypeBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issueTypeRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueTypeRequestIsCopied() {
         final GitHubIssueTypeRequest fixture = CommonCatalogFixtures.issueTypeRequest();
 
         assertThat(GitHubIssueTypeRequestBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void label_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLabelIsCopied() {
         final GitHubLabel fixture = CommonCatalogFixtures.label();
 
         assertThat(GitHubLabelBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void licenseSimple_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLicenseSimpleIsCopied() {
         final GitHubLicenseSimple fixture = CommonCatalogFixtures.licenseSimple();
 
         assertThat(GitHubLicenseSimpleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void link_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLinkIsCopied() {
         final GitHubLink fixture = CommonCatalogFixtures.link();
 
         assertThat(GitHubLinkBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listAttestationsBulkPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAttestationsBulkPayloadIsCopied() {
         final GitHubListAttestationsBulkPayload fixture = CommonCatalogFixtures.listAttestationsBulkPayload();
 
         assertThat(GitHubListAttestationsBulkPayloadBuilder.builder(fixture).build())
@@ -583,14 +584,14 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void listAttestationsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAttestationsFilterIsCopied() {
         final GitHubListAttestationsFilter fixture = CommonCatalogFixtures.listAttestationsFilter();
 
         assertThat(GitHubListAttestationsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listWebhookDeliveriesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListWebhookDeliveriesFilterIsCopied() {
         final GitHubListWebhookDeliveriesFilter fixture = CommonCatalogFixtures.listWebhookDeliveriesFilter();
 
         assertThat(GitHubListWebhookDeliveriesFilterBuilder.builder(fixture).build())
@@ -598,21 +599,21 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void milestone_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenMilestoneIsCopied() {
         final GitHubMilestone fixture = CommonCatalogFixtures.milestone();
 
         assertThat(GitHubMilestoneBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void minimalRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenMinimalRepositoryIsCopied() {
         final GitHubMinimalRepository fixture = CommonCatalogFixtures.minimalRepository();
 
         assertThat(GitHubMinimalRepositoryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void minimalRepositoryLicense_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenMinimalRepositoryLicenseIsCopied() {
         final GitHubMinimalRepositoryLicense fixture = CommonCatalogFixtures.minimalRepositoryLicense();
 
         assertThat(GitHubMinimalRepositoryLicenseBuilder.builder(fixture).build())
@@ -620,28 +621,28 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void networkConfiguration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenNetworkConfigurationIsCopied() {
         final GitHubNetworkConfiguration fixture = CommonCatalogFixtures.networkConfiguration();
 
         assertThat(GitHubNetworkConfigurationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void networkSettings_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenNetworkSettingsIsCopied() {
         final GitHubNetworkSettings fixture = CommonCatalogFixtures.networkSettings();
 
         assertThat(GitHubNetworkSettingsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void orgRulesetConditions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgRulesetConditionsIsCopied() {
         final GitHubOrgRulesetConditions fixture = CommonCatalogFixtures.orgRulesetConditions();
 
         assertThat(GitHubOrgRulesetConditionsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void organizationActionsSecret_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationActionsSecretIsCopied() {
         final GitHubOrganizationActionsSecret fixture = CommonCatalogFixtures.organizationActionsSecret();
 
         assertThat(GitHubOrganizationActionsSecretBuilder.builder(fixture).build())
@@ -649,7 +650,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void organizationActionsVariable_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationActionsVariableIsCopied() {
         final GitHubOrganizationActionsVariable fixture = CommonCatalogFixtures.organizationActionsVariable();
 
         assertThat(GitHubOrganizationActionsVariableBuilder.builder(fixture).build())
@@ -657,28 +658,28 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void organizationInvitation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationInvitationIsCopied() {
         final GitHubOrganizationInvitation fixture = CommonCatalogFixtures.organizationInvitation();
 
         assertThat(GitHubOrganizationInvitationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void organizationSimple_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationSimpleIsCopied() {
         final GitHubOrganizationSimple fixture = CommonCatalogFixtures.organizationSimple();
 
         assertThat(GitHubOrganizationSimpleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void projectDraftIssue_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectDraftIssueIsCopied() {
         final GitHubProjectDraftIssue fixture = CommonCatalogFixtures.projectDraftIssue();
 
         assertThat(GitHubProjectDraftIssueBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void publicMonitoringAlertGistReference_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPublicMonitoringAlertGistReferenceIsCopied() {
         final GitHubPublicMonitoringAlertGistReference fixture =
                 CommonCatalogFixtures.publicMonitoringAlertGistReference();
 
@@ -688,7 +689,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void publicMonitoringRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPublicMonitoringRepositoryIsCopied() {
         final GitHubPublicMonitoringRepository fixture = CommonCatalogFixtures.publicMonitoringRepository();
 
         assertThat(GitHubPublicMonitoringRepositoryBuilder.builder(fixture).build())
@@ -696,7 +697,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void publicMonitoringSecretAuthor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPublicMonitoringSecretAuthorIsCopied() {
         final GitHubPublicMonitoringSecretAuthor fixture = CommonCatalogFixtures.publicMonitoringSecretAuthor();
 
         assertThat(GitHubPublicMonitoringSecretAuthorBuilder.builder(fixture).build())
@@ -704,42 +705,42 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void pullRequestBranchRef_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestBranchRefIsCopied() {
         final GitHubPullRequestBranchRef fixture = CommonCatalogFixtures.pullRequestBranchRef();
 
         assertThat(GitHubPullRequestBranchRefBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pullRequestLabel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestLabelIsCopied() {
         final GitHubPullRequestLabel fixture = CommonCatalogFixtures.pullRequestLabel();
 
         assertThat(GitHubPullRequestLabelBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pullRequestMinimal_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestMinimalIsCopied() {
         final GitHubPullRequestMinimal fixture = CommonCatalogFixtures.pullRequestMinimal();
 
         assertThat(GitHubPullRequestMinimalBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pullRequestMinimalRef_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestMinimalRefIsCopied() {
         final GitHubPullRequestMinimalRef fixture = CommonCatalogFixtures.pullRequestMinimalRef();
 
         assertThat(GitHubPullRequestMinimalRefBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pullRequestMinimalRepo_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestMinimalRepoIsCopied() {
         final GitHubPullRequestMinimalRepo fixture = CommonCatalogFixtures.pullRequestMinimalRepo();
 
         assertThat(GitHubPullRequestMinimalRepoBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pullRequestReviewComment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestReviewCommentIsCopied() {
         final GitHubPullRequestReviewComment fixture = CommonCatalogFixtures.pullRequestReviewComment();
 
         assertThat(GitHubPullRequestReviewCommentBuilder.builder(fixture).build())
@@ -747,7 +748,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void pullRequestReviewCommentCopilotCodeReviewSource_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestReviewCommentCopilotCodeReviewSourceIsCopied() {
         final GitHubPullRequestReviewCommentCopilotCodeReviewSource fixture =
                 CommonCatalogFixtures.pullRequestReviewCommentCopilotCodeReviewSource();
 
@@ -757,7 +758,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void pullRequestReviewCommentLinks_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestReviewCommentLinksIsCopied() {
         final GitHubPullRequestReviewCommentLinks fixture = CommonCatalogFixtures.pullRequestReviewCommentLinks();
 
         assertThat(GitHubPullRequestReviewCommentLinksBuilder.builder(fixture).build())
@@ -765,42 +766,42 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void pullRequestSimple_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestSimpleIsCopied() {
         final GitHubPullRequestSimple fixture = CommonCatalogFixtures.pullRequestSimple();
 
         assertThat(GitHubPullRequestSimpleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pullRequestSimpleLinks_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestSimpleLinksIsCopied() {
         final GitHubPullRequestSimpleLinks fixture = CommonCatalogFixtures.pullRequestSimpleLinks();
 
         assertThat(GitHubPullRequestSimpleLinksBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pullRequestStack_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestStackIsCopied() {
         final GitHubPullRequestStack fixture = CommonCatalogFixtures.pullRequestStack();
 
         assertThat(GitHubPullRequestStackBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pullRequestStackBase_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPullRequestStackBaseIsCopied() {
         final GitHubPullRequestStackBase fixture = CommonCatalogFixtures.pullRequestStackBase();
 
         assertThat(GitHubPullRequestStackBaseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pushRuleBypassRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPushRuleBypassRequestIsCopied() {
         final GitHubPushRuleBypassRequest fixture = CommonCatalogFixtures.pushRuleBypassRequest();
 
         assertThat(GitHubPushRuleBypassRequestBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void pushRuleBypassRequestData_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPushRuleBypassRequestDataIsCopied() {
         final GitHubPushRuleBypassRequestData fixture = CommonCatalogFixtures.pushRuleBypassRequestData();
 
         assertThat(GitHubPushRuleBypassRequestDataBuilder.builder(fixture).build())
@@ -808,7 +809,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void pushRuleBypassRequestOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPushRuleBypassRequestOrganizationIsCopied() {
         final GitHubPushRuleBypassRequestOrganization fixture =
                 CommonCatalogFixtures.pushRuleBypassRequestOrganization();
 
@@ -818,7 +819,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void pushRuleBypassRequestRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPushRuleBypassRequestRepositoryIsCopied() {
         final GitHubPushRuleBypassRequestRepository fixture = CommonCatalogFixtures.pushRuleBypassRequestRepository();
 
         assertThat(GitHubPushRuleBypassRequestRepositoryBuilder.builder(fixture).build())
@@ -826,7 +827,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void pushRuleBypassRequestRequester_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPushRuleBypassRequestRequesterIsCopied() {
         final GitHubPushRuleBypassRequestRequester fixture = CommonCatalogFixtures.pushRuleBypassRequestRequester();
 
         assertThat(GitHubPushRuleBypassRequestRequesterBuilder.builder(fixture).build())
@@ -834,42 +835,42 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void reactionRollup_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReactionRollupIsCopied() {
         final GitHubReactionRollup fixture = CommonCatalogFixtures.reactionRollup();
 
         assertThat(GitHubReactionRollupBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void release_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReleaseIsCopied() {
         final GitHubRelease fixture = CommonCatalogFixtures.release();
 
         assertThat(GitHubReleaseBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void releaseAsset_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReleaseAssetIsCopied() {
         final GitHubReleaseAsset fixture = CommonCatalogFixtures.releaseAsset();
 
         assertThat(GitHubReleaseAssetBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryIsCopied() {
         final GitHubRepository fixture = CommonCatalogFixtures.repository();
 
         assertThat(GitHubRepositoryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryPermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryPermissionsIsCopied() {
         final GitHubRepositoryPermissions fixture = CommonCatalogFixtures.repositoryPermissions();
 
         assertThat(GitHubRepositoryPermissionsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryRuleBranchNamePattern_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleBranchNamePatternIsCopied() {
         final GitHubRepositoryRuleBranchNamePattern fixture = CommonCatalogFixtures.repositoryRuleBranchNamePattern();
 
         assertThat(GitHubRepositoryRuleBranchNamePatternBuilder.builder(fixture).build())
@@ -877,7 +878,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleBranchNamePatternParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleBranchNamePatternParametersIsCopied() {
         final GitHubRepositoryRuleBranchNamePatternParameters fixture =
                 CommonCatalogFixtures.repositoryRuleBranchNamePatternParameters();
 
@@ -887,7 +888,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCodeCoverage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCodeCoverageIsCopied() {
         final GitHubRepositoryRuleCodeCoverage fixture = CommonCatalogFixtures.repositoryRuleCodeCoverage();
 
         assertThat(GitHubRepositoryRuleCodeCoverageBuilder.builder(fixture).build())
@@ -895,7 +896,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCodeCoverageParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCodeCoverageParametersIsCopied() {
         final GitHubRepositoryRuleCodeCoverageParameters fixture =
                 CommonCatalogFixtures.repositoryRuleCodeCoverageParameters();
 
@@ -905,7 +906,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCodeQuality_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCodeQualityIsCopied() {
         final GitHubRepositoryRuleCodeQuality fixture = CommonCatalogFixtures.repositoryRuleCodeQuality();
 
         assertThat(GitHubRepositoryRuleCodeQualityBuilder.builder(fixture).build())
@@ -913,7 +914,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCodeQualityParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCodeQualityParametersIsCopied() {
         final GitHubRepositoryRuleCodeQualityParameters fixture =
                 CommonCatalogFixtures.repositoryRuleCodeQualityParameters();
 
@@ -923,7 +924,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCodeScanning_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCodeScanningIsCopied() {
         final GitHubRepositoryRuleCodeScanning fixture = CommonCatalogFixtures.repositoryRuleCodeScanning();
 
         assertThat(GitHubRepositoryRuleCodeScanningBuilder.builder(fixture).build())
@@ -931,7 +932,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCodeScanningParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCodeScanningParametersIsCopied() {
         final GitHubRepositoryRuleCodeScanningParameters fixture =
                 CommonCatalogFixtures.repositoryRuleCodeScanningParameters();
 
@@ -941,7 +942,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCommitAuthorEmailPattern_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCommitAuthorEmailPatternIsCopied() {
         final GitHubRepositoryRuleCommitAuthorEmailPattern fixture =
                 CommonCatalogFixtures.repositoryRuleCommitAuthorEmailPattern();
 
@@ -951,7 +952,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCommitAuthorEmailPatternParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCommitAuthorEmailPatternParametersIsCopied() {
         final GitHubRepositoryRuleCommitAuthorEmailPatternParameters fixture =
                 CommonCatalogFixtures.repositoryRuleCommitAuthorEmailPatternParameters();
 
@@ -961,7 +962,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCommitMessagePattern_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCommitMessagePatternIsCopied() {
         final GitHubRepositoryRuleCommitMessagePattern fixture =
                 CommonCatalogFixtures.repositoryRuleCommitMessagePattern();
 
@@ -971,7 +972,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCommitMessagePatternParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCommitMessagePatternParametersIsCopied() {
         final GitHubRepositoryRuleCommitMessagePatternParameters fixture =
                 CommonCatalogFixtures.repositoryRuleCommitMessagePatternParameters();
 
@@ -981,7 +982,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCommitterEmailPattern_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCommitterEmailPatternIsCopied() {
         final GitHubRepositoryRuleCommitterEmailPattern fixture =
                 CommonCatalogFixtures.repositoryRuleCommitterEmailPattern();
 
@@ -991,7 +992,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCommitterEmailPatternParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCommitterEmailPatternParametersIsCopied() {
         final GitHubRepositoryRuleCommitterEmailPatternParameters fixture =
                 CommonCatalogFixtures.repositoryRuleCommitterEmailPatternParameters();
 
@@ -1001,7 +1002,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCopilotCodeReview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCopilotCodeReviewIsCopied() {
         final GitHubRepositoryRuleCopilotCodeReview fixture = CommonCatalogFixtures.repositoryRuleCopilotCodeReview();
 
         assertThat(GitHubRepositoryRuleCopilotCodeReviewBuilder.builder(fixture).build())
@@ -1009,7 +1010,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCopilotCodeReviewParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCopilotCodeReviewParametersIsCopied() {
         final GitHubRepositoryRuleCopilotCodeReviewParameters fixture =
                 CommonCatalogFixtures.repositoryRuleCopilotCodeReviewParameters();
 
@@ -1019,21 +1020,21 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleCreation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleCreationIsCopied() {
         final GitHubRepositoryRuleCreation fixture = CommonCatalogFixtures.repositoryRuleCreation();
 
         assertThat(GitHubRepositoryRuleCreationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryRuleDeletion_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleDeletionIsCopied() {
         final GitHubRepositoryRuleDeletion fixture = CommonCatalogFixtures.repositoryRuleDeletion();
 
         assertThat(GitHubRepositoryRuleDeletionBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryRuleFileExtensionRestriction_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleFileExtensionRestrictionIsCopied() {
         final GitHubRepositoryRuleFileExtensionRestriction fixture =
                 CommonCatalogFixtures.repositoryRuleFileExtensionRestriction();
 
@@ -1043,7 +1044,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleFileExtensionRestrictionParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleFileExtensionRestrictionParametersIsCopied() {
         final GitHubRepositoryRuleFileExtensionRestrictionParameters fixture =
                 CommonCatalogFixtures.repositoryRuleFileExtensionRestrictionParameters();
 
@@ -1053,7 +1054,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleFilePathRestriction_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleFilePathRestrictionIsCopied() {
         final GitHubRepositoryRuleFilePathRestriction fixture =
                 CommonCatalogFixtures.repositoryRuleFilePathRestriction();
 
@@ -1063,7 +1064,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleFilePathRestrictionParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleFilePathRestrictionParametersIsCopied() {
         final GitHubRepositoryRuleFilePathRestrictionParameters fixture =
                 CommonCatalogFixtures.repositoryRuleFilePathRestrictionParameters();
 
@@ -1073,7 +1074,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleLicenseComplianceScanning_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleLicenseComplianceScanningIsCopied() {
         final GitHubRepositoryRuleLicenseComplianceScanning fixture =
                 CommonCatalogFixtures.repositoryRuleLicenseComplianceScanning();
 
@@ -1083,7 +1084,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleMaxFilePathLength_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleMaxFilePathLengthIsCopied() {
         final GitHubRepositoryRuleMaxFilePathLength fixture = CommonCatalogFixtures.repositoryRuleMaxFilePathLength();
 
         assertThat(GitHubRepositoryRuleMaxFilePathLengthBuilder.builder(fixture).build())
@@ -1091,7 +1092,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleMaxFilePathLengthParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleMaxFilePathLengthParametersIsCopied() {
         final GitHubRepositoryRuleMaxFilePathLengthParameters fixture =
                 CommonCatalogFixtures.repositoryRuleMaxFilePathLengthParameters();
 
@@ -1101,7 +1102,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleMaxFileSize_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleMaxFileSizeIsCopied() {
         final GitHubRepositoryRuleMaxFileSize fixture = CommonCatalogFixtures.repositoryRuleMaxFileSize();
 
         assertThat(GitHubRepositoryRuleMaxFileSizeBuilder.builder(fixture).build())
@@ -1109,7 +1110,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleMaxFileSizeParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleMaxFileSizeParametersIsCopied() {
         final GitHubRepositoryRuleMaxFileSizeParameters fixture =
                 CommonCatalogFixtures.repositoryRuleMaxFileSizeParameters();
 
@@ -1119,7 +1120,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleMergeQueue_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleMergeQueueIsCopied() {
         final GitHubRepositoryRuleMergeQueue fixture = CommonCatalogFixtures.repositoryRuleMergeQueue();
 
         assertThat(GitHubRepositoryRuleMergeQueueBuilder.builder(fixture).build())
@@ -1127,7 +1128,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleMergeQueueParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleMergeQueueParametersIsCopied() {
         final GitHubRepositoryRuleMergeQueueParameters fixture =
                 CommonCatalogFixtures.repositoryRuleMergeQueueParameters();
 
@@ -1137,7 +1138,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleNonFastForward_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleNonFastForwardIsCopied() {
         final GitHubRepositoryRuleNonFastForward fixture = CommonCatalogFixtures.repositoryRuleNonFastForward();
 
         assertThat(GitHubRepositoryRuleNonFastForwardBuilder.builder(fixture).build())
@@ -1145,7 +1146,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleParamsActor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleParamsActorIsCopied() {
         final GitHubRepositoryRuleParamsActor fixture = CommonCatalogFixtures.repositoryRuleParamsActor();
 
         assertThat(GitHubRepositoryRuleParamsActorBuilder.builder(fixture).build())
@@ -1153,7 +1154,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleParamsCodeScanningTool_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleParamsCodeScanningToolIsCopied() {
         final GitHubRepositoryRuleParamsCodeScanningTool fixture =
                 CommonCatalogFixtures.repositoryRuleParamsCodeScanningTool();
 
@@ -1163,7 +1164,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleParamsDismissalRestriction_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleParamsDismissalRestrictionIsCopied() {
         final GitHubRepositoryRuleParamsDismissalRestriction fixture =
                 CommonCatalogFixtures.repositoryRuleParamsDismissalRestriction();
 
@@ -1173,7 +1174,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleParamsRequiredReviewerConfiguration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleParamsRequiredReviewerConfigurationIsCopied() {
         final GitHubRepositoryRuleParamsRequiredReviewerConfiguration fixture =
                 CommonCatalogFixtures.repositoryRuleParamsRequiredReviewerConfiguration();
 
@@ -1183,7 +1184,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleParamsRequiredReviewerConfigurationReviewer_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleParamsRequiredReviewerConfigurationReviewerIsCopied() {
         final GitHubRepositoryRuleParamsRequiredReviewerConfigurationReviewer fixture =
                 CommonCatalogFixtures.repositoryRuleParamsRequiredReviewerConfigurationReviewer();
 
@@ -1193,7 +1194,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleParamsReviewer_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleParamsReviewerIsCopied() {
         final GitHubRepositoryRuleParamsReviewer fixture = CommonCatalogFixtures.repositoryRuleParamsReviewer();
 
         assertThat(GitHubRepositoryRuleParamsReviewerBuilder.builder(fixture).build())
@@ -1201,7 +1202,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleParamsStatusCheckConfiguration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleParamsStatusCheckConfigurationIsCopied() {
         final GitHubRepositoryRuleParamsStatusCheckConfiguration fixture =
                 CommonCatalogFixtures.repositoryRuleParamsStatusCheckConfiguration();
 
@@ -1211,7 +1212,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleParamsWorkflowFileReference_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleParamsWorkflowFileReferenceIsCopied() {
         final GitHubRepositoryRuleParamsWorkflowFileReference fixture =
                 CommonCatalogFixtures.repositoryRuleParamsWorkflowFileReference();
 
@@ -1221,7 +1222,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulePullRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulePullRequestIsCopied() {
         final GitHubRepositoryRulePullRequest fixture = CommonCatalogFixtures.repositoryRulePullRequest();
 
         assertThat(GitHubRepositoryRulePullRequestBuilder.builder(fixture).build())
@@ -1229,7 +1230,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulePullRequestParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulePullRequestParametersIsCopied() {
         final GitHubRepositoryRulePullRequestParameters fixture =
                 CommonCatalogFixtures.repositoryRulePullRequestParameters();
 
@@ -1239,7 +1240,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRequiredDeployments_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRequiredDeploymentsIsCopied() {
         final GitHubRepositoryRuleRequiredDeployments fixture =
                 CommonCatalogFixtures.repositoryRuleRequiredDeployments();
 
@@ -1249,7 +1250,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRequiredDeploymentsParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRequiredDeploymentsParametersIsCopied() {
         final GitHubRepositoryRuleRequiredDeploymentsParameters fixture =
                 CommonCatalogFixtures.repositoryRuleRequiredDeploymentsParameters();
 
@@ -1259,7 +1260,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRequiredLinearHistory_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRequiredLinearHistoryIsCopied() {
         final GitHubRepositoryRuleRequiredLinearHistory fixture =
                 CommonCatalogFixtures.repositoryRuleRequiredLinearHistory();
 
@@ -1269,7 +1270,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRequiredSignatures_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRequiredSignaturesIsCopied() {
         final GitHubRepositoryRuleRequiredSignatures fixture = CommonCatalogFixtures.repositoryRuleRequiredSignatures();
 
         assertThat(GitHubRepositoryRuleRequiredSignaturesBuilder.builder(fixture)
@@ -1278,7 +1279,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRequiredStatusChecks_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRequiredStatusChecksIsCopied() {
         final GitHubRepositoryRuleRequiredStatusChecks fixture =
                 CommonCatalogFixtures.repositoryRuleRequiredStatusChecks();
 
@@ -1288,7 +1289,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleRequiredStatusChecksParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleRequiredStatusChecksParametersIsCopied() {
         final GitHubRepositoryRuleRequiredStatusChecksParameters fixture =
                 CommonCatalogFixtures.repositoryRuleRequiredStatusChecksParameters();
 
@@ -1298,7 +1299,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleTagNamePattern_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleTagNamePatternIsCopied() {
         final GitHubRepositoryRuleTagNamePattern fixture = CommonCatalogFixtures.repositoryRuleTagNamePattern();
 
         assertThat(GitHubRepositoryRuleTagNamePatternBuilder.builder(fixture).build())
@@ -1306,7 +1307,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleTagNamePatternParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleTagNamePatternParametersIsCopied() {
         final GitHubRepositoryRuleTagNamePatternParameters fixture =
                 CommonCatalogFixtures.repositoryRuleTagNamePatternParameters();
 
@@ -1316,14 +1317,14 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleUpdate_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleUpdateIsCopied() {
         final GitHubRepositoryRuleUpdate fixture = CommonCatalogFixtures.repositoryRuleUpdate();
 
         assertThat(GitHubRepositoryRuleUpdateBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryRuleUpdateParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleUpdateParametersIsCopied() {
         final GitHubRepositoryRuleUpdateParameters fixture = CommonCatalogFixtures.repositoryRuleUpdateParameters();
 
         assertThat(GitHubRepositoryRuleUpdateParametersBuilder.builder(fixture).build())
@@ -1331,7 +1332,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleWorkflows_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleWorkflowsIsCopied() {
         final GitHubRepositoryRuleWorkflows fixture = CommonCatalogFixtures.repositoryRuleWorkflows();
 
         assertThat(GitHubRepositoryRuleWorkflowsBuilder.builder(fixture).build())
@@ -1339,7 +1340,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleWorkflowsParameters_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRuleWorkflowsParametersIsCopied() {
         final GitHubRepositoryRuleWorkflowsParameters fixture =
                 CommonCatalogFixtures.repositoryRuleWorkflowsParameters();
 
@@ -1349,14 +1350,14 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRuleset_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetIsCopied() {
         final GitHubRepositoryRuleset fixture = CommonCatalogFixtures.repositoryRuleset();
 
         assertThat(GitHubRepositoryRulesetBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryRulesetAnyOfConditions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetAnyOfConditionsIsCopied() {
         final GitHubRepositoryRulesetAnyOfConditions fixture = CommonCatalogFixtures.repositoryRulesetAnyOfConditions();
 
         assertThat(GitHubRepositoryRulesetAnyOfConditionsBuilder.builder(fixture)
@@ -1365,7 +1366,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetBypassActor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetBypassActorIsCopied() {
         final GitHubRepositoryRulesetBypassActor fixture = CommonCatalogFixtures.repositoryRulesetBypassActor();
 
         assertThat(GitHubRepositoryRulesetBypassActorBuilder.builder(fixture).build())
@@ -1373,7 +1374,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetConditions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetConditionsIsCopied() {
         final GitHubRepositoryRulesetConditions fixture = CommonCatalogFixtures.repositoryRulesetConditions();
 
         assertThat(GitHubRepositoryRulesetConditionsBuilder.builder(fixture).build())
@@ -1381,7 +1382,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetConditionsRefName_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetConditionsRefNameIsCopied() {
         final GitHubRepositoryRulesetConditionsRefName fixture =
                 CommonCatalogFixtures.repositoryRulesetConditionsRefName();
 
@@ -1391,7 +1392,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetConditionsRepositoryIdTarget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetConditionsRepositoryIdTargetIsCopied() {
         final GitHubRepositoryRulesetConditionsRepositoryIdTarget fixture =
                 CommonCatalogFixtures.repositoryRulesetConditionsRepositoryIdTarget();
 
@@ -1401,7 +1402,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetConditionsRepositoryIdTargetRepositoryId_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetConditionsRepositoryIdTargetRepositoryIdIsCopied() {
         final GitHubRepositoryRulesetConditionsRepositoryIdTargetRepositoryId fixture =
                 CommonCatalogFixtures.repositoryRulesetConditionsRepositoryIdTargetRepositoryId();
 
@@ -1411,7 +1412,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetConditionsRepositoryNameTarget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetConditionsRepositoryNameTargetIsCopied() {
         final GitHubRepositoryRulesetConditionsRepositoryNameTarget fixture =
                 CommonCatalogFixtures.repositoryRulesetConditionsRepositoryNameTarget();
 
@@ -1421,7 +1422,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetConditionsRepositoryNameTargetRepositoryName_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetConditionsRepositoryNameTargetRepositoryNameIsCopied() {
         final GitHubRepositoryRulesetConditionsRepositoryNameTargetRepositoryName fixture =
                 CommonCatalogFixtures.repositoryRulesetConditionsRepositoryNameTargetRepositoryName();
 
@@ -1431,7 +1432,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetConditionsRepositoryPropertySpec_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetConditionsRepositoryPropertySpecIsCopied() {
         final GitHubRepositoryRulesetConditionsRepositoryPropertySpec fixture =
                 CommonCatalogFixtures.repositoryRulesetConditionsRepositoryPropertySpec();
 
@@ -1441,7 +1442,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetConditionsRepositoryPropertyTarget_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetConditionsRepositoryPropertyTargetIsCopied() {
         final GitHubRepositoryRulesetConditionsRepositoryPropertyTarget fixture =
                 CommonCatalogFixtures.repositoryRulesetConditionsRepositoryPropertyTarget();
 
@@ -1451,7 +1452,8 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetConditionsRepositoryPropertyTargetRepositoryProperty_shouldEqualItsBuilderCopy() {
+    void
+            builder_shouldEqualTheFixture_whenRepositoryRulesetConditionsRepositoryPropertyTargetRepositoryPropertyIsCopied() {
         final GitHubRepositoryRulesetConditionsRepositoryPropertyTargetRepositoryProperty fixture =
                 CommonCatalogFixtures.repositoryRulesetConditionsRepositoryPropertyTargetRepositoryProperty();
 
@@ -1461,56 +1463,56 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void repositoryRulesetLink_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetLinkIsCopied() {
         final GitHubRepositoryRulesetLink fixture = CommonCatalogFixtures.repositoryRulesetLink();
 
         assertThat(GitHubRepositoryRulesetLinkBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repositoryRulesetLinks_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryRulesetLinksIsCopied() {
         final GitHubRepositoryRulesetLinks fixture = CommonCatalogFixtures.repositoryRulesetLinks();
 
         assertThat(GitHubRepositoryRulesetLinksBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ruleSuite_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteIsCopied() {
         final GitHubRuleSuite fixture = CommonCatalogFixtures.ruleSuite();
 
         assertThat(GitHubRuleSuiteBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ruleSuiteCheck_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteCheckIsCopied() {
         final GitHubRuleSuiteCheck fixture = CommonCatalogFixtures.ruleSuiteCheck();
 
         assertThat(GitHubRuleSuiteCheckBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ruleSuiteCheckApp_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteCheckAppIsCopied() {
         final GitHubRuleSuiteCheckApp fixture = CommonCatalogFixtures.ruleSuiteCheckApp();
 
         assertThat(GitHubRuleSuiteCheckAppBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ruleSuiteEvaluation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteEvaluationIsCopied() {
         final GitHubRuleSuiteEvaluation fixture = CommonCatalogFixtures.ruleSuiteEvaluation();
 
         assertThat(GitHubRuleSuiteEvaluationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ruleSuiteListItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteListItemIsCopied() {
         final GitHubRuleSuiteListItem fixture = CommonCatalogFixtures.ruleSuiteListItem();
 
         assertThat(GitHubRuleSuiteListItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ruleSuiteProofOfPresence_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteProofOfPresenceIsCopied() {
         final GitHubRuleSuiteProofOfPresence fixture = CommonCatalogFixtures.ruleSuiteProofOfPresence();
 
         assertThat(GitHubRuleSuiteProofOfPresenceBuilder.builder(fixture).build())
@@ -1518,7 +1520,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void ruleSuiteProofOfPresenceVerifier_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteProofOfPresenceVerifierIsCopied() {
         final GitHubRuleSuiteProofOfPresenceVerifier fixture = CommonCatalogFixtures.ruleSuiteProofOfPresenceVerifier();
 
         assertThat(GitHubRuleSuiteProofOfPresenceVerifierBuilder.builder(fixture)
@@ -1527,14 +1529,14 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void ruleSuitePullRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuitePullRequestIsCopied() {
         final GitHubRuleSuitePullRequest fixture = CommonCatalogFixtures.ruleSuitePullRequest();
 
         assertThat(GitHubRuleSuitePullRequestBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ruleSuitePullRequestMetadata_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuitePullRequestMetadataIsCopied() {
         final GitHubRuleSuitePullRequestMetadata fixture = CommonCatalogFixtures.ruleSuitePullRequestMetadata();
 
         assertThat(GitHubRuleSuitePullRequestMetadataBuilder.builder(fixture).build())
@@ -1542,7 +1544,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void ruleSuitePullRequestUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuitePullRequestUserIsCopied() {
         final GitHubRuleSuitePullRequestUser fixture = CommonCatalogFixtures.ruleSuitePullRequestUser();
 
         assertThat(GitHubRuleSuitePullRequestUserBuilder.builder(fixture).build())
@@ -1550,7 +1552,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void ruleSuiteRequiredStatusChecks_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteRequiredStatusChecksIsCopied() {
         final GitHubRuleSuiteRequiredStatusChecks fixture = CommonCatalogFixtures.ruleSuiteRequiredStatusChecks();
 
         assertThat(GitHubRuleSuiteRequiredStatusChecksBuilder.builder(fixture).build())
@@ -1558,42 +1560,42 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void ruleSuiteReview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteReviewIsCopied() {
         final GitHubRuleSuiteReview fixture = CommonCatalogFixtures.ruleSuiteReview();
 
         assertThat(GitHubRuleSuiteReviewBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ruleSuiteReviewUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteReviewUserIsCopied() {
         final GitHubRuleSuiteReviewUser fixture = CommonCatalogFixtures.ruleSuiteReviewUser();
 
         assertThat(GitHubRuleSuiteReviewUserBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void ruleSuiteRuleSource_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRuleSuiteRuleSourceIsCopied() {
         final GitHubRuleSuiteRuleSource fixture = CommonCatalogFixtures.ruleSuiteRuleSource();
 
         assertThat(GitHubRuleSuiteRuleSourceBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void rulesetVersion_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRulesetVersionIsCopied() {
         final GitHubRulesetVersion fixture = CommonCatalogFixtures.rulesetVersion();
 
         assertThat(GitHubRulesetVersionBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void rulesetVersionActor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRulesetVersionActorIsCopied() {
         final GitHubRulesetVersionActor fixture = CommonCatalogFixtures.rulesetVersionActor();
 
         assertThat(GitHubRulesetVersionActorBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void rulesetVersionWithState_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRulesetVersionWithStateIsCopied() {
         final GitHubRulesetVersionWithState fixture = CommonCatalogFixtures.rulesetVersionWithState();
 
         assertThat(GitHubRulesetVersionWithStateBuilder.builder(fixture).build())
@@ -1601,14 +1603,14 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void scopedInstallation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenScopedInstallationIsCopied() {
         final GitHubScopedInstallation fixture = CommonCatalogFixtures.scopedInstallation();
 
         assertThat(GitHubScopedInstallationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void secretScanningDelegatedBypassOptions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDelegatedBypassOptionsIsCopied() {
         final GitHubSecretScanningDelegatedBypassOptions fixture =
                 CommonCatalogFixtures.secretScanningDelegatedBypassOptions();
 
@@ -1618,7 +1620,7 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningDelegatedBypassReviewer_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDelegatedBypassReviewerIsCopied() {
         final GitHubSecretScanningDelegatedBypassReviewer fixture =
                 CommonCatalogFixtures.secretScanningDelegatedBypassReviewer();
 
@@ -1628,21 +1630,21 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void securityAdvisoryEpss_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecurityAdvisoryEpssIsCopied() {
         final GitHubSecurityAdvisoryEpss fixture = CommonCatalogFixtures.securityAdvisoryEpss();
 
         assertThat(GitHubSecurityAdvisoryEpssBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void securityAndAnalysis_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecurityAndAnalysisIsCopied() {
         final GitHubSecurityAndAnalysis fixture = CommonCatalogFixtures.securityAndAnalysis();
 
         assertThat(GitHubSecurityAndAnalysisBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void securityAndAnalysisStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecurityAndAnalysisStatusIsCopied() {
         final GitHubSecurityAndAnalysisStatus fixture = CommonCatalogFixtures.securityAndAnalysisStatus();
 
         assertThat(GitHubSecurityAndAnalysisStatusBuilder.builder(fixture).build())
@@ -1650,63 +1652,63 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void simpleCommit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSimpleCommitIsCopied() {
         final GitHubSimpleCommit fixture = CommonCatalogFixtures.simpleCommit();
 
         assertThat(GitHubSimpleCommitBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void simpleCommitPerson_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSimpleCommitPersonIsCopied() {
         final GitHubSimpleCommitPerson fixture = CommonCatalogFixtures.simpleCommitPerson();
 
         assertThat(GitHubSimpleCommitPersonBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void simpleRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSimpleRepositoryIsCopied() {
         final GitHubSimpleRepository fixture = CommonCatalogFixtures.simpleRepository();
 
         assertThat(GitHubSimpleRepositoryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void simpleUser_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSimpleUserIsCopied() {
         final GitHubSimpleUser fixture = CommonCatalogFixtures.simpleUser();
 
         assertThat(GitHubSimpleUserBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void subIssuesSummary_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSubIssuesSummaryIsCopied() {
         final GitHubSubIssuesSummary fixture = CommonCatalogFixtures.subIssuesSummary();
 
         assertThat(GitHubSubIssuesSummaryBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void team_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTeamIsCopied() {
         final GitHubTeam fixture = CommonCatalogFixtures.team();
 
         assertThat(GitHubTeamBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void teamOrganizationPlan_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTeamOrganizationPlanIsCopied() {
         final GitHubTeamOrganizationPlan fixture = CommonCatalogFixtures.teamOrganizationPlan();
 
         assertThat(GitHubTeamOrganizationPlanBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void teamSimple_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTeamSimpleIsCopied() {
         final GitHubTeamSimple fixture = CommonCatalogFixtures.teamSimple();
 
         assertThat(GitHubTeamSimpleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateWebhookConfigForRepoPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateWebhookConfigForRepoPayloadIsCopied() {
         final GitHubUpdateWebhookConfigForRepoPayload fixture =
                 CommonCatalogFixtures.updateWebhookConfigForRepoPayload();
 
@@ -1716,14 +1718,14 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
-    void verification_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenVerificationIsCopied() {
         final GitHubVerification fixture = CommonCatalogFixtures.verification();
 
         assertThat(GitHubVerificationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void webhookConfig_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenWebhookConfigIsCopied() {
         final GitHubWebhookConfig fixture = CommonCatalogFixtures.webhookConfig();
 
         assertThat(GitHubWebhookConfigBuilder.builder(fixture).build()).isEqualTo(fixture);

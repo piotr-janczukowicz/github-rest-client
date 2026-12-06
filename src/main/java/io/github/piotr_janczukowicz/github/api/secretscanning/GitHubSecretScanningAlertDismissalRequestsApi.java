@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -117,11 +117,11 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
             final GitHubListEnterpriseDismissalRequestsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/list-enterprise-dismissal-requests", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, "enterprise");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ENTERPRISE_DISMISSAL_REQUESTS,
                 filter.toQueryParameters(),
                 request,
@@ -202,11 +202,11 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
     public GitHubPage<GitHubSecretScanningDismissalRequest> listOrgDismissalRequests(
             final String org, final GitHubListOrgDismissalRequestsFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/list-org-dismissal-requests", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, "org");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ORG_DISMISSAL_REQUESTS,
                 filter.toQueryParameters(),
                 request,
@@ -296,12 +296,12 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
             final GitHubListRepoDismissalRequestsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/list-repo-dismissal-requests", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_REPO_DISMISSAL_REQUESTS,
                 filter.toQueryParameters(),
                 request,
@@ -315,7 +315,7 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
      *
      * @param owner the owner
      * @param repo the repo
-     * @param alertNumber the alert_number
+     * @param alertNumber the alert number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -326,7 +326,7 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubSecretScanningDismissalRequest> getDismissalRequest(
             final String owner, final String repo, final long alertNumber) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/get-dismissal-request", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.find(
@@ -338,7 +338,7 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
      *
      * @param owner the owner
      * @param repo the repo
-     * @param alertNumber the alert_number
+     * @param alertNumber the alert number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -355,7 +355,7 @@ public final class GitHubSecretScanningAlertDismissalRequestsApi extends GitHubR
             final long alertNumber,
             final GitHubReviewDismissalRequestPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/review-dismissal-request", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, "payload");

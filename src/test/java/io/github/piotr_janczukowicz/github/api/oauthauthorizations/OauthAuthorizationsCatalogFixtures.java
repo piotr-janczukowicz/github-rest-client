@@ -7,7 +7,9 @@ import java.util.List;
 
 public final class OauthAuthorizationsCatalogFixtures {
 
-    private OauthAuthorizationsCatalogFixtures() {}
+    private OauthAuthorizationsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubApplicationGrant applicationGrant() {
         return GitHubApplicationGrantBuilder.builder()

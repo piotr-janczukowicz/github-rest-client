@@ -7,9 +7,9 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubEnterpriseTeam;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -66,10 +66,10 @@ public final class GitHubEnterpriseTeamApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubPage<GitHubEnterpriseTeam> list(final String enterprise, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-teams/list", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, "request");
-        return pageList(LIST, Map.of(), request, ENTERPRISE_TEAM_SPEC, enterprise);
+        return list(LIST, Map.of(), request, ENTERPRISE_TEAM_SPEC, enterprise);
     }
 
     /**
@@ -88,7 +88,7 @@ public final class GitHubEnterpriseTeamApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubEnterpriseTeam create(final String enterprise, final GitHubCreateEnterpriseTeamPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-teams/create", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(post(LIST, enterprise), payload), GitHubEnterpriseTeam.class);
@@ -98,7 +98,7 @@ public final class GitHubEnterpriseTeamApi extends GitHubResourceApi {
      * Get ({@code GET /enterprises/{enterprise}/teams/{team_slug}}).
      *
      * @param enterprise the enterprise
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
@@ -109,7 +109,7 @@ public final class GitHubEnterpriseTeamApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubEnterpriseTeamWithMemberCount> get(final String enterprise, final String teamSlug)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-teams/get", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         return caller.find(get(GET, enterprise, teamSlug), GitHubEnterpriseTeamWithMemberCount.class);
@@ -119,7 +119,7 @@ public final class GitHubEnterpriseTeamApi extends GitHubResourceApi {
      * Update ({@code PATCH /enterprises/{enterprise}/teams/{team_slug}}).
      *
      * @param enterprise the enterprise
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code teamSlug} is blank
@@ -133,7 +133,7 @@ public final class GitHubEnterpriseTeamApi extends GitHubResourceApi {
     public GitHubEnterpriseTeam update(
             final String enterprise, final String teamSlug, final GitHubUpdateEnterpriseTeamPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-teams/update", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         requireNonNull(payload, "payload");
@@ -144,7 +144,7 @@ public final class GitHubEnterpriseTeamApi extends GitHubResourceApi {
      * Delete ({@code DELETE /enterprises/{enterprise}/teams/{team_slug}}).
      *
      * @param enterprise the enterprise
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @throws IllegalArgumentException if {@code enterprise} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -153,7 +153,7 @@ public final class GitHubEnterpriseTeamApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void delete(final String enterprise, final String teamSlug) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-teams/delete", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         caller.send(delete(GET, enterprise, teamSlug));

@@ -2,7 +2,9 @@ package io.github.piotr_janczukowicz.github.api.releases;
 
 public final class ReleasesCatalogFixtures {
 
-    private ReleasesCatalogFixtures() {}
+    private ReleasesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCreateReleasePayload createReleasePayload() {
         return GitHubCreateReleasePayloadBuilder.builder()

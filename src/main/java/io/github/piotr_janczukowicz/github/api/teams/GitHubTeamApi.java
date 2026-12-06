@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.api.common.GitHubTeam;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -112,7 +112,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST, filter.toQueryParameters(), request, TEAM_SPEC, org);
+        return list(LIST, filter.toQueryParameters(), request, TEAM_SPEC, org);
     }
 
     /**
@@ -136,7 +136,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * Get by name ({@code GET /orgs/{org}/teams/{team_slug}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
@@ -152,7 +152,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * Update in org ({@code PATCH /orgs/{org}/teams/{team_slug}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
@@ -172,7 +172,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * Update in org ({@code PATCH /orgs/{org}/teams/{team_slug}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
@@ -188,7 +188,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * Delete in org ({@code DELETE /orgs/{org}/teams/{team_slug}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -203,7 +203,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * List repos in org ({@code GET /orgs/{org}/teams/{team_slug}/repos}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
@@ -218,7 +218,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * List repos in org ({@code GET /orgs/{org}/teams/{team_slug}/repos}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
@@ -231,14 +231,14 @@ public final class GitHubTeamApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_REPOS_IN_ORG, Map.of(), request, MINIMAL_REPOSITORY_SPEC, org, teamSlug);
+        return list(LIST_REPOS_IN_ORG, Map.of(), request, MINIMAL_REPOSITORY_SPEC, org, teamSlug);
     }
 
     /**
      * Check permissions for repo in org ({@code GET /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param owner the owner
      * @param repo the repo
      * @return whether the resource exists
@@ -259,7 +259,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * Check permissions for repo in org repository ({@code GET /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param owner the owner
      * @param repo the repo
      * @return the resource, or empty when GitHub answers 404 or with no body
@@ -283,7 +283,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * Add or update repo permissions in org ({@code PUT /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param owner the owner
      * @param repo the repo
      * @param payload the request body
@@ -311,7 +311,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * Add or update repo permissions in org ({@code PUT /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param owner the owner
      * @param repo the repo
      * @throws IllegalArgumentException if {@code org}, {@code teamSlug}, {@code owner} or {@code repo} is blank
@@ -331,7 +331,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * Remove repo in org ({@code DELETE /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param owner the owner
      * @param repo the repo
      * @throws IllegalArgumentException if {@code org}, {@code teamSlug}, {@code owner} or {@code repo} is blank
@@ -351,7 +351,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * List child in org ({@code GET /orgs/{org}/teams/{team_slug}/teams}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
@@ -365,7 +365,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      * List child in org ({@code GET /orgs/{org}/teams/{team_slug}/teams}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
@@ -378,13 +378,13 @@ public final class GitHubTeamApi extends GitHubResourceApi {
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_CHILD_IN_ORG, Map.of(), request, TEAM_SPEC, org, teamSlug);
+        return list(LIST_CHILD_IN_ORG, Map.of(), request, TEAM_SPEC, org, teamSlug);
     }
 
     /**
      * Get legacy ({@code GET /teams/{team_id}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -398,7 +398,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     /**
      * Update legacy ({@code PATCH /teams/{team_id}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param payload the request body
      * @return the resource
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -416,7 +416,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     /**
      * Delete legacy ({@code DELETE /teams/{team_id}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @deprecated Deprecated in the API description.
@@ -429,7 +429,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     /**
      * List repos legacy ({@code GET /teams/{team_id}/repos}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -443,7 +443,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     /**
      * List repos legacy ({@code GET /teams/{team_id}/repos}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
@@ -455,13 +455,13 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     public GitHubPage<GitHubMinimalRepository> listReposLegacy(final long teamId, final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_REPOS_LEGACY, Map.of(), request, MINIMAL_REPOSITORY_SPEC, teamId);
+        return list(LIST_REPOS_LEGACY, Map.of(), request, MINIMAL_REPOSITORY_SPEC, teamId);
     }
 
     /**
      * Check permissions for repo legacy ({@code GET /teams/{team_id}/repos/{owner}/{repo}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param owner the owner
      * @param repo the repo
      * @return whether the resource exists
@@ -481,7 +481,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     /**
      * Check permissions for repo legacy repository ({@code GET /teams/{team_id}/repos/{owner}/{repo}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param owner the owner
      * @param repo the repo
      * @return the resource, or empty when GitHub answers 404 or with no body
@@ -504,7 +504,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     /**
      * Add or update repo permissions legacy ({@code PUT /teams/{team_id}/repos/{owner}/{repo}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param owner the owner
      * @param repo the repo
      * @param payload the request body
@@ -530,7 +530,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     /**
      * Add or update repo permissions legacy ({@code PUT /teams/{team_id}/repos/{owner}/{repo}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param owner the owner
      * @param repo the repo
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -549,7 +549,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     /**
      * Remove repo legacy ({@code DELETE /teams/{team_id}/repos/{owner}/{repo}}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param owner the owner
      * @param repo the repo
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -567,7 +567,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     /**
      * List child legacy ({@code GET /teams/{team_id}/teams}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -581,7 +581,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     /**
      * List child legacy ({@code GET /teams/{team_id}/teams}).
      *
-     * @param teamId the team_id
+     * @param teamId the team id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
@@ -593,7 +593,7 @@ public final class GitHubTeamApi extends GitHubResourceApi {
     public GitHubPage<GitHubTeam> listChildLegacy(final long teamId, final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_CHILD_LEGACY, Map.of(), request, TEAM_SPEC, teamId);
+        return list(LIST_CHILD_LEGACY, Map.of(), request, TEAM_SPEC, teamId);
     }
 
     /**
@@ -618,6 +618,6 @@ public final class GitHubTeamApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubTeamFull> listForAuthenticatedUser(final GitHubPageRequest request) throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_AUTHENTICATED_USER, Map.of(), request, TEAM_FULL_SPEC);
+        return list(LIST_FOR_AUTHENTICATED_USER, Map.of(), request, TEAM_FULL_SPEC);
     }
 }

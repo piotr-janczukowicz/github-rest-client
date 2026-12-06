@@ -9,7 +9,9 @@ import java.util.List;
 
 public final class SecurityAdvisoriesCatalogFixtures {
 
-    private SecurityAdvisoriesCatalogFixtures() {}
+    private SecurityAdvisoriesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAdvisoryCwe advisoryCwe() {
         return GitHubAdvisoryCweBuilder.builder().cweId("cwe_id").name("name").build();
@@ -213,7 +215,7 @@ public final class SecurityAdvisoriesCatalogFixtures {
 
     public static GitHubRepositoryAdvisoryVulnerability repositoryAdvisoryVulnerability() {
         return GitHubRepositoryAdvisoryVulnerabilityBuilder.builder()
-                .advisoryPackage(advisoryPackage())
+                .packageValue(advisoryPackage())
                 .vulnerableVersionRange("vulnerable_version_range")
                 .patchedVersions("patched_versions")
                 .vulnerableFunctions(List.of("vulnerable_function"))
@@ -222,7 +224,7 @@ public final class SecurityAdvisoriesCatalogFixtures {
 
     public static GitHubRepositoryAdvisoryVulnerabilityPayload repositoryAdvisoryVulnerabilityPayload() {
         return GitHubRepositoryAdvisoryVulnerabilityPayloadBuilder.builder()
-                .advisoryPackage(repositoryAdvisoryPackagePayload())
+                .packageValue(repositoryAdvisoryPackagePayload())
                 .vulnerableVersionRange(OptionalNull.of("vulnerable_version_range"))
                 .patchedVersions(OptionalNull.of("patched_versions"))
                 .vulnerableFunctions(OptionalNull.of(List.of("vulnerable_function")))
@@ -253,7 +255,7 @@ public final class SecurityAdvisoriesCatalogFixtures {
 
     public static GitHubVulnerability vulnerability() {
         return GitHubVulnerabilityBuilder.builder()
-                .advisoryPackage(advisoryPackage())
+                .packageValue(advisoryPackage())
                 .vulnerableVersionRange("vulnerable_version_range")
                 .firstPatchedVersion("first_patched_version")
                 .vulnerableFunctions(List.of("vulnerable_function"))

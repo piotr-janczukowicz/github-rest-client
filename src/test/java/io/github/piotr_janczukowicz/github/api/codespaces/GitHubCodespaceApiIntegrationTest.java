@@ -70,14 +70,15 @@ class GitHubCodespaceApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCodespace.class, "codespace.json")));
 
         final GitHubCodespace result = call(api -> api.createWithRepoForAuthenticatedUser(
-                "owner", "repo", CodespacesCatalogFixtures.createWithRepoForAuthenticatedUserPayload()));
+                "owner", "repo", CodespacesCatalogFixtures.createCodespaceWithRepoForAuthenticatedUserPayload()));
 
         assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
         HTTP.verifyRequested(POST, "/repos/owner/repo/codespaces");
         HTTP.verifyBody(
                 POST,
                 "/repos/owner/repo/codespaces",
-                GitHubApiStubSupport.json(CodespacesCatalogFixtures.createWithRepoForAuthenticatedUserPayload()));
+                GitHubApiStubSupport.json(
+                        CodespacesCatalogFixtures.createCodespaceWithRepoForAuthenticatedUserPayload()));
         HTTP.verifyHeader(POST, "/repos/owner/repo/codespaces", "Content-Type", "application/json");
     }
 
@@ -85,7 +86,7 @@ class GitHubCodespaceApiIntegrationTest {
     void createWithRepoForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/owner/repo/codespaces", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubCodespaceApi, Object> request = api -> api.createWithRepoForAuthenticatedUser(
-                "owner", "repo", CodespacesCatalogFixtures.createWithRepoForAuthenticatedUserPayload());
+                "owner", "repo", CodespacesCatalogFixtures.createCodespaceWithRepoForAuthenticatedUserPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -198,14 +199,18 @@ class GitHubCodespaceApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCodespace.class, "codespace.json")));
 
         final GitHubCodespace result = call(api -> api.createWithPrForAuthenticatedUser(
-                "owner", "repo", 3_000_000_000L, CodespacesCatalogFixtures.createWithPrForAuthenticatedUserPayload()));
+                "owner",
+                "repo",
+                3_000_000_000L,
+                CodespacesCatalogFixtures.createCodespaceWithPrForAuthenticatedUserPayload()));
 
         assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
         HTTP.verifyRequested(POST, "/repos/owner/repo/pulls/3000000000/codespaces");
         HTTP.verifyBody(
                 POST,
                 "/repos/owner/repo/pulls/3000000000/codespaces",
-                GitHubApiStubSupport.json(CodespacesCatalogFixtures.createWithPrForAuthenticatedUserPayload()));
+                GitHubApiStubSupport.json(
+                        CodespacesCatalogFixtures.createCodespaceWithPrForAuthenticatedUserPayload()));
         HTTP.verifyHeader(POST, "/repos/owner/repo/pulls/3000000000/codespaces", "Content-Type", "application/json");
     }
 
@@ -213,7 +218,10 @@ class GitHubCodespaceApiIntegrationTest {
     void createWithPrForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/repos/owner/repo/pulls/3000000000/codespaces", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubCodespaceApi, Object> request = api -> api.createWithPrForAuthenticatedUser(
-                "owner", "repo", 3_000_000_000L, CodespacesCatalogFixtures.createWithPrForAuthenticatedUserPayload());
+                "owner",
+                "repo",
+                3_000_000_000L,
+                CodespacesCatalogFixtures.createCodespaceWithPrForAuthenticatedUserPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -250,22 +258,23 @@ class GitHubCodespaceApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCodespace.class, "codespace.json")));
 
         final GitHubCodespace result = call(api -> api.createForAuthenticatedUser(
-                CodespacesCatalogFixtures.createForAuthenticatedUserRepositoryPayload()));
+                CodespacesCatalogFixtures.createCodespaceForAuthenticatedUserRepositoryPayload()));
 
         assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
         HTTP.verifyRequested(POST, "/user/codespaces");
         HTTP.verifyBody(
                 POST,
                 "/user/codespaces",
-                GitHubApiStubSupport.json(CodespacesCatalogFixtures.createForAuthenticatedUserRepositoryPayload()));
+                GitHubApiStubSupport.json(
+                        CodespacesCatalogFixtures.createCodespaceForAuthenticatedUserRepositoryPayload()));
         HTTP.verifyHeader(POST, "/user/codespaces", "Content-Type", "application/json");
     }
 
     @Test
     void createForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/user/codespaces", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubCodespaceApi, Object> request = api ->
-                api.createForAuthenticatedUser(CodespacesCatalogFixtures.createForAuthenticatedUserRepositoryPayload());
+        final IoFunction<GitHubCodespaceApi, Object> request = api -> api.createForAuthenticatedUser(
+                CodespacesCatalogFixtures.createCodespaceForAuthenticatedUserRepositoryPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -305,14 +314,14 @@ class GitHubCodespaceApiIntegrationTest {
                 GitHubApiStubSupport.okJson(FileUtils.readString(GitHubCodespace.class, "codespace.json")));
 
         final GitHubCodespace result = call(api -> api.updateForAuthenticatedUser(
-                "codespace_name", CodespacesCatalogFixtures.updateForAuthenticatedUserPayload()));
+                "codespace_name", CodespacesCatalogFixtures.updateCodespaceForAuthenticatedUserPayload()));
 
         assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespace());
         HTTP.verifyRequested(PATCH, "/user/codespaces/codespace_name");
         HTTP.verifyBody(
                 PATCH,
                 "/user/codespaces/codespace_name",
-                GitHubApiStubSupport.json(CodespacesCatalogFixtures.updateForAuthenticatedUserPayload()));
+                GitHubApiStubSupport.json(CodespacesCatalogFixtures.updateCodespaceForAuthenticatedUserPayload()));
         HTTP.verifyHeader(PATCH, "/user/codespaces/codespace_name", "Content-Type", "application/json");
     }
 
@@ -320,7 +329,7 @@ class GitHubCodespaceApiIntegrationTest {
     void updateForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(PATCH, "/user/codespaces/codespace_name", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubCodespaceApi, Object> request = api -> api.updateForAuthenticatedUser(
-                "codespace_name", CodespacesCatalogFixtures.updateForAuthenticatedUserPayload());
+                "codespace_name", CodespacesCatalogFixtures.updateCodespaceForAuthenticatedUserPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 
@@ -436,14 +445,14 @@ class GitHubCodespaceApiIntegrationTest {
                         GitHubCodespaceWithFullRepository.class, "codespace-with-full-repository.json")));
 
         final GitHubCodespaceWithFullRepository result = call(api -> api.publishForAuthenticatedUser(
-                "codespace_name", CodespacesCatalogFixtures.publishForAuthenticatedUserPayload()));
+                "codespace_name", CodespacesCatalogFixtures.publishCodespaceForAuthenticatedUserPayload()));
 
         assertThat(result).isEqualTo(CodespacesCatalogFixtures.codespaceWithFullRepository());
         HTTP.verifyRequested(POST, "/user/codespaces/codespace_name/publish");
         HTTP.verifyBody(
                 POST,
                 "/user/codespaces/codespace_name/publish",
-                GitHubApiStubSupport.json(CodespacesCatalogFixtures.publishForAuthenticatedUserPayload()));
+                GitHubApiStubSupport.json(CodespacesCatalogFixtures.publishCodespaceForAuthenticatedUserPayload()));
         HTTP.verifyHeader(POST, "/user/codespaces/codespace_name/publish", "Content-Type", "application/json");
     }
 
@@ -451,7 +460,7 @@ class GitHubCodespaceApiIntegrationTest {
     void publishForAuthenticatedUser_shouldAnswerNotFound_whenResponseIsNotFound() {
         HTTP.stub(POST, "/user/codespaces/codespace_name/publish", GitHubApiStubSupport.notFound());
         final IoFunction<GitHubCodespaceApi, Object> request = api -> api.publishForAuthenticatedUser(
-                "codespace_name", CodespacesCatalogFixtures.publishForAuthenticatedUserPayload());
+                "codespace_name", CodespacesCatalogFixtures.publishCodespaceForAuthenticatedUserPayload());
 
         final Throwable thrown = catchThrowable(() -> call(request));
 

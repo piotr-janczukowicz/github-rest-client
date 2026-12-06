@@ -7,14 +7,15 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAdvancedSecurityActiveCommitters;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
+import java.util.Set;
 
 public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
     private static final String PARAM_ENTERPRISE = "enterprise";
@@ -32,7 +33,7 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
     private static final PathTemplate GET_LICENSE_INFORMATION = PathTemplate.of("/enterprise/settings/license");
     private static final GitHubListSpec<GitHubVisualStudioSubscriptionAssignment>
             VISUAL_STUDIO_SUBSCRIPTIONS_PAGE_SPEC = GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubVisualStudioSubscriptionsPage.class,
                     GitHubVisualStudioSubscriptionsPage::visualStudioSubscriptions,
                     GitHubVisualStudioSubscriptionsPage::totalCount);
@@ -71,12 +72,12 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubGetConsumedLicenses getConsumedLicenses(final String enterprise, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/get-consumed-licenses", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, PARAM_REQUEST);
         return caller.fetch(
                 caller.pageParameters(
-                        get(GET_CONSUMED_LICENSES, enterprise), request, GitHubPageRequestKindValidators.PAGE),
+                        get(GET_CONSUMED_LICENSES, enterprise), request, Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubGetConsumedLicenses.class);
     }
 
@@ -92,7 +93,7 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHEC)
     public GitHubGetLicenseSyncStatus getLicenseSyncStatus(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/get-license-sync-status", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(get(GET_LICENSE_SYNC_STATUS, enterprise), GitHubGetLicenseSyncStatus.class);
     }
@@ -178,7 +179,7 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
             final GitHubGetGithubAdvancedSecurityBillingGheFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("billing/get-github-advanced-security-billing-ghe", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
@@ -187,7 +188,7 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
                         get(GET_GITHUB_ADVANCED_SECURITY_BILLING_GHE, enterprise)
                                 .withQuery(filter.toQueryParameters()),
                         request,
-                        GitHubPageRequestKindValidators.PAGE),
+                        Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubAdvancedSecurityActiveCommitters.class);
     }
 
@@ -259,12 +260,11 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
     public GitHubPage<GitHubVisualStudioSubscriptionAssignment> listVss(
             final String enterprise, final GitHubListVssFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/list-vss", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                LIST_VSS, filter.toQueryParameters(), request, VISUAL_STUDIO_SUBSCRIPTIONS_PAGE_SPEC, enterprise);
+        return list(LIST_VSS, filter.toQueryParameters(), request, VISUAL_STUDIO_SUBSCRIPTIONS_PAGE_SPEC, enterprise);
     }
 
     /**
@@ -272,7 +272,7 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/visual-studio-subscriptions/{visual_studio_subscription_id}}).
      *
      * @param enterprise the enterprise
-     * @param visualStudioSubscriptionId the visual_studio_subscription_id
+     * @param visualStudioSubscriptionId the visual studio subscription id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code visualStudioSubscriptionId} is blank
@@ -287,7 +287,7 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
             final String visualStudioSubscriptionId,
             final GitHubUpdateVssManualMatchPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/update-vss-manual-match", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(visualStudioSubscriptionId, "visualStudioSubscriptionId");
         requireNonNull(payload, "payload");
@@ -301,7 +301,7 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/visual-studio-subscriptions/{visual_studio_subscription_id}}).
      *
      * @param enterprise the enterprise
-     * @param visualStudioSubscriptionId the visual_studio_subscription_id
+     * @param visualStudioSubscriptionId the visual studio subscription id
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code visualStudioSubscriptionId} is blank
      * @throws IOException if the transport fails
@@ -311,7 +311,7 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubVisualStudioSubscriptionAssignment deleteVssManualMatch(
             final String enterprise, final String visualStudioSubscriptionId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/delete-vss-manual-match", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(visualStudioSubscriptionId, "visualStudioSubscriptionId");
         return caller.fetch(
@@ -329,7 +329,7 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHES)
     public GitHubLicenseInfo getLicenseInformation() throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-license-information", GitHubFlavor.GHES);
         return caller.fetch(get(GET_LICENSE_INFORMATION), GitHubLicenseInfo.class);
     }
 }

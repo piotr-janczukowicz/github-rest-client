@@ -7,7 +7,9 @@ import java.util.List;
 
 public final class BranchesCatalogFixtures {
 
-    private BranchesCatalogFixtures() {}
+    private BranchesCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAppAccessRestrictionsPayload appAccessRestrictionsPayload() {
         return GitHubAppAccessRestrictionsPayloadBuilder.builder()
@@ -138,7 +140,7 @@ public final class BranchesCatalogFixtures {
                 .name("name")
                 .commit(CommonCatalogFixtures.commit())
                 .links(branchWithProtectionLinks())
-                .protectedBranch(true)
+                .isProtected(true)
                 .protection(branchProtection())
                 .protectionUrl("protection_url")
                 .pattern("\"mas*\"")
@@ -149,12 +151,12 @@ public final class BranchesCatalogFixtures {
     public static GitHubBranchWithProtectionLinks branchWithProtectionLinks() {
         return GitHubBranchWithProtectionLinksBuilder.builder()
                 .html("html")
-                .selfUrl("self")
+                .self("self")
                 .build();
     }
 
     public static GitHubListBranchesFilter listBranchesFilter() {
-        return GitHubListBranchesFilterBuilder.builder().protectedFilter(true).build();
+        return GitHubListBranchesFilterBuilder.builder().isProtected(true).build();
     }
 
     public static GitHubMergeBranchPayload mergeBranchPayload() {
@@ -307,7 +309,7 @@ public final class BranchesCatalogFixtures {
         return GitHubShortBranchBuilder.builder()
                 .name("name")
                 .commit(shortBranchCommit())
-                .protectedBranch(true)
+                .isProtected(true)
                 .protection(branchProtection())
                 .protectionUrl("protection_url")
                 .build();

@@ -3,11 +3,11 @@ package io.github.piotr_janczukowicz.github.api.securityadvisories;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.json.OptionalNull;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-class GitHubRepositoryAdvisoryPackagePayloadMappingTest extends GitHubMappingTest {
+class GitHubRepositoryAdvisoryPackagePayloadMappingTest extends BaseMappingTest {
 
     @Test
     void encode_shouldLeaveOutName_whenItIsNull() {

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
 public enum GitHubSecurityAdvisoryEcosystem {
+    EMPTY(""),
     RUBYGEMS("rubygems"),
     NPM("npm"),
     PIP("pip"),
@@ -18,6 +19,7 @@ public enum GitHubSecurityAdvisoryEcosystem {
     PUB("pub"),
     OTHER("other"),
     SWIFT("swift"),
+    VS_CODE("vs code"),
     UNRECOGNIZED("unrecognized");
 
     private static final EnumUtils.ValueIndex<GitHubSecurityAdvisoryEcosystem> VALUE_INDEX =

@@ -4,7 +4,9 @@ import java.time.Instant;
 
 public final class AnnouncementBannersCatalogFixtures {
 
-    private AnnouncementBannersCatalogFixtures() {}
+    private AnnouncementBannersCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAnnouncementBanner announcementBanner() {
         return GitHubAnnouncementBannerBuilder.builder()

@@ -13,7 +13,7 @@ class GitHubGetAgentMergeEnrollmentResponseUserTest {
     void constructor_shouldRefuse_whenIdIsBelowTheMinimum() {
         final GitHubGetAgentMergeEnrollmentResponseUserBuilder builder =
                 GitHubGetAgentMergeEnrollmentResponseUserBuilder.builder(
-                                PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponseUser())
+                                PullRequestsCatalogFixtures.getAgentMergeEnrollmentResponseUser())
                         .id(0L);
 
         final Throwable thrown = catchThrowable(builder::build);
@@ -25,7 +25,7 @@ class GitHubGetAgentMergeEnrollmentResponseUserTest {
     void constructor_shouldAccept_whenIdIsTheMinimum() {
         final GitHubGetAgentMergeEnrollmentResponseUserBuilder builder =
                 GitHubGetAgentMergeEnrollmentResponseUserBuilder.builder(
-                                PullrequestsCatalogFixtures.getAgentMergeEnrollmentResponseUser())
+                                PullRequestsCatalogFixtures.getAgentMergeEnrollmentResponseUser())
                         .id(1L);
 
         final Throwable thrown = catchThrowable(builder::build);

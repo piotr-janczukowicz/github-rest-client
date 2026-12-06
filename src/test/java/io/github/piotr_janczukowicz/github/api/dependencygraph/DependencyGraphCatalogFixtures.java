@@ -6,7 +6,9 @@ import java.util.Map;
 
 public final class DependencyGraphCatalogFixtures {
 
-    private DependencyGraphCatalogFixtures() {}
+    private DependencyGraphCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCheckLicenseComplianceForPackagesPayload checkLicenseComplianceForPackagesPayload() {
         return GitHubCheckLicenseComplianceForPackagesPayloadBuilder.builder()

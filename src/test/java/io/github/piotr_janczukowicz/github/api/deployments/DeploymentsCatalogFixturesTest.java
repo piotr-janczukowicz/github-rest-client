@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class DeploymentsCatalogFixturesTest {
 
     @Test
-    void createDeploymentBranchPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateDeploymentBranchPolicyPayloadIsCopied() {
         final GitHubCreateDeploymentBranchPolicyPayload fixture =
                 DeploymentsCatalogFixtures.createDeploymentBranchPolicyPayload();
 
@@ -19,7 +19,7 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void createDeploymentPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateDeploymentPayloadIsCopied() {
         final GitHubCreateDeploymentPayload fixture = DeploymentsCatalogFixtures.createDeploymentPayload();
 
         assertThat(GitHubCreateDeploymentPayloadBuilder.builder(fixture).build())
@@ -27,7 +27,7 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void createDeploymentProtectionRulePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateDeploymentProtectionRulePayloadIsCopied() {
         final GitHubCreateDeploymentProtectionRulePayload fixture =
                 DeploymentsCatalogFixtures.createDeploymentProtectionRulePayload();
 
@@ -37,7 +37,7 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void createDeploymentStatusPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateDeploymentStatusPayloadIsCopied() {
         final GitHubCreateDeploymentStatusPayload fixture = DeploymentsCatalogFixtures.createDeploymentStatusPayload();
 
         assertThat(GitHubCreateDeploymentStatusPayloadBuilder.builder(fixture).build())
@@ -45,7 +45,7 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateEnvironmentPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateEnvironmentPayloadIsCopied() {
         final GitHubCreateOrUpdateEnvironmentPayload fixture =
                 DeploymentsCatalogFixtures.createOrUpdateEnvironmentPayload();
 
@@ -55,7 +55,7 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateEnvironmentReviewerPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateEnvironmentReviewerPayloadIsCopied() {
         final GitHubCreateOrUpdateEnvironmentReviewerPayload fixture =
                 DeploymentsCatalogFixtures.createOrUpdateEnvironmentReviewerPayload();
 
@@ -65,7 +65,7 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void customDeploymentRuleApp_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCustomDeploymentRuleAppIsCopied() {
         final GitHubCustomDeploymentRuleApp fixture = DeploymentsCatalogFixtures.customDeploymentRuleApp();
 
         assertThat(GitHubCustomDeploymentRuleAppBuilder.builder(fixture).build())
@@ -73,7 +73,7 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void customDeploymentRuleIntegrationsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCustomDeploymentRuleIntegrationsPageIsCopied() {
         final GitHubCustomDeploymentRuleIntegrationsPage fixture =
                 DeploymentsCatalogFixtures.customDeploymentRuleIntegrationsPage();
 
@@ -83,7 +83,7 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void deploymentBranchPoliciesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeploymentBranchPoliciesPageIsCopied() {
         final GitHubDeploymentBranchPoliciesPage fixture = DeploymentsCatalogFixtures.deploymentBranchPoliciesPage();
 
         assertThat(GitHubDeploymentBranchPoliciesPageBuilder.builder(fixture).build())
@@ -91,14 +91,14 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void deploymentBranchPolicy_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeploymentBranchPolicyIsCopied() {
         final GitHubDeploymentBranchPolicy fixture = DeploymentsCatalogFixtures.deploymentBranchPolicy();
 
         assertThat(GitHubDeploymentBranchPolicyBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void deploymentBranchPolicySettings_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeploymentBranchPolicySettingsIsCopied() {
         final GitHubDeploymentBranchPolicySettings fixture =
                 DeploymentsCatalogFixtures.deploymentBranchPolicySettings();
 
@@ -107,14 +107,14 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void deploymentMergedBranch_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeploymentMergedBranchIsCopied() {
         final GitHubDeploymentMergedBranch fixture = DeploymentsCatalogFixtures.deploymentMergedBranch();
 
         assertThat(GitHubDeploymentMergedBranchBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void deploymentProtectionRule_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeploymentProtectionRuleIsCopied() {
         final GitHubDeploymentProtectionRule fixture = DeploymentsCatalogFixtures.deploymentProtectionRule();
 
         assertThat(GitHubDeploymentProtectionRuleBuilder.builder(fixture).build())
@@ -122,7 +122,7 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void deploymentProtectionRulesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeploymentProtectionRulesPageIsCopied() {
         final GitHubDeploymentProtectionRulesPage fixture = DeploymentsCatalogFixtures.deploymentProtectionRulesPage();
 
         assertThat(GitHubDeploymentProtectionRulesPageBuilder.builder(fixture).build())
@@ -130,21 +130,21 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void deploymentStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeploymentStatusIsCopied() {
         final GitHubDeploymentStatus fixture = DeploymentsCatalogFixtures.deploymentStatus();
 
         assertThat(GitHubDeploymentStatusBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void environment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnvironmentIsCopied() {
         final GitHubEnvironment fixture = DeploymentsCatalogFixtures.environment();
 
         assertThat(GitHubEnvironmentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void environmentProtectionRule_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnvironmentProtectionRuleIsCopied() {
         final GitHubEnvironmentProtectionRule fixture = DeploymentsCatalogFixtures.environmentProtectionRule();
 
         assertThat(GitHubEnvironmentProtectionRuleBuilder.builder(fixture).build())
@@ -152,7 +152,7 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void environmentReviewerEntry_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnvironmentReviewerEntryIsCopied() {
         final GitHubEnvironmentReviewerEntry fixture = DeploymentsCatalogFixtures.environmentReviewerEntry();
 
         assertThat(GitHubEnvironmentReviewerEntryBuilder.builder(fixture).build())
@@ -160,21 +160,21 @@ class DeploymentsCatalogFixturesTest {
     }
 
     @Test
-    void environmentsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenEnvironmentsPageIsCopied() {
         final GitHubEnvironmentsPage fixture = DeploymentsCatalogFixtures.environmentsPage();
 
         assertThat(GitHubEnvironmentsPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listDeploymentsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListDeploymentsFilterIsCopied() {
         final GitHubListDeploymentsFilter fixture = DeploymentsCatalogFixtures.listDeploymentsFilter();
 
         assertThat(GitHubListDeploymentsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateDeploymentBranchPolicyPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateDeploymentBranchPolicyPayloadIsCopied() {
         final GitHubUpdateDeploymentBranchPolicyPayload fixture =
                 DeploymentsCatalogFixtures.updateDeploymentBranchPolicyPayload();
 

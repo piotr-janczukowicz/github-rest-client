@@ -7,14 +7,14 @@ import io.github.piotr_janczukowicz.github.api.agentautomations.GitHubListAvaila
 import io.github.piotr_janczukowicz.github.api.agentautomations.GitHubListAvailableRepoAutomationTriggersItemFieldSchemaString;
 import io.github.piotr_janczukowicz.github.api.agentautomations.GitHubListAvailableRepoAutomationTriggersItemFieldSchemaUnknown;
 import io.github.piotr_janczukowicz.json.JsonTypes;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-class AutomationTriggerFieldSchemaDeserializerMappingTest extends GitHubMappingTest {
+class AutomationTriggerFieldSchemaDeserializerMappingTest extends BaseMappingTest {
 
     @ParameterizedTest
     @CsvSource(

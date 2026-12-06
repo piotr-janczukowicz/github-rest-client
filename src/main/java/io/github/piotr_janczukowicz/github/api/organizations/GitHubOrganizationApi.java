@@ -10,12 +10,12 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationSimple;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubOrganizationApi extends GitHubResourceApi {
     private static final String PARAM_ORG = "org";
@@ -65,20 +66,20 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
             GitHubListSpec.since(ORGANIZATION_SIMPLE_LIST_TYPE);
     private static final GitHubListSpec<GitHubInstallation> ORGANIZATION_INSTALLATIONS_PAGE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubOrganizationInstallationsPage.class,
                     GitHubOrganizationInstallationsPage::installations,
                     GitHubOrganizationInstallationsPage::totalCount);
     private static final GitHubListSpec<GitHubMinimalRepository> IMMUTABLE_RELEASES_SELECTED_REPOSITORIES_PAGE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubImmutableReleasesSelectedRepositoriesPage.class,
                     GitHubImmutableReleasesSelectedRepositoriesPage::repositories,
                     GitHubImmutableReleasesSelectedRepositoriesPage::totalCount);
     private static final GitHubListSpec<GitHubOrganizationSimple> ORGANIZATION_SIMPLE_SPEC =
             GitHubListSpec.pages(ORGANIZATION_SIMPLE_LIST_TYPE);
     private static final GitHubListSpec<GitHubAuditLogEvent> AUDIT_LOG_EVENT_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, AUDIT_LOG_EVENT_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.CURSOR), AUDIT_LOG_EVENT_LIST_TYPE);
     private static final GitHubListSpec<GitHubCredentialAuthorization> CREDENTIAL_AUTHORIZATION_SPEC =
             GitHubListSpec.pages(CREDENTIAL_AUTHORIZATION_LIST_TYPE);
 
@@ -108,7 +109,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubOrganizationSimple> list(final GitHubPageRequest request) throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST, Map.of(), request, ORGANIZATION_SIMPLE_SINCE_SPEC);
+        return list(LIST, Map.of(), request, ORGANIZATION_SIMPLE_SINCE_SPEC);
     }
 
     /**
@@ -198,7 +199,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_APP_INSTALLATIONS, Map.of(), request, ORGANIZATION_INSTALLATIONS_PAGE_SPEC, org);
+        return list(LIST_APP_INSTALLATIONS, Map.of(), request, ORGANIZATION_INSTALLATIONS_PAGE_SPEC, org);
     }
 
     /**
@@ -263,7 +264,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
             final String org, final GitHubPageRequest request) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 GET_IMMUTABLE_RELEASES_SETTINGS_REPOSITO,
                 Map.of(),
                 request,
@@ -293,7 +294,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
      * /orgs/{org}/settings/immutable-releases/repositories/{repository_id}}).
      *
      * @param org the org
-     * @param repositoryId the repository_id
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -309,7 +310,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
      * /orgs/{org}/settings/immutable-releases/repositories/{repository_id}}).
      *
      * @param org the org
-     * @param repositoryId the repository_id
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -324,7 +325,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
      * Enable or disable security product on all org repos ({@code POST /orgs/{org}/{security_product}/{enablement}}).
      *
      * @param org the org
-     * @param securityProduct the security_product
+     * @param securityProduct the security product
      * @param enablement the enablement
      * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
@@ -353,7 +354,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
      * Enable or disable security product on all org repos ({@code POST /orgs/{org}/{security_product}/{enablement}}).
      *
      * @param org the org
-     * @param securityProduct the security_product
+     * @param securityProduct the security product
      * @param enablement the enablement
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code securityProduct} or {@code enablement} is {@code null}
@@ -396,7 +397,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
     public GitHubPage<GitHubOrganizationSimple> listForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_AUTHENTICATED_USER, Map.of(), request, ORGANIZATION_SIMPLE_SPEC);
+        return list(LIST_FOR_AUTHENTICATED_USER, Map.of(), request, ORGANIZATION_SIMPLE_SPEC);
     }
 
     /**
@@ -427,7 +428,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_USER, Map.of(), request, ORGANIZATION_SIMPLE_SPEC, username);
+        return list(LIST_FOR_USER, Map.of(), request, ORGANIZATION_SIMPLE_SPEC, username);
     }
 
     /**
@@ -502,11 +503,11 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
     public GitHubPage<GitHubAuditLogEvent> getAuditLog(
             final String org, final GitHubGetAuditLogFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("orgs/get-audit-log", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(GET_AUDIT_LOG, filter.toQueryParameters(), request, AUDIT_LOG_EVENT_CURSOR_SPEC, org);
+        return list(GET_AUDIT_LOG, filter.toQueryParameters(), request, AUDIT_LOG_EVENT_CURSOR_SPEC, org);
     }
 
     /**
@@ -578,11 +579,11 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
     public GitHubPage<GitHubCredentialAuthorization> listSamlSsoAuthorizations(
             final String org, final GitHubListSamlSsoAuthorizationsFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-saml-sso-authorizations", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_SAML_SSO_AUTHORIZATIONS, filter.toQueryParameters(), request, CREDENTIAL_AUTHORIZATION_SPEC, org);
     }
 
@@ -599,7 +600,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubRevokeAllCredentialAuthorizationsResponse revokeAllCredentialAuthorizations(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/revoke-all-credential-authorizations", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(
                 post(REVOKE_ALL_CREDENTIAL_AUTHORIZATIONS, org), GitHubRevokeAllCredentialAuthorizationsResponse.class);
@@ -620,7 +621,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubRevokeCredentialTypeResponse revokeCredentialType(
             final String org, final GitHubRevokeCredentialTypePayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/revoke-credential-type", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -631,7 +632,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
      * Remove saml sso authorization ({@code DELETE /orgs/{org}/credential-authorizations/{credential_id}}).
      *
      * @param org the org
-     * @param credentialId the credential_id
+     * @param credentialId the credential id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -639,7 +640,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHEC)
     public void removeSamlSsoAuthorization(final String org, final long credentialId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/remove-saml-sso-authorization", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(REMOVE_SAML_SSO_AUTHORIZATION, org, credentialId));
     }
@@ -658,7 +659,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubRevokeCredentialAuthorizationsForUserResponse revokeCredentialAuthorizationsForUser(
             final String org, final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/revoke-credential-authorizations-for-user", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(username, PARAM_USERNAME);
         return caller.fetch(
@@ -684,7 +685,7 @@ public final class GitHubOrganizationApi extends GitHubResourceApi {
     public GitHubRevokeCredentialTypeForUserResponse revokeCredentialTypeForUser(
             final String org, final String username, final GitHubRevokeCredentialTypeForUserPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/revoke-credential-type-for-user", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(username, PARAM_USERNAME);
         requireNonNull(payload, PARAM_PAYLOAD);

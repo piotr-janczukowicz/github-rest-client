@@ -4,12 +4,12 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubChecksRunsApi extends GitHubResourceApi {
     private static final String PARAM_OWNER = "owner";
@@ -36,7 +37,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
     private static final GitHubListSpec<GitHubCheckAnnotation> CHECK_ANNOTATION_SPEC =
             GitHubListSpec.pages(CHECK_ANNOTATION_LIST_TYPE);
     private static final GitHubListSpec<GitHubCheckRun> CHECK_RUNS_PAGE_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubCheckRunsPage.class,
             GitHubCheckRunsPage::checkRuns,
             GitHubCheckRunsPage::totalCount);
@@ -70,7 +71,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkRunId the check_run_id
+     * @param checkRunId the check run id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -88,7 +89,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkRunId the check_run_id
+     * @param checkRunId the check run id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -110,7 +111,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkRunId the check_run_id
+     * @param checkRunId the check run id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -126,7 +127,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkRunId the check_run_id
+     * @param checkRunId the check run id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -140,7 +141,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_ANNOTATIONS, Map.of(), request, CHECK_ANNOTATION_SPEC, owner, repo, checkRunId);
+        return list(LIST_ANNOTATIONS, Map.of(), request, CHECK_ANNOTATION_SPEC, owner, repo, checkRunId);
     }
 
     /**
@@ -148,7 +149,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkRunId the check_run_id
+     * @param checkRunId the check run id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -164,7 +165,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkSuiteId the check_suite_id
+     * @param checkSuiteId the check suite id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -172,7 +173,8 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubCheckRun> listForSuite(final String owner, final String repo, final long checkSuiteId)
             throws IOException {
-        return listForSuite(owner, repo, checkSuiteId, GitHubListForSuiteFilter.empty(), GitHubPageRequest.byPage());
+        return listForSuite(
+                owner, repo, checkSuiteId, GitHubListCheckRunsForSuiteFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -180,7 +182,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkSuiteId the check_suite_id
+     * @param checkSuiteId the check suite id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -191,7 +193,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
     public GitHubPage<GitHubCheckRun> listForSuite(
             final String owner, final String repo, final long checkSuiteId, final GitHubPageRequest request)
             throws IOException {
-        return listForSuite(owner, repo, checkSuiteId, GitHubListForSuiteFilter.empty(), request);
+        return listForSuite(owner, repo, checkSuiteId, GitHubListCheckRunsForSuiteFilter.empty(), request);
     }
 
     /**
@@ -199,7 +201,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkSuiteId the check_suite_id
+     * @param checkSuiteId the check suite id
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -208,7 +210,10 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubCheckRun> listForSuite(
-            final String owner, final String repo, final long checkSuiteId, final GitHubListForSuiteFilter filter)
+            final String owner,
+            final String repo,
+            final long checkSuiteId,
+            final GitHubListCheckRunsForSuiteFilter filter)
             throws IOException {
         return listForSuite(owner, repo, checkSuiteId, filter, GitHubPageRequest.byPage());
     }
@@ -218,7 +223,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param checkSuiteId the check_suite_id
+     * @param checkSuiteId the check suite id
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -231,14 +236,14 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
             final String owner,
             final String repo,
             final long checkSuiteId,
-            final GitHubListForSuiteFilter filter,
+            final GitHubListCheckRunsForSuiteFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_FOR_SUITE, filter.toQueryParameters(), request, CHECK_RUNS_PAGE_SPEC, owner, repo, checkSuiteId);
     }
 
@@ -255,7 +260,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubCheckRun> listForRef(final String owner, final String repo, final String ref)
             throws IOException {
-        return listForRef(owner, repo, ref, GitHubListForRefFilter.empty(), GitHubPageRequest.byPage());
+        return listForRef(owner, repo, ref, GitHubListCheckRunsForRefFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -274,7 +279,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
     public GitHubPage<GitHubCheckRun> listForRef(
             final String owner, final String repo, final String ref, final GitHubPageRequest request)
             throws IOException {
-        return listForRef(owner, repo, ref, GitHubListForRefFilter.empty(), request);
+        return listForRef(owner, repo, ref, GitHubListCheckRunsForRefFilter.empty(), request);
     }
 
     /**
@@ -291,7 +296,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubCheckRun> listForRef(
-            final String owner, final String repo, final String ref, final GitHubListForRefFilter filter)
+            final String owner, final String repo, final String ref, final GitHubListCheckRunsForRefFilter filter)
             throws IOException {
         return listForRef(owner, repo, ref, filter, GitHubPageRequest.byPage());
     }
@@ -314,7 +319,7 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
             final String owner,
             final String repo,
             final String ref,
-            final GitHubListForRefFilter filter,
+            final GitHubListCheckRunsForRefFilter filter,
             final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
@@ -322,6 +327,6 @@ public final class GitHubChecksRunsApi extends GitHubResourceApi {
         requireNotBlank(ref, "ref");
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_REF, filter.toQueryParameters(), request, CHECK_RUNS_PAGE_SPEC, owner, repo, ref);
+        return list(LIST_FOR_REF, filter.toQueryParameters(), request, CHECK_RUNS_PAGE_SPEC, owner, repo, ref);
     }
 }

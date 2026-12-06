@@ -5,7 +5,7 @@
       "json": {
         "$ref": "#/components/examples/projects-v2-view"
       },
-      "refused": "required missing at /name"
+      "refused": "required missing at /id"
     }
   ]
 }

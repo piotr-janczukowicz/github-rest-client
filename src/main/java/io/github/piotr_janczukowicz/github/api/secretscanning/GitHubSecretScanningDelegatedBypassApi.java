@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -118,11 +118,11 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
             final GitHubListEnterpriseBypassRequestsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/list-enterprise-bypass-requests", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, "enterprise");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ENTERPRISE_BYPASS_REQUESTS,
                 filter.toQueryParameters(),
                 request,
@@ -202,11 +202,11 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     public GitHubPage<GitHubSecretScanningBypassRequest> listOrgBypassRequests(
             final String org, final GitHubListOrgBypassRequestsFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/list-org-bypass-requests", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, "org");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_ORG_BYPASS_REQUESTS,
                 filter.toQueryParameters(),
                 request,
@@ -295,12 +295,12 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
             final GitHubListRepoBypassRequestsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/list-repo-bypass-requests", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_REPO_BYPASS_REQUESTS,
                 filter.toQueryParameters(),
                 request,
@@ -314,7 +314,7 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
      *
      * @param owner the owner
      * @param repo the repo
-     * @param bypassRequestNumber the bypass_request_number
+     * @param bypassRequestNumber the bypass request number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -325,7 +325,7 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubSecretScanningBypassRequest> getBypassRequest(
             final String owner, final String repo, final long bypassRequestNumber) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/get-bypass-request", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.find(
@@ -338,7 +338,7 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
      *
      * @param owner the owner
      * @param repo the repo
-     * @param bypassRequestNumber the bypass_request_number
+     * @param bypassRequestNumber the bypass request number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -355,7 +355,7 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
             final long bypassRequestNumber,
             final GitHubReviewBypassRequestPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/review-bypass-request", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, "payload");
@@ -370,7 +370,7 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
      *
      * @param owner the owner
      * @param repo the repo
-     * @param bypassResponseId the bypass_response_id
+     * @param bypassResponseId the bypass response id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -380,7 +380,7 @@ public final class GitHubSecretScanningDelegatedBypassApi extends GitHubResource
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void dismissBypassResponse(final String owner, final String repo, final long bypassResponseId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("secret-scanning/dismiss-bypass-response", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(delete(DISMISS_BYPASS_RESPONSE, owner, repo, bypassResponseId));

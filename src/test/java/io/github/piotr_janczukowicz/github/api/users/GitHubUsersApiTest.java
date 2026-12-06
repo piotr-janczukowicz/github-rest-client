@@ -27,6 +27,7 @@ class GitHubUsersApiTest {
 
         final List<Object> first = List.of(
                 target.user(),
+                target.attestations(),
                 target.blocking(),
                 target.emails(),
                 target.followers(),
@@ -35,10 +36,10 @@ class GitHubUsersApiTest {
                 target.issueTypes(),
                 target.keys(),
                 target.socialAccounts(),
-                target.sshSigningKeys(),
-                target.attestations());
+                target.sshSigningKeys());
         final List<Object> second = List.of(
                 target.user(),
+                target.attestations(),
                 target.blocking(),
                 target.emails(),
                 target.followers(),
@@ -47,8 +48,7 @@ class GitHubUsersApiTest {
                 target.issueTypes(),
                 target.keys(),
                 target.socialAccounts(),
-                target.sshSigningKeys(),
-                target.attestations());
+                target.sshSigningKeys());
 
         assertThat(second)
                 .usingElementComparator((left, right) -> left == right ? 0 : 1)

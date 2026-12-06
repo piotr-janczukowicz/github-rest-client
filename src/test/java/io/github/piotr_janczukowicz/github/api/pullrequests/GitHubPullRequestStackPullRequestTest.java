@@ -14,7 +14,7 @@ class GitHubPullRequestStackPullRequestTest {
 
     private static GitHubPullRequestStackPullRequestBuilder valid() {
         return GitHubPullRequestStackPullRequestBuilder.builder(
-                PullrequestsCatalogFixtures.pullRequestStackPullRequest());
+                PullRequestsCatalogFixtures.pullRequestStackPullRequest());
     }
 
     private static Stream<Arguments> requiredComponents() {

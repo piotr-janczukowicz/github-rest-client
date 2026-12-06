@@ -4,12 +4,12 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubCommitsStatusesApi extends GitHubResourceApi {
     private static final String PARAM_OWNER = "owner";
@@ -75,7 +76,7 @@ public final class GitHubCommitsStatusesApi extends GitHubResourceApi {
                 caller.pageParameters(
                         get(GET_COMBINED_STATUS_FOR_REF, owner, repo, ref),
                         request,
-                        GitHubPageRequestKindValidators.PAGE),
+                        Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubCombinedCommitStatus.class);
     }
 
@@ -115,7 +116,7 @@ public final class GitHubCommitsStatusesApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ref, "ref");
         requireNonNull(request, "request");
-        return pageList(LIST_COMMIT_STATUSES_FOR_REF, Map.of(), request, COMMIT_STATUS_SPEC, owner, repo, ref);
+        return list(LIST_COMMIT_STATUSES_FOR_REF, Map.of(), request, COMMIT_STATUS_SPEC, owner, repo, ref);
     }
 
     /**

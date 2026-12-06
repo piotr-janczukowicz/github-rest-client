@@ -9,28 +9,28 @@ import org.junit.jupiter.api.Test;
 class SearchCatalogFixturesTest {
 
     @Test
-    void codeSearchResultItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeSearchResultItemIsCopied() {
         final GitHubCodeSearchResultItem fixture = SearchCatalogFixtures.codeSearchResultItem();
 
         assertThat(GitHubCodeSearchResultItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codeSearchResults_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodeSearchResultsIsCopied() {
         final GitHubCodeSearchResults fixture = SearchCatalogFixtures.codeSearchResults();
 
         assertThat(GitHubCodeSearchResultsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void commitSearchResultItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitSearchResultItemIsCopied() {
         final GitHubCommitSearchResultItem fixture = SearchCatalogFixtures.commitSearchResultItem();
 
         assertThat(GitHubCommitSearchResultItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void commitSearchResultItemCommit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitSearchResultItemCommitIsCopied() {
         final GitHubCommitSearchResultItemCommit fixture = SearchCatalogFixtures.commitSearchResultItemCommit();
 
         assertThat(GitHubCommitSearchResultItemCommitBuilder.builder(fixture).build())
@@ -38,7 +38,7 @@ class SearchCatalogFixturesTest {
     }
 
     @Test
-    void commitSearchResultItemCommitAuthor_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitSearchResultItemCommitAuthorIsCopied() {
         final GitHubCommitSearchResultItemCommitAuthor fixture =
                 SearchCatalogFixtures.commitSearchResultItemCommitAuthor();
 
@@ -48,7 +48,7 @@ class SearchCatalogFixturesTest {
     }
 
     @Test
-    void commitSearchResultItemCommitTree_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitSearchResultItemCommitTreeIsCopied() {
         final GitHubCommitSearchResultItemCommitTree fixture = SearchCatalogFixtures.commitSearchResultItemCommitTree();
 
         assertThat(GitHubCommitSearchResultItemCommitTreeBuilder.builder(fixture)
@@ -57,7 +57,7 @@ class SearchCatalogFixturesTest {
     }
 
     @Test
-    void commitSearchResultItemParent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitSearchResultItemParentIsCopied() {
         final GitHubCommitSearchResultItemParent fixture = SearchCatalogFixtures.commitSearchResultItemParent();
 
         assertThat(GitHubCommitSearchResultItemParentBuilder.builder(fixture).build())
@@ -65,21 +65,21 @@ class SearchCatalogFixturesTest {
     }
 
     @Test
-    void commitSearchResults_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCommitSearchResultsIsCopied() {
         final GitHubCommitSearchResults fixture = SearchCatalogFixtures.commitSearchResults();
 
         assertThat(GitHubCommitSearchResultsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issueSearchResultItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueSearchResultItemIsCopied() {
         final GitHubIssueSearchResultItem fixture = SearchCatalogFixtures.issueSearchResultItem();
 
         assertThat(GitHubIssueSearchResultItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void issueSearchResultItemLabel_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueSearchResultItemLabelIsCopied() {
         final GitHubIssueSearchResultItemLabel fixture = SearchCatalogFixtures.issueSearchResultItemLabel();
 
         assertThat(GitHubIssueSearchResultItemLabelBuilder.builder(fixture).build())
@@ -87,7 +87,7 @@ class SearchCatalogFixturesTest {
     }
 
     @Test
-    void issueSearchResultItemPullRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueSearchResultItemPullRequestIsCopied() {
         final GitHubIssueSearchResultItemPullRequest fixture = SearchCatalogFixtures.issueSearchResultItemPullRequest();
 
         assertThat(GitHubIssueSearchResultItemPullRequestBuilder.builder(fixture)
@@ -96,7 +96,7 @@ class SearchCatalogFixturesTest {
     }
 
     @Test
-    void issueSearchResultItemStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueSearchResultItemStatusIsCopied() {
         final GitHubIssueSearchResultItemStatus fixture = SearchCatalogFixtures.issueSearchResultItemStatus();
 
         assertThat(GitHubIssueSearchResultItemStatusBuilder.builder(fixture).build())
@@ -104,35 +104,35 @@ class SearchCatalogFixturesTest {
     }
 
     @Test
-    void issueSearchResults_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenIssueSearchResultsIsCopied() {
         final GitHubIssueSearchResults fixture = SearchCatalogFixtures.issueSearchResults();
 
         assertThat(GitHubIssueSearchResultsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void labelSearchResultItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLabelSearchResultItemIsCopied() {
         final GitHubLabelSearchResultItem fixture = SearchCatalogFixtures.labelSearchResultItem();
 
         assertThat(GitHubLabelSearchResultItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void labelSearchResults_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenLabelSearchResultsIsCopied() {
         final GitHubLabelSearchResults fixture = SearchCatalogFixtures.labelSearchResults();
 
         assertThat(GitHubLabelSearchResultsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repoSearchResultItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepoSearchResultItemIsCopied() {
         final GitHubRepoSearchResultItem fixture = SearchCatalogFixtures.repoSearchResultItem();
 
         assertThat(GitHubRepoSearchResultItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repoSearchResultItemPermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepoSearchResultItemPermissionsIsCopied() {
         final GitHubRepoSearchResultItemPermissions fixture = SearchCatalogFixtures.repoSearchResultItemPermissions();
 
         assertThat(GitHubRepoSearchResultItemPermissionsBuilder.builder(fixture).build())
@@ -140,91 +140,91 @@ class SearchCatalogFixturesTest {
     }
 
     @Test
-    void repoSearchResults_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepoSearchResultsIsCopied() {
         final GitHubRepoSearchResults fixture = SearchCatalogFixtures.repoSearchResults();
 
         assertThat(GitHubRepoSearchResultsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void searchCodeFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSearchCodeFilterIsCopied() {
         final GitHubSearchCodeFilter fixture = SearchCatalogFixtures.searchCodeFilter();
 
         assertThat(GitHubSearchCodeFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void searchCommitsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSearchCommitsFilterIsCopied() {
         final GitHubSearchCommitsFilter fixture = SearchCatalogFixtures.searchCommitsFilter();
 
         assertThat(GitHubSearchCommitsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void searchIssuesFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSearchIssuesFilterIsCopied() {
         final GitHubSearchIssuesFilter fixture = SearchCatalogFixtures.searchIssuesFilter();
 
         assertThat(GitHubSearchIssuesFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void searchLabelsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSearchLabelsFilterIsCopied() {
         final GitHubSearchLabelsFilter fixture = SearchCatalogFixtures.searchLabelsFilter();
 
         assertThat(GitHubSearchLabelsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void searchReposFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSearchReposFilterIsCopied() {
         final GitHubSearchReposFilter fixture = SearchCatalogFixtures.searchReposFilter();
 
         assertThat(GitHubSearchReposFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void searchTextMatch_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSearchTextMatchIsCopied() {
         final GitHubSearchTextMatch fixture = SearchCatalogFixtures.searchTextMatch();
 
         assertThat(GitHubSearchTextMatchBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void searchTextMatchItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSearchTextMatchItemIsCopied() {
         final GitHubSearchTextMatchItem fixture = SearchCatalogFixtures.searchTextMatchItem();
 
         assertThat(GitHubSearchTextMatchItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void searchTopicsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSearchTopicsFilterIsCopied() {
         final GitHubSearchTopicsFilter fixture = SearchCatalogFixtures.searchTopicsFilter();
 
         assertThat(GitHubSearchTopicsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void searchUsersFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSearchUsersFilterIsCopied() {
         final GitHubSearchUsersFilter fixture = SearchCatalogFixtures.searchUsersFilter();
 
         assertThat(GitHubSearchUsersFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void topicRelation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTopicRelationIsCopied() {
         final GitHubTopicRelation fixture = SearchCatalogFixtures.topicRelation();
 
         assertThat(GitHubTopicRelationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void topicSearchResultItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTopicSearchResultItemIsCopied() {
         final GitHubTopicSearchResultItem fixture = SearchCatalogFixtures.topicSearchResultItem();
 
         assertThat(GitHubTopicSearchResultItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void topicSearchResultItemRelatedTopic_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTopicSearchResultItemRelatedTopicIsCopied() {
         final GitHubTopicSearchResultItemRelatedTopic fixture =
                 SearchCatalogFixtures.topicSearchResultItemRelatedTopic();
 
@@ -234,21 +234,21 @@ class SearchCatalogFixturesTest {
     }
 
     @Test
-    void topicSearchResults_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenTopicSearchResultsIsCopied() {
         final GitHubTopicSearchResults fixture = SearchCatalogFixtures.topicSearchResults();
 
         assertThat(GitHubTopicSearchResultsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void userSearchResultItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUserSearchResultItemIsCopied() {
         final GitHubUserSearchResultItem fixture = SearchCatalogFixtures.userSearchResultItem();
 
         assertThat(GitHubUserSearchResultItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void userSearchResults_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUserSearchResultsIsCopied() {
         final GitHubUserSearchResults fixture = SearchCatalogFixtures.userSearchResults();
 
         assertThat(GitHubUserSearchResultsBuilder.builder(fixture).build()).isEqualTo(fixture);

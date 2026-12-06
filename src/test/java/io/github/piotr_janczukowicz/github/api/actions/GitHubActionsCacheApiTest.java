@@ -694,7 +694,7 @@ class GitHubActionsCacheApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -1059,7 +1059,7 @@ class GitHubActionsCacheApiTest {
                         response(200, FileUtils.readString(GitHubActionsCacheList.class, "actions-cache-list.json")));
 
         final GitHubPage<GitHubActionsCache> page =
-                api().getActionsCacheList("owner", "repo", ActionsCatalogFixtures.getActionsCacheListFilter());
+                api().getActionsCacheList("owner", "repo", ActionsCatalogFixtures.listActionsCachesFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -1102,7 +1102,7 @@ class GitHubActionsCacheApiTest {
         final GitHubPage<GitHubActionsCache> page = api().getActionsCacheList(
                         "owner",
                         "repo",
-                        ActionsCatalogFixtures.getActionsCacheListFilter(),
+                        ActionsCatalogFixtures.listActionsCachesFilter(),
                         GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
@@ -1122,7 +1122,7 @@ class GitHubActionsCacheApiTest {
         final GitHubActionsCacheApi api = api();
 
         final Throwable thrown =
-                catchThrowable(() -> api.getActionsCacheList("owner", "repo", (GitHubGetActionsCacheListFilter) null));
+                catchThrowable(() -> api.getActionsCacheList("owner", "repo", (GitHubListActionsCachesFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -1148,7 +1148,7 @@ class GitHubActionsCacheApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

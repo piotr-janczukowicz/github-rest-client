@@ -6,15 +6,16 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
+import java.util.Set;
 
 public final class GitHubCopilotCustomAgentsApi extends GitHubResourceApi {
     private static final String PARAM_ENTERPRISE = "enterprise";
@@ -24,7 +25,7 @@ public final class GitHubCopilotCustomAgentsApi extends GitHubResourceApi {
             PathTemplate.of("/enterprises/{enterprise}/copilot/custom-agents/source");
     private static final GitHubListSpec<GitHubCopilotCustomAgent>
             GET_COPILOT_CUSTOM_AGENTS_FOR_ENTERPRISE_RESPONSE_SPEC = GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubGetCopilotCustomAgentsForEnterpriseResponse.class,
                     GitHubGetCopilotCustomAgentsForEnterpriseResponse::customAgents,
                     null);
@@ -64,10 +65,10 @@ public final class GitHubCopilotCustomAgentsApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubPage<GitHubCopilotCustomAgent> getCopilotCustomAgentsForEnterprise(
             final String enterprise, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-copilot-custom-agents-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 GET_COPILOT_CUSTOM_AGENTS_FOR_ENTERPRISE,
                 Map.of(),
                 request,
@@ -89,7 +90,7 @@ public final class GitHubCopilotCustomAgentsApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubGetCopilotCustomAgentsSourceForEnterpriseResponse getCopilotCustomAgentsSourceForEnterprise(
             final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-copilot-custom-agents-source-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(
                 get(GET_COPILOT_CUSTOM_AGENTS_SOURCE_FOR_ENT, enterprise),
@@ -114,7 +115,7 @@ public final class GitHubCopilotCustomAgentsApi extends GitHubResourceApi {
     public GitHubSetCopilotCustomAgentsSourceForEnterpriseResponse setCopilotCustomAgentsSourceForEnterprise(
             final String enterprise, final GitHubSetCopilotCustomAgentsSourceForEnterprisePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/set-copilot-custom-agents-source-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -134,7 +135,7 @@ public final class GitHubCopilotCustomAgentsApi extends GitHubResourceApi {
      */
     @Flavors(GitHubFlavor.GHEC)
     public void deleteCopilotCustomAgentsSourceForEnterprise(final String enterprise) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/delete-copilot-custom-agents-source-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         caller.send(delete(GET_COPILOT_CUSTOM_AGENTS_SOURCE_FOR_ENT, enterprise));
     }

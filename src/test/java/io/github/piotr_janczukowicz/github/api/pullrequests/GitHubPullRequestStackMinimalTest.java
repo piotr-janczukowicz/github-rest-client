@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class GitHubPullRequestStackMinimalTest {
 
     private static GitHubPullRequestStackMinimalBuilder valid() {
-        return GitHubPullRequestStackMinimalBuilder.builder(PullrequestsCatalogFixtures.pullRequestStackMinimal());
+        return GitHubPullRequestStackMinimalBuilder.builder(PullRequestsCatalogFixtures.pullRequestStackMinimal());
     }
 
     private static Stream<Arguments> requiredComponents() {

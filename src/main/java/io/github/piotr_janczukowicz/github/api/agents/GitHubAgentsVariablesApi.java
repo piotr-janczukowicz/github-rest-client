@@ -9,16 +9,17 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsVariable;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     private static final String PARAM_NAME = "name";
@@ -40,27 +41,27 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
             PathTemplate.of("/repos/{owner}/{repo}/agents/variables/{name}");
     private static final GitHubListSpec<GitHubOrganizationActionsVariable> ORG_ACTIONS_VARIABLES_PAGE_MAX_30_SPEC =
             GitHubListSpec.wrapped(
-                            GitHubPageRequestKindValidators.PAGE,
+                            Set.of(GitHubPageRequestKind.PAGE),
                             GitHubOrgActionsVariablesPage.class,
                             GitHubOrgActionsVariablesPage::variables,
                             GitHubOrgActionsVariablesPage::totalCount)
                     .withMaxPerPage(30);
     private static final GitHubListSpec<GitHubMinimalRepository> ORG_VARIABLE_SELECTED_REPOSITORIES_PAGE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubOrgVariableSelectedRepositoriesPage.class,
                     GitHubOrgVariableSelectedRepositoriesPage::repositories,
                     GitHubOrgVariableSelectedRepositoriesPage::totalCount);
     private static final GitHubListSpec<GitHubActionsVariable> REPO_ORGANIZATION_VARIABLES_PAGE_MAX_30_SPEC =
             GitHubListSpec.wrapped(
-                            GitHubPageRequestKindValidators.PAGE,
+                            Set.of(GitHubPageRequestKind.PAGE),
                             GitHubRepoOrganizationVariablesPage.class,
                             GitHubRepoOrganizationVariablesPage::variables,
                             GitHubRepoOrganizationVariablesPage::totalCount)
                     .withMaxPerPage(30);
     private static final GitHubListSpec<GitHubActionsVariable> ACTIONS_VARIABLES_PAGE_MAX_30_SPEC =
             GitHubListSpec.wrapped(
-                            GitHubPageRequestKindValidators.PAGE,
+                            Set.of(GitHubPageRequestKind.PAGE),
                             GitHubActionsVariablesPage.class,
                             GitHubActionsVariablesPage::variables,
                             GitHubActionsVariablesPage::totalCount)
@@ -102,10 +103,10 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubOrganizationActionsVariable> listOrgVariables(
             final String org, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/list-org-variables", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_ORG_VARIABLES, Map.of(), request, ORG_ACTIONS_VARIABLES_PAGE_MAX_30_SPEC, org);
+        return list(LIST_ORG_VARIABLES, Map.of(), request, ORG_ACTIONS_VARIABLES_PAGE_MAX_30_SPEC, org);
     }
 
     /**
@@ -122,7 +123,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void createOrgVariable(final String org, final GitHubCreateOrgVariablePayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/create-org-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(post(LIST_ORG_VARIABLES, org), payload));
@@ -143,7 +144,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubOrganizationActionsVariable> getOrgVariable(final String org, final String name)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/get-org-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(name, PARAM_NAME);
         return caller.find(get(GET_ORG_VARIABLE, org, name), GitHubOrganizationActionsVariable.class);
@@ -165,7 +166,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void updateOrgVariable(final String org, final String name, final GitHubUpdateOrgVariablePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/update-org-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(name, PARAM_NAME);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -185,7 +186,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteOrgVariable(final String org, final String name) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/delete-org-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(name, PARAM_NAME);
         caller.send(delete(GET_ORG_VARIABLE, org, name));
@@ -226,11 +227,11 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubMinimalRepository> listSelectedReposForOrgVariable(
             final String org, final String name, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/list-selected-repos-for-org-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(name, PARAM_NAME);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_SELECTED_REPOS_FOR_ORG_VARIABLE,
                 Map.of(),
                 request,
@@ -256,7 +257,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public void setSelectedReposForOrgVariable(
             final String org, final String name, final GitHubSetSelectedReposForOrgVariablePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/set-selected-repos-for-org-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(name, PARAM_NAME);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -268,7 +269,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
      *
      * @param org the org
      * @param name the name
-     * @param repositoryId the repository_id
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -278,7 +279,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void addSelectedRepoToOrgVariable(final String org, final String name, final long repositoryId)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/add-selected-repo-to-org-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(name, PARAM_NAME);
         caller.send(put(ADD_SELECTED_REPO_TO_ORG_VARIABLE, org, name, repositoryId));
@@ -290,7 +291,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
      *
      * @param org the org
      * @param name the name
-     * @param repositoryId the repository_id
+     * @param repositoryId the repository id
      * @throws IllegalArgumentException if {@code org} or {@code name} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -300,7 +301,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void removeSelectedRepoFromOrgVariable(final String org, final String name, final long repositoryId)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/remove-selected-repo-from-org-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(name, PARAM_NAME);
         caller.send(delete(ADD_SELECTED_REPO_TO_ORG_VARIABLE, org, name, repositoryId));
@@ -341,11 +342,11 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubActionsVariable> listRepoOrganizationVariables(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/list-repo-organization-variables", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 LIST_REPO_ORGANIZATION_VARIABLES,
                 Map.of(),
                 request,
@@ -389,11 +390,11 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubActionsVariable> listRepoVariables(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/list-repo-variables", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_REPO_VARIABLES, Map.of(), request, ACTIONS_VARIABLES_PAGE_MAX_30_SPEC, owner, repo);
+        return list(LIST_REPO_VARIABLES, Map.of(), request, ACTIONS_VARIABLES_PAGE_MAX_30_SPEC, owner, repo);
     }
 
     /**
@@ -412,7 +413,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void createRepoVariable(final String owner, final String repo, final GitHubCreateRepoVariablePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/create-repo-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -435,7 +436,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubActionsVariable> getRepoVariable(final String owner, final String repo, final String name)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/get-repo-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(name, PARAM_NAME);
@@ -460,7 +461,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
     public void updateRepoVariable(
             final String owner, final String repo, final String name, final GitHubUpdateRepoVariablePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/update-repo-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(name, PARAM_NAME);
@@ -482,7 +483,7 @@ public final class GitHubAgentsVariablesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteRepoVariable(final String owner, final String repo, final String name) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("agents/delete-repo-variable", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(name, PARAM_NAME);

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class SecretScanningCatalogFixturesTest {
 
     @Test
-    void bulkCreateEnterpriseCustomPatternsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBulkCreateEnterpriseCustomPatternsPayloadIsCopied() {
         final GitHubBulkCreateEnterpriseCustomPatternsPayload fixture =
                 SecretScanningCatalogFixtures.bulkCreateEnterpriseCustomPatternsPayload();
 
@@ -19,7 +19,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void bulkCreateEnterpriseCustomPatternsResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBulkCreateEnterpriseCustomPatternsResultIsCopied() {
         final GitHubBulkCreateEnterpriseCustomPatternsResult fixture =
                 SecretScanningCatalogFixtures.bulkCreateEnterpriseCustomPatternsResult();
 
@@ -29,7 +29,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void bulkCreateSecretScanningCustomPatternsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBulkCreateSecretScanningCustomPatternsPayloadIsCopied() {
         final GitHubBulkCreateSecretScanningCustomPatternsPayload fixture =
                 SecretScanningCatalogFixtures.bulkCreateSecretScanningCustomPatternsPayload();
 
@@ -39,7 +39,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void bulkCreateSecretScanningCustomPatternsResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBulkCreateSecretScanningCustomPatternsResultIsCopied() {
         final GitHubBulkCreateSecretScanningCustomPatternsResult fixture =
                 SecretScanningCatalogFixtures.bulkCreateSecretScanningCustomPatternsResult();
 
@@ -49,7 +49,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void bulkDeleteEnterpriseCustomPatternsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBulkDeleteEnterpriseCustomPatternsPayloadIsCopied() {
         final GitHubBulkDeleteEnterpriseCustomPatternsPayload fixture =
                 SecretScanningCatalogFixtures.bulkDeleteEnterpriseCustomPatternsPayload();
 
@@ -59,7 +59,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void bulkDeleteSecretScanningCustomPatternsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenBulkDeleteSecretScanningCustomPatternsPayloadIsCopied() {
         final GitHubBulkDeleteSecretScanningCustomPatternsPayload fixture =
                 SecretScanningCatalogFixtures.bulkDeleteSecretScanningCustomPatternsPayload();
 
@@ -69,7 +69,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void createPushProtectionBypassPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreatePushProtectionBypassPayloadIsCopied() {
         final GitHubCreatePushProtectionBypassPayload fixture =
                 SecretScanningCatalogFixtures.createPushProtectionBypassPayload();
 
@@ -79,7 +79,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void getSecretScanningAlertFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGetSecretScanningAlertFilterIsCopied() {
         final GitHubGetSecretScanningAlertFilter fixture = SecretScanningCatalogFixtures.getSecretScanningAlertFilter();
 
         assertThat(GitHubGetSecretScanningAlertFilterBuilder.builder(fixture).build())
@@ -87,7 +87,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listAlertsForEnterpriseFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListAlertsForEnterpriseFilterIsCopied() {
         final GitHubListAlertsForEnterpriseFilter fixture =
                 SecretScanningCatalogFixtures.listAlertsForEnterpriseFilter();
 
@@ -96,7 +96,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listEnterpriseBypassRequestsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListEnterpriseBypassRequestsFilterIsCopied() {
         final GitHubListEnterpriseBypassRequestsFilter fixture =
                 SecretScanningCatalogFixtures.listEnterpriseBypassRequestsFilter();
 
@@ -106,7 +106,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listEnterpriseCustomPatternsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListEnterpriseCustomPatternsFilterIsCopied() {
         final GitHubListEnterpriseCustomPatternsFilter fixture =
                 SecretScanningCatalogFixtures.listEnterpriseCustomPatternsFilter();
 
@@ -116,7 +116,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listEnterpriseDismissalRequestsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListEnterpriseDismissalRequestsFilterIsCopied() {
         final GitHubListEnterpriseDismissalRequestsFilter fixture =
                 SecretScanningCatalogFixtures.listEnterpriseDismissalRequestsFilter();
 
@@ -126,7 +126,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listOrgBypassRequestsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListOrgBypassRequestsFilterIsCopied() {
         final GitHubListOrgBypassRequestsFilter fixture = SecretScanningCatalogFixtures.listOrgBypassRequestsFilter();
 
         assertThat(GitHubListOrgBypassRequestsFilterBuilder.builder(fixture).build())
@@ -134,7 +134,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listOrgDismissalRequestsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListOrgDismissalRequestsFilterIsCopied() {
         final GitHubListOrgDismissalRequestsFilter fixture =
                 SecretScanningCatalogFixtures.listOrgDismissalRequestsFilter();
 
@@ -143,7 +143,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listPublicMonitoringAlertsForEnterpriseFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListPublicMonitoringAlertsForEnterpriseFilterIsCopied() {
         final GitHubListPublicMonitoringAlertsForEnterpriseFilter fixture =
                 SecretScanningCatalogFixtures.listPublicMonitoringAlertsForEnterpriseFilter();
 
@@ -153,7 +153,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listRepoBypassRequestsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoBypassRequestsFilterIsCopied() {
         final GitHubListRepoBypassRequestsFilter fixture = SecretScanningCatalogFixtures.listRepoBypassRequestsFilter();
 
         assertThat(GitHubListRepoBypassRequestsFilterBuilder.builder(fixture).build())
@@ -161,7 +161,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listRepoDismissalRequestsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListRepoDismissalRequestsFilterIsCopied() {
         final GitHubListRepoDismissalRequestsFilter fixture =
                 SecretScanningCatalogFixtures.listRepoDismissalRequestsFilter();
 
@@ -170,7 +170,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listSecretScanningAlertsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListSecretScanningAlertsFilterIsCopied() {
         final GitHubListSecretScanningAlertsFilter fixture =
                 SecretScanningCatalogFixtures.listSecretScanningAlertsFilter();
 
@@ -179,7 +179,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void listSecretScanningCustomPatternsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListSecretScanningCustomPatternsFilterIsCopied() {
         final GitHubListSecretScanningCustomPatternsFilter fixture =
                 SecretScanningCatalogFixtures.listSecretScanningCustomPatternsFilter();
 
@@ -189,7 +189,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void organizationSecretScanningAlert_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrganizationSecretScanningAlertIsCopied() {
         final GitHubOrganizationSecretScanningAlert fixture =
                 SecretScanningCatalogFixtures.organizationSecretScanningAlert();
 
@@ -198,14 +198,14 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void publicMonitoringAlert_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPublicMonitoringAlertIsCopied() {
         final GitHubPublicMonitoringAlert fixture = SecretScanningCatalogFixtures.publicMonitoringAlert();
 
         assertThat(GitHubPublicMonitoringAlertBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void publicMonitoringAlertAttribution_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPublicMonitoringAlertAttributionIsCopied() {
         final GitHubPublicMonitoringAlertAttribution fixture =
                 SecretScanningCatalogFixtures.publicMonitoringAlertAttribution();
 
@@ -215,7 +215,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void publicMonitoringAlertLocation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPublicMonitoringAlertLocationIsCopied() {
         final GitHubPublicMonitoringAlertLocation fixture =
                 SecretScanningCatalogFixtures.publicMonitoringAlertLocation();
 
@@ -224,7 +224,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void reviewBypassRequestPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewBypassRequestPayloadIsCopied() {
         final GitHubReviewBypassRequestPayload fixture = SecretScanningCatalogFixtures.reviewBypassRequestPayload();
 
         assertThat(GitHubReviewBypassRequestPayloadBuilder.builder(fixture).build())
@@ -232,7 +232,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void reviewBypassRequestResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewBypassRequestResultIsCopied() {
         final GitHubReviewBypassRequestResult fixture = SecretScanningCatalogFixtures.reviewBypassRequestResult();
 
         assertThat(GitHubReviewBypassRequestResultBuilder.builder(fixture).build())
@@ -240,7 +240,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void reviewDismissalRequestPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewDismissalRequestPayloadIsCopied() {
         final GitHubReviewDismissalRequestPayload fixture =
                 SecretScanningCatalogFixtures.reviewDismissalRequestPayload();
 
@@ -249,7 +249,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void reviewDismissalRequestResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReviewDismissalRequestResultIsCopied() {
         final GitHubReviewDismissalRequestResult fixture = SecretScanningCatalogFixtures.reviewDismissalRequestResult();
 
         assertThat(GitHubReviewDismissalRequestResultBuilder.builder(fixture).build())
@@ -257,14 +257,14 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningAlert_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningAlertIsCopied() {
         final GitHubSecretScanningAlert fixture = SecretScanningCatalogFixtures.secretScanningAlert();
 
         assertThat(GitHubSecretScanningAlertBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void secretScanningAlertMetadata_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningAlertMetadataIsCopied() {
         final GitHubSecretScanningAlertMetadata fixture = SecretScanningCatalogFixtures.secretScanningAlertMetadata();
 
         assertThat(GitHubSecretScanningAlertMetadataBuilder.builder(fixture).build())
@@ -272,7 +272,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningAlertWithMetadata_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningAlertWithMetadataIsCopied() {
         final GitHubSecretScanningAlertWithMetadata fixture =
                 SecretScanningCatalogFixtures.secretScanningAlertWithMetadata();
 
@@ -281,7 +281,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningBypassRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningBypassRequestIsCopied() {
         final GitHubSecretScanningBypassRequest fixture = SecretScanningCatalogFixtures.secretScanningBypassRequest();
 
         assertThat(GitHubSecretScanningBypassRequestBuilder.builder(fixture).build())
@@ -289,7 +289,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningBypassRequestData_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningBypassRequestDataIsCopied() {
         final GitHubSecretScanningBypassRequestData fixture =
                 SecretScanningCatalogFixtures.secretScanningBypassRequestData();
 
@@ -298,7 +298,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningBypassRequestOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningBypassRequestOrganizationIsCopied() {
         final GitHubSecretScanningBypassRequestOrganization fixture =
                 SecretScanningCatalogFixtures.secretScanningBypassRequestOrganization();
 
@@ -308,7 +308,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningBypassRequestRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningBypassRequestRepositoryIsCopied() {
         final GitHubSecretScanningBypassRequestRepository fixture =
                 SecretScanningCatalogFixtures.secretScanningBypassRequestRepository();
 
@@ -318,7 +318,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningBypassRequestRequester_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningBypassRequestRequesterIsCopied() {
         final GitHubSecretScanningBypassRequestRequester fixture =
                 SecretScanningCatalogFixtures.secretScanningBypassRequestRequester();
 
@@ -328,7 +328,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningCustomPattern_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternIsCopied() {
         final GitHubSecretScanningCustomPattern fixture = SecretScanningCatalogFixtures.secretScanningCustomPattern();
 
         assertThat(GitHubSecretScanningCustomPatternBuilder.builder(fixture).build())
@@ -336,7 +336,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningCustomPatternBackfillScan_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternBackfillScanIsCopied() {
         final GitHubSecretScanningCustomPatternBackfillScan fixture =
                 SecretScanningCatalogFixtures.secretScanningCustomPatternBackfillScan();
 
@@ -346,7 +346,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningCustomPatternSetting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternSettingIsCopied() {
         final GitHubSecretScanningCustomPatternSetting fixture =
                 SecretScanningCatalogFixtures.secretScanningCustomPatternSetting();
 
@@ -356,7 +356,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningCustomPatternToCreate_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternToCreateIsCopied() {
         final GitHubSecretScanningCustomPatternToCreate fixture =
                 SecretScanningCatalogFixtures.secretScanningCustomPatternToCreate();
 
@@ -366,7 +366,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningCustomPatternToDelete_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternToDeleteIsCopied() {
         final GitHubSecretScanningCustomPatternToDelete fixture =
                 SecretScanningCatalogFixtures.secretScanningCustomPatternToDelete();
 
@@ -376,7 +376,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningCustomPatternValidationError_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternValidationErrorIsCopied() {
         final GitHubSecretScanningCustomPatternValidationError fixture =
                 SecretScanningCatalogFixtures.secretScanningCustomPatternValidationError();
 
@@ -386,7 +386,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningCustomPatternWithDryRun_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternWithDryRunIsCopied() {
         final GitHubSecretScanningCustomPatternWithDryRun fixture =
                 SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun();
 
@@ -396,7 +396,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningDismissalRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDismissalRequestIsCopied() {
         final GitHubSecretScanningDismissalRequest fixture =
                 SecretScanningCatalogFixtures.secretScanningDismissalRequest();
 
@@ -405,7 +405,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningDismissalRequestData_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDismissalRequestDataIsCopied() {
         final GitHubSecretScanningDismissalRequestData fixture =
                 SecretScanningCatalogFixtures.secretScanningDismissalRequestData();
 
@@ -415,7 +415,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningDismissalRequestOrganization_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDismissalRequestOrganizationIsCopied() {
         final GitHubSecretScanningDismissalRequestOrganization fixture =
                 SecretScanningCatalogFixtures.secretScanningDismissalRequestOrganization();
 
@@ -425,7 +425,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningDismissalRequestRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDismissalRequestRepositoryIsCopied() {
         final GitHubSecretScanningDismissalRequestRepository fixture =
                 SecretScanningCatalogFixtures.secretScanningDismissalRequestRepository();
 
@@ -435,7 +435,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningDismissalRequestRequester_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningDismissalRequestRequesterIsCopied() {
         final GitHubSecretScanningDismissalRequestRequester fixture =
                 SecretScanningCatalogFixtures.secretScanningDismissalRequestRequester();
 
@@ -445,14 +445,14 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationIsCopied() {
         final GitHubSecretScanningLocation fixture = SecretScanningCatalogFixtures.secretScanningLocation();
 
         assertThat(GitHubSecretScanningLocationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void secretScanningLocationActionsLog_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationActionsLogIsCopied() {
         final GitHubSecretScanningLocationActionsLog fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationActionsLog();
 
@@ -462,7 +462,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationCommit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationCommitIsCopied() {
         final GitHubSecretScanningLocationCommit fixture = SecretScanningCatalogFixtures.secretScanningLocationCommit();
 
         assertThat(GitHubSecretScanningLocationCommitBuilder.builder(fixture).build())
@@ -470,7 +470,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationDiscussionBody_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationDiscussionBodyIsCopied() {
         final GitHubSecretScanningLocationDiscussionBody fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationDiscussionBody();
 
@@ -480,7 +480,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationDiscussionComment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationDiscussionCommentIsCopied() {
         final GitHubSecretScanningLocationDiscussionComment fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationDiscussionComment();
 
@@ -490,7 +490,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationDiscussionTitle_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationDiscussionTitleIsCopied() {
         final GitHubSecretScanningLocationDiscussionTitle fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationDiscussionTitle();
 
@@ -500,7 +500,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationIssueBody_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationIssueBodyIsCopied() {
         final GitHubSecretScanningLocationIssueBody fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationIssueBody();
 
@@ -509,7 +509,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationIssueComment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationIssueCommentIsCopied() {
         final GitHubSecretScanningLocationIssueComment fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationIssueComment();
 
@@ -519,7 +519,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationIssueTitle_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationIssueTitleIsCopied() {
         final GitHubSecretScanningLocationIssueTitle fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationIssueTitle();
 
@@ -529,7 +529,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationPullRequestBody_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationPullRequestBodyIsCopied() {
         final GitHubSecretScanningLocationPullRequestBody fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationPullRequestBody();
 
@@ -539,7 +539,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationPullRequestComment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationPullRequestCommentIsCopied() {
         final GitHubSecretScanningLocationPullRequestComment fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationPullRequestComment();
 
@@ -549,7 +549,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationPullRequestReview_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationPullRequestReviewIsCopied() {
         final GitHubSecretScanningLocationPullRequestReview fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationPullRequestReview();
 
@@ -559,7 +559,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationPullRequestReviewComment_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationPullRequestReviewCommentIsCopied() {
         final GitHubSecretScanningLocationPullRequestReviewComment fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationPullRequestReviewComment();
 
@@ -569,7 +569,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationPullRequestTitle_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationPullRequestTitleIsCopied() {
         final GitHubSecretScanningLocationPullRequestTitle fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationPullRequestTitle();
 
@@ -579,7 +579,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningLocationWikiCommit_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningLocationWikiCommitIsCopied() {
         final GitHubSecretScanningLocationWikiCommit fixture =
                 SecretScanningCatalogFixtures.secretScanningLocationWikiCommit();
 
@@ -589,7 +589,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningPatternConfiguration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningPatternConfigurationIsCopied() {
         final GitHubSecretScanningPatternConfiguration fixture =
                 SecretScanningCatalogFixtures.secretScanningPatternConfiguration();
 
@@ -599,7 +599,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningPatternOverride_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningPatternOverrideIsCopied() {
         final GitHubSecretScanningPatternOverride fixture =
                 SecretScanningCatalogFixtures.secretScanningPatternOverride();
 
@@ -608,7 +608,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningProviderPatternSetting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningProviderPatternSettingIsCopied() {
         final GitHubSecretScanningProviderPatternSetting fixture =
                 SecretScanningCatalogFixtures.secretScanningProviderPatternSetting();
 
@@ -618,7 +618,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningPushProtectionBypass_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningPushProtectionBypassIsCopied() {
         final GitHubSecretScanningPushProtectionBypass fixture =
                 SecretScanningCatalogFixtures.secretScanningPushProtectionBypass();
 
@@ -628,14 +628,14 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void secretScanningScan_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningScanIsCopied() {
         final GitHubSecretScanningScan fixture = SecretScanningCatalogFixtures.secretScanningScan();
 
         assertThat(GitHubSecretScanningScanBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void secretScanningScanHistory_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSecretScanningScanHistoryIsCopied() {
         final GitHubSecretScanningScanHistory fixture = SecretScanningCatalogFixtures.secretScanningScanHistory();
 
         assertThat(GitHubSecretScanningScanHistoryBuilder.builder(fixture).build())
@@ -643,7 +643,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterprisePatternConfigsCustomPatternSetting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterprisePatternConfigsCustomPatternSettingIsCopied() {
         final GitHubUpdateEnterprisePatternConfigsCustomPatternSetting fixture =
                 SecretScanningCatalogFixtures.updateEnterprisePatternConfigsCustomPatternSetting();
 
@@ -653,7 +653,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterprisePatternConfigsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterprisePatternConfigsPayloadIsCopied() {
         final GitHubUpdateEnterprisePatternConfigsPayload fixture =
                 SecretScanningCatalogFixtures.updateEnterprisePatternConfigsPayload();
 
@@ -663,7 +663,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterprisePatternConfigsProviderPatternSetting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterprisePatternConfigsProviderPatternSettingIsCopied() {
         final GitHubUpdateEnterprisePatternConfigsProviderPatternSetting fixture =
                 SecretScanningCatalogFixtures.updateEnterprisePatternConfigsProviderPatternSetting();
 
@@ -673,7 +673,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void updateEnterprisePatternConfigsResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateEnterprisePatternConfigsResultIsCopied() {
         final GitHubUpdateEnterprisePatternConfigsResult fixture =
                 SecretScanningCatalogFixtures.updateEnterprisePatternConfigsResult();
 
@@ -683,7 +683,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void updatePublicMonitoringAlertForEnterprisePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdatePublicMonitoringAlertForEnterprisePayloadIsCopied() {
         final GitHubUpdatePublicMonitoringAlertForEnterprisePayload fixture =
                 SecretScanningCatalogFixtures.updatePublicMonitoringAlertForEnterprisePayload();
 
@@ -693,7 +693,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void updateSecretScanningAlertPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateSecretScanningAlertPayloadIsCopied() {
         final GitHubUpdateSecretScanningAlertPayload fixture =
                 SecretScanningCatalogFixtures.updateSecretScanningAlertPayload();
 
@@ -703,7 +703,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void updateSecretScanningCustomPatternPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateSecretScanningCustomPatternPayloadIsCopied() {
         final GitHubUpdateSecretScanningCustomPatternPayload fixture =
                 SecretScanningCatalogFixtures.updateSecretScanningCustomPatternPayload();
 
@@ -713,7 +713,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void updateSecretScanningPatternConfigsPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateSecretScanningPatternConfigsPayloadIsCopied() {
         final GitHubUpdateSecretScanningPatternConfigsPayload fixture =
                 SecretScanningCatalogFixtures.updateSecretScanningPatternConfigsPayload();
 
@@ -723,7 +723,7 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
-    void updateSecretScanningPatternConfigsResult_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateSecretScanningPatternConfigsResultIsCopied() {
         final GitHubUpdateSecretScanningPatternConfigsResult fixture =
                 SecretScanningCatalogFixtures.updateSecretScanningPatternConfigsResult();
 

@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -103,11 +103,11 @@ public final class GitHubCampaignsApi extends GitHubResourceApi {
     public GitHubPage<GitHubCampaignSummary> listOrgCampaigns(
             final String org, final GitHubListOrgCampaignsFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("campaigns/list-org-campaigns", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_ORG_CAMPAIGNS, filter.toQueryParameters(), request, CAMPAIGN_SUMMARY_SPEC, org);
+        return list(LIST_ORG_CAMPAIGNS, filter.toQueryParameters(), request, CAMPAIGN_SUMMARY_SPEC, org);
     }
 
     /**
@@ -126,7 +126,7 @@ public final class GitHubCampaignsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCampaignSummary createCampaign(final String org, final GitHubCreateCampaignPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("campaigns/create-campaign", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(post(LIST_ORG_CAMPAIGNS, org), payload), GitHubCampaignSummary.class);
@@ -136,7 +136,7 @@ public final class GitHubCampaignsApi extends GitHubResourceApi {
      * Get campaign summary ({@code GET /orgs/{org}/campaigns/{campaign_number}}).
      *
      * @param org the org
-     * @param campaignNumber the campaign_number
+     * @param campaignNumber the campaign number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -147,7 +147,7 @@ public final class GitHubCampaignsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubCampaignSummary> getCampaignSummary(final String org, final long campaignNumber)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("campaigns/get-campaign-summary", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.find(get(GET_CAMPAIGN_SUMMARY, org, campaignNumber), GitHubCampaignSummary.class);
     }
@@ -156,7 +156,7 @@ public final class GitHubCampaignsApi extends GitHubResourceApi {
      * Update campaign ({@code PATCH /orgs/{org}/campaigns/{campaign_number}}).
      *
      * @param org the org
-     * @param campaignNumber the campaign_number
+     * @param campaignNumber the campaign number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -169,7 +169,7 @@ public final class GitHubCampaignsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCampaignSummary updateCampaign(
             final String org, final long campaignNumber, final GitHubUpdateCampaignPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("campaigns/update-campaign", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -180,7 +180,7 @@ public final class GitHubCampaignsApi extends GitHubResourceApi {
      * Delete campaign ({@code DELETE /orgs/{org}/campaigns/{campaign_number}}).
      *
      * @param org the org
-     * @param campaignNumber the campaign_number
+     * @param campaignNumber the campaign number
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -189,7 +189,7 @@ public final class GitHubCampaignsApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteCampaign(final String org, final long campaignNumber) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("campaigns/delete-campaign", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(GET_CAMPAIGN_SUMMARY, org, campaignNumber));
     }

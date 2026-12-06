@@ -35,8 +35,8 @@ GitHubClient client = GitHubClients.create(AuthenticationProviders.bearer(token)
 
 GitHub github = new GitHub(GitHubCaller.of(client));
 github.enterpriseAdmin().enterpriseRoles().listEnterpriseRoles("my-enterprise"); // GHEC: allowed on a GHEC client
-github.billing().budgets().listBudgets("my-org");                                // cloud only: UnsupportedOperationException
-github.enterpriseAdmin().adminStats().getAllStats();                             // GHES only: UnsupportedOperationException
+github.billing().budgets().getAllBudgetsOrg("my-org");                           // cloud only: UnsupportedOperationException
+github.enterpriseAdmin().stats().getAllStats();                                  // GHES only: UnsupportedOperationException
 ```
 
 ## GitHub Enterprise Cloud with data residency
@@ -47,7 +47,7 @@ separately. The uploads host is derived as `uploads.SUBDOMAIN.ghe.com`.
 
 ```java
 GitHubClientConfiguration clientConfiguration = GitHubClientConfiguration.builder()
-        .configuration(HttpClientConfiguration.of(URI.create("https://api.SUBDOMAIN.ghe.com/")))
+        .baseUri(URI.create("https://api.SUBDOMAIN.ghe.com/"))
         .flavor(GitHubFlavor.GHEC)
         .build();
 GitHubClient client = GitHubClients.create(AuthenticationProviders.bearer(token), userAgent, clientConfiguration);
@@ -65,7 +65,7 @@ host's `/api/uploads/` path.
 
 ```java
 GitHubClientConfiguration clientConfiguration = GitHubClientConfiguration.builder()
-        .configuration(HttpClientConfiguration.of(URI.create("https://HOST/api/v3/")))
+        .baseUri(URI.create("https://HOST/api/v3/"))
         .flavor(GitHubFlavor.GHES)
         .ghesVersion(new GhesVersion(3, 22))
         .build();

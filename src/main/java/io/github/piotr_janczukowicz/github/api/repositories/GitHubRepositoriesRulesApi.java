@@ -7,9 +7,9 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryRuleset;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRulesetVersion;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRulesetVersionWithState;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -85,7 +85,7 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(branch, "branch");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(GET_BRANCH_RULES, Map.of(), request, REPOSITORY_RULE_DETAILED_SPEC, owner, repo, branch);
+        return list(GET_BRANCH_RULES, Map.of(), request, REPOSITORY_RULE_DETAILED_SPEC, owner, repo, branch);
     }
 
     /**
@@ -160,7 +160,7 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(GET_REPO_RULESETS, filter.toQueryParameters(), request, REPOSITORY_RULESET_SPEC, owner, repo);
+        return list(GET_REPO_RULESETS, filter.toQueryParameters(), request, REPOSITORY_RULESET_SPEC, owner, repo);
     }
 
     /**
@@ -188,7 +188,7 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -204,7 +204,7 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -228,7 +228,7 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -251,7 +251,7 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -269,7 +269,7 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -285,7 +285,7 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -301,7 +301,7 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param rulesetId the ruleset_id
+     * @param rulesetId the ruleset id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -315,7 +315,7 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(GET_REPO_RULESET_HISTORY, Map.of(), request, RULESET_VERSION_SPEC, owner, repo, rulesetId);
+        return list(GET_REPO_RULESET_HISTORY, Map.of(), request, RULESET_VERSION_SPEC, owner, repo, rulesetId);
     }
 
     /**
@@ -323,8 +323,8 @@ public final class GitHubRepositoriesRulesApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param rulesetId the ruleset_id
-     * @param versionId the version_id
+     * @param rulesetId the ruleset id
+     * @param versionId the version id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails

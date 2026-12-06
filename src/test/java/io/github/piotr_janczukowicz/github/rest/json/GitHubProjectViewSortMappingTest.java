@@ -6,15 +6,14 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import io.github.piotr_janczukowicz.github.api.projects.GitHubProjectViewSort;
 import io.github.piotr_janczukowicz.github.api.projects.GitHubProjectViewSortDirection;
 import io.github.piotr_janczukowicz.json.JsonDecodeException;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.DatabindException;
 
-/** Decodes the generated {@code [field_id, direction]} tuple record: what it refuses and what it reads leniently. */
-class GitHubProjectViewSortMappingTest extends GitHubMappingTest {
+class GitHubProjectViewSortMappingTest extends BaseMappingTest {
 
     @Test
     void decode_shouldMatchTuple_whenTwoElements() {

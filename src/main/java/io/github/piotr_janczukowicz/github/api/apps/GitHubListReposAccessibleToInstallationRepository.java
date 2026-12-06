@@ -4,13 +4,13 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubCodeSearchIndexStatus;
 import io.github.piotr_janczukowicz.github.api.common.GitHubLicenseSimple;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitMessage;
 import io.github.piotr_janczukowicz.github.api.common.GitHubMergeCommitTitle;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestCreationPolicy;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryPermissions;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitMessage;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSquashMergeCommitTitle;
@@ -20,7 +20,6 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubListReposAccessibleToInstallationRepository(
         long id,
         String nodeId,
@@ -95,7 +94,7 @@ public record GitHubListReposAccessibleToInstallationRepository(
         @Nullable GitHubPullRequestCreationPolicy pullRequestCreationPolicy,
         boolean archived,
         boolean disabled,
-        @Nullable String visibility,
+        @Nullable GitHubRepositoryVisibility visibility,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant pushedAt,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant createdAt,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant updatedAt,
@@ -116,7 +115,6 @@ public record GitHubListReposAccessibleToInstallationRepository(
         int watchers,
 
         @Nullable Instant starredAt,
-
         @Nullable Boolean anonymousAccessEnabled,
         @Nullable GitHubCodeSearchIndexStatus codeSearchIndexStatus,
         @Nullable Map<String, Object> customProperties) {

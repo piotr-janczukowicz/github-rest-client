@@ -37,7 +37,7 @@ class GitHubRateLimitApiIntegrationTest {
 
         final Optional<GitHubRateLimitOverview> result = call(GitHubRateLimitApi::get);
 
-        assertThat(result).contains(RatelimitCatalogFixtures.rateLimitOverview());
+        assertThat(result).contains(RateLimitCatalogFixtures.rateLimitOverview());
         HTTP.verifyRequested(GET, "/rate_limit");
         HTTP.verifyAbsentBody(GET, "/rate_limit");
     }

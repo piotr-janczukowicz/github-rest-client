@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 class ReleasesCatalogFixturesTest {
 
     @Test
-    void createReleasePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateReleasePayloadIsCopied() {
         final GitHubCreateReleasePayload fixture = ReleasesCatalogFixtures.createReleasePayload();
 
         assertThat(GitHubCreateReleasePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void generateReleaseNotesPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGenerateReleaseNotesPayloadIsCopied() {
         final GitHubGenerateReleaseNotesPayload fixture = ReleasesCatalogFixtures.generateReleaseNotesPayload();
 
         assertThat(GitHubGenerateReleaseNotesPayloadBuilder.builder(fixture).build())
@@ -24,14 +24,14 @@ class ReleasesCatalogFixturesTest {
     }
 
     @Test
-    void releaseNotesContent_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenReleaseNotesContentIsCopied() {
         final GitHubReleaseNotesContent fixture = ReleasesCatalogFixtures.releaseNotesContent();
 
         assertThat(GitHubReleaseNotesContentBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateReleaseAssetPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateReleaseAssetPayloadIsCopied() {
         final GitHubUpdateReleaseAssetPayload fixture = ReleasesCatalogFixtures.updateReleaseAssetPayload();
 
         assertThat(GitHubUpdateReleaseAssetPayloadBuilder.builder(fixture).build())
@@ -39,14 +39,14 @@ class ReleasesCatalogFixturesTest {
     }
 
     @Test
-    void updateReleasePayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateReleasePayloadIsCopied() {
         final GitHubUpdateReleasePayload fixture = ReleasesCatalogFixtures.updateReleasePayload();
 
         assertThat(GitHubUpdateReleasePayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void uploadReleaseAssetFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUploadReleaseAssetFilterIsCopied() {
         final GitHubUploadReleaseAssetFilter fixture = ReleasesCatalogFixtures.uploadReleaseAssetFilter();
 
         assertThat(GitHubUploadReleaseAssetFilterBuilder.builder(fixture).build())

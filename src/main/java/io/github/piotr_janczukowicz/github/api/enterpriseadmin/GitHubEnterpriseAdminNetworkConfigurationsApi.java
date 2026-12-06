@@ -8,16 +8,17 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubNetworkConfiguration
 import io.github.piotr_janczukowicz.github.api.common.GitHubNetworkSettings;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubResourceApi {
     private static final String PARAM_ENTERPRISE = "enterprise";
@@ -30,7 +31,7 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
             PathTemplate.of("/enterprises/{enterprise}/network-settings/{network_settings_id}");
     private static final GitHubListSpec<GitHubNetworkConfiguration> ENTERPRISE_NETWORK_CONFIGURATIONS_PAGE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubEnterpriseNetworkConfigurationsPage.class,
                     GitHubEnterpriseNetworkConfigurationsPage::networkConfigurations,
                     GitHubEnterpriseNetworkConfigurationsPage::totalCount);
@@ -70,10 +71,10 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
     @Flavors(GitHubFlavor.GHEC)
     public GitHubPage<GitHubNetworkConfiguration> listNetworkConfigurationsForEnterprise(
             final String enterprise, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("hosted-compute/list-network-configurations-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_NETWORK_CONFIGURATIONS_FOR_ENTERPRI,
                 Map.of(),
                 request,
@@ -97,7 +98,7 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
     public GitHubNetworkConfiguration createNetworkConfigurationForEnterprise(
             final String enterprise, final GitHubCreateNetworkConfigurationForEnterprisePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("hosted-compute/create-network-configuration-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -110,7 +111,7 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
      * /enterprises/{enterprise}/network-configurations/{network_configuration_id}}).
      *
      * @param enterprise the enterprise
-     * @param networkConfigurationId the network_configuration_id
+     * @param networkConfigurationId the network configuration id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code networkConfigurationId} is blank
      * @throws IOException if the transport fails
@@ -120,7 +121,7 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubNetworkConfiguration> getNetworkConfigurationForEnterprise(
             final String enterprise, final String networkConfigurationId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("hosted-compute/get-network-configuration-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(networkConfigurationId, PARAM_NETWORKCONFIGURATIONID);
         return caller.find(
@@ -133,7 +134,7 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
      * /enterprises/{enterprise}/network-configurations/{network_configuration_id}}).
      *
      * @param enterprise the enterprise
-     * @param networkConfigurationId the network_configuration_id
+     * @param networkConfigurationId the network configuration id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code networkConfigurationId} is blank
@@ -148,7 +149,7 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
             final String networkConfigurationId,
             final GitHubUpdateNetworkConfigurationForEnterprisePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("hosted-compute/update-network-configuration-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(networkConfigurationId, PARAM_NETWORKCONFIGURATIONID);
         requireNonNull(payload, "payload");
@@ -163,7 +164,7 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
      * /enterprises/{enterprise}/network-configurations/{network_configuration_id}}).
      *
      * @param enterprise the enterprise
-     * @param networkConfigurationId the network_configuration_id
+     * @param networkConfigurationId the network configuration id
      * @throws IllegalArgumentException if {@code enterprise} or {@code networkConfigurationId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -172,7 +173,7 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
     @Flavors(GitHubFlavor.GHEC)
     public void deleteNetworkConfigurationFromEnterprise(final String enterprise, final String networkConfigurationId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("hosted-compute/delete-network-configuration-from-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(networkConfigurationId, PARAM_NETWORKCONFIGURATIONID);
         caller.send(delete(GET_NETWORK_CONFIGURATION_FOR_ENTERPRISE, enterprise, networkConfigurationId));
@@ -183,7 +184,7 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
      * /enterprises/{enterprise}/network-settings/{network_settings_id}}).
      *
      * @param enterprise the enterprise
-     * @param networkSettingsId the network_settings_id
+     * @param networkSettingsId the network settings id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code networkSettingsId} is blank
      * @throws IOException if the transport fails
@@ -193,7 +194,7 @@ public final class GitHubEnterpriseAdminNetworkConfigurationsApi extends GitHubR
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubNetworkSettings> getNetworkSettingsForEnterprise(
             final String enterprise, final String networkSettingsId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("hosted-compute/get-network-settings-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(networkSettingsId, "networkSettingsId");
         return caller.find(

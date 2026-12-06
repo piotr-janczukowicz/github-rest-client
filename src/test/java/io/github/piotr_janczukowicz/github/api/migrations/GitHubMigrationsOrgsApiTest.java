@@ -66,7 +66,8 @@ class GitHubMigrationsOrgsApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubMigration.class, "migration.json") + "]"));
 
-        final GitHubPage<GitHubMigration> page = api().listForOrg("org", MigrationsCatalogFixtures.listForOrgFilter());
+        final GitHubPage<GitHubMigration> page =
+                api().listForOrg("org", MigrationsCatalogFixtures.listMigrationsForOrgFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -99,8 +100,8 @@ class GitHubMigrationsOrgsApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubMigration.class, "migration.json") + "]"));
 
-        final GitHubPage<GitHubMigration> page =
-                api().listForOrg("org", MigrationsCatalogFixtures.listForOrgFilter(), GitHubPageNumberRequest.of(2));
+        final GitHubPage<GitHubMigration> page = api().listForOrg(
+                        "org", MigrationsCatalogFixtures.listMigrationsForOrgFilter(), GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -116,7 +117,7 @@ class GitHubMigrationsOrgsApiTest {
     void listForOrg_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubMigrationsOrgsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", (GitHubListForOrgFilter) null));
+        final Throwable thrown = catchThrowable(() -> api.listForOrg("org", (GitHubListMigrationsForOrgFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -141,7 +142,7 @@ class GitHubMigrationsOrgsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -161,7 +162,8 @@ class GitHubMigrationsOrgsApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubMigration.class, "migration.json")));
 
-        final GitHubMigration result = api().startForOrg("org", MigrationsCatalogFixtures.startForOrgPayload());
+        final GitHubMigration result =
+                api().startForOrg("org", MigrationsCatalogFixtures.startMigrationForOrgPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -177,7 +179,7 @@ class GitHubMigrationsOrgsApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown =
-                catchThrowable(() -> api().startForOrg("org", MigrationsCatalogFixtures.startForOrgPayload()));
+                catchThrowable(() -> api().startForOrg("org", MigrationsCatalogFixtures.startMigrationForOrgPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -196,7 +198,7 @@ class GitHubMigrationsOrgsApiTest {
     @ValueSource(strings = {"", " "})
     void startForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubMigrationsOrgsApi api = api();
-        final GitHubStartForOrgPayload payload = MigrationsCatalogFixtures.startForOrgPayload();
+        final GitHubStartMigrationForOrgPayload payload = MigrationsCatalogFixtures.startMigrationForOrgPayload();
 
         final Throwable thrown = catchThrowable(() -> api.startForOrg(value, payload));
 
@@ -233,7 +235,7 @@ class GitHubMigrationsOrgsApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubMigration.class, "migration.json")));
 
-        api().getStatusForOrg("org", 3_000_000_000L, MigrationsCatalogFixtures.listForOrgFilter());
+        api().getStatusForOrg("org", 3_000_000_000L, MigrationsCatalogFixtures.listMigrationsForOrgFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertThat(request.uri()).hasParameter("exclude", "repositories");
@@ -428,7 +430,7 @@ class GitHubMigrationsOrgsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

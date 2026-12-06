@@ -4,18 +4,19 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubProjectApi extends GitHubResourceApi {
     private static final PathTemplate LIST_FOR_ORG = PathTemplate.of("/orgs/{org}/projectsV2");
@@ -24,7 +25,7 @@ public final class GitHubProjectApi extends GitHubResourceApi {
     private static final PathTemplate GET_FOR_USER = PathTemplate.of("/users/{username}/projectsV2/{project_number}");
     private static final JsonType<List<GitHubProject>> PROJECT_LIST_TYPE = JsonTypes.listOf(GitHubProject.class);
     private static final GitHubListSpec<GitHubProject> PROJECT_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, PROJECT_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.CURSOR), PROJECT_LIST_TYPE);
 
     public GitHubProjectApi(final GitHubCaller caller) {
         super(caller);
@@ -92,14 +93,14 @@ public final class GitHubProjectApi extends GitHubResourceApi {
         requireNotBlank(org, "org");
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_FOR_ORG, filter.toQueryParameters(), request, PROJECT_CURSOR_SPEC, org);
+        return list(LIST_FOR_ORG, filter.toQueryParameters(), request, PROJECT_CURSOR_SPEC, org);
     }
 
     /**
      * Get for org ({@code GET /orgs/{org}/projectsV2/{project_number}}).
      *
      * @param org the org
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -173,14 +174,14 @@ public final class GitHubProjectApi extends GitHubResourceApi {
         requireNotBlank(username, "username");
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(LIST_FOR_USER, filter.toQueryParameters(), request, PROJECT_CURSOR_SPEC, username);
+        return list(LIST_FOR_USER, filter.toQueryParameters(), request, PROJECT_CURSOR_SPEC, username);
     }
 
     /**
      * Get for user ({@code GET /users/{username}/projectsV2/{project_number}}).
      *
      * @param username the username
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code username} is blank
      * @throws IOException if the transport fails

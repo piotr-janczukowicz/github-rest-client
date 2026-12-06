@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.dependabot;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
 import io.github.piotr_janczukowicz.http.uri.QueryParameters;
 import io.github.piotr_janczukowicz.util.ListUtils;
@@ -11,16 +10,16 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubListAlertsForOrgFilter(
         @Nullable String classification,
         @Nullable String state,
         @Nullable String severity,
         @Nullable String ecosystem,
-        @JsonProperty("package") @Nullable String packages,
+        @JsonProperty("package") @Nullable String packageValue,
         @Nullable String epssPercentage,
         @Nullable String artifactRegistryUrl,
         @Nullable String artifactRegistry,
+
         @Nullable List<String> has,
         @Nullable String assignee,
         @Nullable String runtimeRisk,
@@ -42,7 +41,7 @@ public record GitHubListAlertsForOrgFilter(
                 .text("state", state)
                 .text("severity", severity)
                 .text("ecosystem", ecosystem)
-                .text("package", packages)
+                .text("package", packageValue)
                 .text("epss_percentage", epssPercentage)
                 .text("artifact_registry_url", artifactRegistryUrl)
                 .text("artifact_registry", artifactRegistry)

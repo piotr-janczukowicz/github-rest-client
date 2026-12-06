@@ -139,7 +139,7 @@ class GitHubDeploymentsProtectionRulesApiIntegrationTest {
 
         final List<GitHubCustomDeploymentRuleApp> once =
                 DeploymentsCatalogFixtures.customDeploymentRuleIntegrationsPage()
-                        .availableCustomDeploymentRuleIntegrations();
+                        .availableCustomDeploymentProtectionRuleIntegrations();
         assertThat(items)
                 .containsExactlyElementsOf(
                         Stream.concat(once.stream(), once.stream()).toList());

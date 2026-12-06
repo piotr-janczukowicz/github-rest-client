@@ -26,7 +26,7 @@ public final class GitHubCopilotTeamCustomizationsApi extends GitHubResourceApi 
      * Get copilot team customizations ({@code GET /orgs/{org}/teams/{team_slug}/copilot/customizations}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
@@ -37,7 +37,7 @@ public final class GitHubCopilotTeamCustomizationsApi extends GitHubResourceApi 
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubGetCopilotTeamCustomizationsResponse> getCopilotTeamCustomizations(
             final String org, final String teamSlug) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-copilot-team-customizations", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         return caller.find(
@@ -48,7 +48,7 @@ public final class GitHubCopilotTeamCustomizationsApi extends GitHubResourceApi 
      * Set copilot team customizations ({@code PUT /orgs/{org}/teams/{team_slug}/copilot/customizations}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
@@ -63,7 +63,7 @@ public final class GitHubCopilotTeamCustomizationsApi extends GitHubResourceApi 
     public GitHubSetCopilotTeamCustomizationsResponse setCopilotTeamCustomizations(
             final String org, final String teamSlug, final GitHubSetCopilotTeamCustomizationsPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/set-copilot-team-customizations", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         requireNonNull(payload, "payload");
@@ -76,7 +76,7 @@ public final class GitHubCopilotTeamCustomizationsApi extends GitHubResourceApi 
      * Delete copilot team customizations ({@code DELETE /orgs/{org}/teams/{team_slug}/copilot/customizations}).
      *
      * @param org the org
-     * @param teamSlug the team_slug
+     * @param teamSlug the team slug
      * @throws IllegalArgumentException if {@code org} or {@code teamSlug} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -85,7 +85,7 @@ public final class GitHubCopilotTeamCustomizationsApi extends GitHubResourceApi 
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteCopilotTeamCustomizations(final String org, final String teamSlug) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/delete-copilot-team-customizations", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(teamSlug, PARAM_TEAMSLUG);
         caller.send(delete(GET_COPILOT_TEAM_CUSTOMIZATIONS, org, teamSlug));

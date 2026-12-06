@@ -70,7 +70,8 @@ All walks start from a 16 MiB heap. The per-item figures for the 10-page walks i
 
 By default a client sends one request at a time (see [Concurrency and pacing](https://github.com/piotr-janczukowicz/github-client/blob/main/docs/guide/rate-limiting.md#concurrency-and-pacing)). Its throughput
 therefore stays flat however many threads share it: about 5,700 to 5,900 small `GET`s per second here. Raising
-`maxConcurrentRequests` raises throughput until the machine is saturated. Threads waiting for a request slot hold little
+`maxConcurrentRequests`, with `GitHubClientConfiguration.builder().transport(t -> t.maxConcurrentRequests(4))`, raises
+throughput until the machine is saturated. Threads waiting for a request slot hold little
 memory, and 1,000 virtual threads ran without pinning events.
 
 <details>

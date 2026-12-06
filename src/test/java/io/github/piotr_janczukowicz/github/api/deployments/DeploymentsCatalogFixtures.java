@@ -10,7 +10,9 @@ import java.util.Map;
 
 public final class DeploymentsCatalogFixtures {
 
-    private DeploymentsCatalogFixtures() {}
+    private DeploymentsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCreateDeploymentBranchPolicyPayload createDeploymentBranchPolicyPayload() {
         return GitHubCreateDeploymentBranchPolicyPayloadBuilder.builder()
@@ -79,7 +81,7 @@ public final class DeploymentsCatalogFixtures {
     public static GitHubCustomDeploymentRuleIntegrationsPage customDeploymentRuleIntegrationsPage() {
         return GitHubCustomDeploymentRuleIntegrationsPageBuilder.builder()
                 .totalCount(1)
-                .availableCustomDeploymentRuleIntegrations(List.of(customDeploymentRuleApp()))
+                .availableCustomDeploymentProtectionRuleIntegrations(List.of(customDeploymentRuleApp()))
                 .build();
     }
 

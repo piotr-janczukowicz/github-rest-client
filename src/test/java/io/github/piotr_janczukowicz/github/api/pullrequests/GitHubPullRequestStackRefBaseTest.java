@@ -12,7 +12,7 @@ class GitHubPullRequestStackRefBaseTest {
     @Test
     void constructor_shouldRefuseNull_whenRefIsNull() {
         final GitHubPullRequestStackRefBaseBuilder builder = GitHubPullRequestStackRefBaseBuilder.builder(
-                        PullrequestsCatalogFixtures.pullRequestStackRefBase())
+                        PullRequestsCatalogFixtures.pullRequestStackRefBase())
                 .ref(null);
 
         final Throwable thrown = catchThrowable(builder::build);

@@ -8,6 +8,7 @@ public enum GitHubJobStepStatus {
     QUEUED("queued"),
     IN_PROGRESS("in_progress"),
     COMPLETED("completed"),
+    PENDING("pending"),
     UNRECOGNIZED("unrecognized");
 
     private static final EnumUtils.ValueIndex<GitHubJobStepStatus> VALUE_INDEX =

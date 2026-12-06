@@ -228,7 +228,7 @@ class GitHubChecksRunsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -301,8 +301,8 @@ class GitHubChecksRunsApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubCheckRunsPage.class, "check-runs-page.json")));
 
-        final GitHubPage<GitHubCheckRun> page =
-                api().listForSuite("owner", "repo", 3_000_000_000L, ChecksCatalogFixtures.listForSuiteFilter());
+        final GitHubPage<GitHubCheckRun> page = api().listForSuite(
+                        "owner", "repo", 3_000_000_000L, ChecksCatalogFixtures.listCheckRunsForSuiteFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -346,7 +346,7 @@ class GitHubChecksRunsApiTest {
                         "owner",
                         "repo",
                         3_000_000_000L,
-                        ChecksCatalogFixtures.listForSuiteFilter(),
+                        ChecksCatalogFixtures.listCheckRunsForSuiteFilter(),
                         GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
@@ -367,7 +367,7 @@ class GitHubChecksRunsApiTest {
         final GitHubChecksRunsApi api = api();
 
         final Throwable thrown = catchThrowable(
-                () -> api.listForSuite("owner", "repo", 3_000_000_000L, (GitHubListForSuiteFilter) null));
+                () -> api.listForSuite("owner", "repo", 3_000_000_000L, (GitHubListCheckRunsForSuiteFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -393,7 +393,7 @@ class GitHubChecksRunsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -433,7 +433,7 @@ class GitHubChecksRunsApiTest {
                 .thenReturn(response(200, FileUtils.readString(GitHubCheckRunsPage.class, "check-runs-page.json")));
 
         final GitHubPage<GitHubCheckRun> page =
-                api().listForRef("owner", "repo", "ref", ChecksCatalogFixtures.listForRefFilter());
+                api().listForRef("owner", "repo", "ref", ChecksCatalogFixtures.listCheckRunsForRefFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -476,7 +476,7 @@ class GitHubChecksRunsApiTest {
                         "owner",
                         "repo",
                         "ref",
-                        ChecksCatalogFixtures.listForRefFilter(),
+                        ChecksCatalogFixtures.listCheckRunsForRefFilter(),
                         GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
@@ -497,7 +497,7 @@ class GitHubChecksRunsApiTest {
         final GitHubChecksRunsApi api = api();
 
         final Throwable thrown =
-                catchThrowable(() -> api.listForRef("owner", "repo", "ref", (GitHubListForRefFilter) null));
+                catchThrowable(() -> api.listForRef("owner", "repo", "ref", (GitHubListCheckRunsForRefFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -522,7 +522,7 @@ class GitHubChecksRunsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

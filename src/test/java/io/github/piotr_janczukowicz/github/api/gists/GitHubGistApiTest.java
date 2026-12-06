@@ -13,7 +13,6 @@ import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundExcept
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubSinceRequest;
 import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
@@ -52,6 +51,7 @@ class GitHubGistApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -61,12 +61,13 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> page = api().list(GistsCatalogFixtures.listFilter());
+        final GitHubPage<GitHubBaseGist> page = api().list(GistsCatalogFixtures.listGistsFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
@@ -77,14 +78,14 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> page = api().list(GitHubSinceRequest.of(2));
+        final GitHubPage<GitHubBaseGist> page = api().list(GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -93,14 +94,16 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> page = api().list(GistsCatalogFixtures.listFilter(), GitHubSinceRequest.of(2));
+        final GitHubPage<GitHubBaseGist> page =
+                api().list(GistsCatalogFixtures.listGistsFilter(), GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
     }
 
@@ -108,7 +111,7 @@ class GitHubGistApiTest {
     void list_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubGistApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.list((GitHubListFilter) null));
+        final Throwable thrown = catchThrowable(() -> api.list((GitHubListGistsFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -127,13 +130,13 @@ class GitHubGistApiTest {
     @Test
     void list_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubGistApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown = catchThrowable(() -> api.list(request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -142,7 +145,7 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubGistSimple.class, "gist-simple.json")));
 
-        final GitHubGistSimple result = api().create(GistsCatalogFixtures.createPayload());
+        final GitHubGistSimple result = api().create(GistsCatalogFixtures.createGistPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -157,7 +160,7 @@ class GitHubGistApiTest {
     void create_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> api().create(GistsCatalogFixtures.createPayload()));
+        final Throwable thrown = catchThrowable(() -> api().create(GistsCatalogFixtures.createGistPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -183,6 +186,7 @@ class GitHubGistApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/public");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -192,12 +196,13 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> page = api().listPublic(GistsCatalogFixtures.listPublicFilter());
+        final GitHubPage<GitHubBaseGist> page = api().listPublic(GistsCatalogFixtures.listPublicGistsFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/public");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
@@ -208,14 +213,14 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> page = api().listPublic(GitHubSinceRequest.of(2));
+        final GitHubPage<GitHubBaseGist> page = api().listPublic(GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/public");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -225,14 +230,15 @@ class GitHubGistApiTest {
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
         final GitHubPage<GitHubBaseGist> page =
-                api().listPublic(GistsCatalogFixtures.listPublicFilter(), GitHubSinceRequest.of(2));
+                api().listPublic(GistsCatalogFixtures.listPublicGistsFilter(), GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/public");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
     }
 
@@ -240,7 +246,7 @@ class GitHubGistApiTest {
     void listPublic_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubGistApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.listPublic((GitHubListPublicFilter) null));
+        final Throwable thrown = catchThrowable(() -> api.listPublic((GitHubListPublicGistsFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -259,13 +265,13 @@ class GitHubGistApiTest {
     @Test
     void listPublic_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubGistApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown = catchThrowable(() -> api.listPublic(request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -280,6 +286,7 @@ class GitHubGistApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/starred");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -295,6 +302,7 @@ class GitHubGistApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/starred");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
@@ -305,14 +313,14 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> page = api().listStarred(GitHubSinceRequest.of(2));
+        final GitHubPage<GitHubBaseGist> page = api().listStarred(GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/starred");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -322,14 +330,15 @@ class GitHubGistApiTest {
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
         final GitHubPage<GitHubBaseGist> page =
-                api().listStarred(GistsCatalogFixtures.listStarredFilter(), GitHubSinceRequest.of(2));
+                api().listStarred(GistsCatalogFixtures.listStarredFilter(), GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /gists/starred");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
     }
 
@@ -356,13 +365,13 @@ class GitHubGistApiTest {
     @Test
     void listStarred_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubGistApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown = catchThrowable(() -> api.listStarred(request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -406,7 +415,7 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubGistSimple.class, "gist-simple.json")));
 
-        final GitHubGistSimple result = api().update("gist_id", GistsCatalogFixtures.updatePayload());
+        final GitHubGistSimple result = api().update("gist_id", GistsCatalogFixtures.updateGistPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -421,7 +430,8 @@ class GitHubGistApiTest {
     void update_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() -> api().update("gist_id", GistsCatalogFixtures.updatePayload()));
+        final Throwable thrown =
+                catchThrowable(() -> api().update("gist_id", GistsCatalogFixtures.updateGistPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -440,7 +450,7 @@ class GitHubGistApiTest {
     @ValueSource(strings = {"", " "})
     void update_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubGistApi api = api();
-        final GitHubUpdatePayload payload = GistsCatalogFixtures.updatePayload();
+        final GitHubUpdateGistPayload payload = GistsCatalogFixtures.updateGistPayload();
 
         final Throwable thrown = catchThrowable(() -> api.update(value, payload));
 
@@ -534,7 +544,7 @@ class GitHubGistApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -602,7 +612,7 @@ class GitHubGistApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -793,6 +803,7 @@ class GitHubGistApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/gists");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -802,12 +813,14 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> page = api().listForUser("username", GistsCatalogFixtures.listForUserFilter());
+        final GitHubPage<GitHubBaseGist> page =
+                api().listForUser("username", GistsCatalogFixtures.listGistsForUserFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/gists");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
@@ -818,14 +831,14 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> page = api().listForUser("username", GitHubSinceRequest.of(2));
+        final GitHubPage<GitHubBaseGist> page = api().listForUser("username", GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/gists");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -834,15 +847,16 @@ class GitHubGistApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubBaseGist.class, "base-gist.json") + "]"));
 
-        final GitHubPage<GitHubBaseGist> page =
-                api().listForUser("username", GistsCatalogFixtures.listForUserFilter(), GitHubSinceRequest.of(2));
+        final GitHubPage<GitHubBaseGist> page = api().listForUser(
+                        "username", GistsCatalogFixtures.listGistsForUserFilter(), GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.baseGist());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /users/username/gists");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
     }
 
@@ -850,7 +864,7 @@ class GitHubGistApiTest {
     void listForUser_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubGistApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.listForUser("username", (GitHubListForUserFilter) null));
+        final Throwable thrown = catchThrowable(() -> api.listForUser("username", (GitHubListGistsForUserFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -869,13 +883,13 @@ class GitHubGistApiTest {
     @Test
     void listForUser_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubGistApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown = catchThrowable(() -> api.listForUser("username", request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

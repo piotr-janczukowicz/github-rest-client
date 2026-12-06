@@ -41,7 +41,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     /**
      * List custom roles ({@code GET /organizations/{organization_id}/custom_roles}).
      *
-     * @param organizationId the organization_id
+     * @param organizationId the organization id
      * @throws UnsupportedOperationException always: the operation has been removed
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
      *     {@code GHES}
@@ -50,7 +50,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     @Deprecated(since = "2023-02-15")
     public void listCustomRoles(final String organizationId) {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("orgs/list-custom-roles", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         throw new UnsupportedOperationException(REMOVED_MESSAGE);
     }
 
@@ -67,7 +67,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubListCustomRepoRolesResponse listCustomRepoRoles(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("orgs/list-custom-repo-roles", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(get(LIST_CUSTOM_REPO_ROLES, org), GitHubListCustomRepoRolesResponse.class);
     }
@@ -88,7 +88,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubOrganizationCustomRepositoryRole createCustomRepoRole(
             final String org, final GitHubCreateCustomRepoRolePayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("orgs/create-custom-repo-role", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -99,7 +99,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
      * Get custom repo role ({@code GET /orgs/{org}/custom-repository-roles/{role_id}}).
      *
      * @param org the org
-     * @param roleId the role_id
+     * @param roleId the role id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -110,7 +110,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubOrganizationCustomRepositoryRole> getCustomRepoRole(final String org, final long roleId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("orgs/get-custom-repo-role", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         return caller.find(get(GET_CUSTOM_REPO_ROLE, org, roleId), GitHubOrganizationCustomRepositoryRole.class);
     }
@@ -119,7 +119,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
      * Update custom repo role ({@code PATCH /orgs/{org}/custom-repository-roles/{role_id}}).
      *
      * @param org the org
-     * @param roleId the role_id
+     * @param roleId the role id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -132,7 +132,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubOrganizationCustomRepositoryRole updateCustomRepoRole(
             final String org, final long roleId, final GitHubUpdateCustomRepoRolePayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("orgs/update-custom-repo-role", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -144,7 +144,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
      * Delete custom repo role ({@code DELETE /orgs/{org}/custom-repository-roles/{role_id}}).
      *
      * @param org the org
-     * @param roleId the role_id
+     * @param roleId the role id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -153,7 +153,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void deleteCustomRepoRole(final String org, final long roleId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("orgs/delete-custom-repo-role", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(GET_CUSTOM_REPO_ROLE, org, roleId));
     }
@@ -175,7 +175,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     @Deprecated(since = SINCE_2023_03_06)
     public GitHubOrganizationCustomRepositoryRole createCustomRole(
             final String org, final GitHubCreateCustomRolePayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/create-custom-role", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -186,7 +186,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
      * Get custom role ({@code GET /orgs/{org}/custom_roles/{role_id}}).
      *
      * @param org the org
-     * @param roleId the role_id
+     * @param roleId the role id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -198,7 +198,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     @Deprecated(since = SINCE_2023_03_06)
     public Optional<GitHubOrganizationCustomRepositoryRole> getCustomRole(final String org, final long roleId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/get-custom-role", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.find(get(GET_CUSTOM_ROLE, org, roleId), GitHubOrganizationCustomRepositoryRole.class);
     }
@@ -207,7 +207,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
      * Update custom role ({@code PATCH /orgs/{org}/custom_roles/{role_id}}).
      *
      * @param org the org
-     * @param roleId the role_id
+     * @param roleId the role id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -221,7 +221,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     @Deprecated(since = SINCE_2023_03_06)
     public GitHubOrganizationCustomRepositoryRole updateCustomRole(
             final String org, final long roleId, final GitHubUpdateCustomRolePayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/update-custom-role", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -233,7 +233,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
      * Delete custom role ({@code DELETE /orgs/{org}/custom_roles/{role_id}}).
      *
      * @param org the org
-     * @param roleId the role_id
+     * @param roleId the role id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -243,7 +243,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     @Deprecated(since = SINCE_2023_03_06)
     public void deleteCustomRole(final String org, final long roleId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/delete-custom-role", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(GET_CUSTOM_ROLE, org, roleId));
     }
@@ -262,7 +262,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     @Deprecated(since = SINCE_2023_03_06)
     public List<GitHubRepositoryFineGrainedPermission> listFineGrainedPermissions(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-fine-grained-permissions", GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(get(LIST_FINE_GRAINED_PERMISSIONS, org), REPOSITORY_FINE_GRAINED_PERMISSION_LIST_TYPE);
     }
@@ -281,7 +281,7 @@ public final class GitHubOrganizationsCustomRolesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public List<GitHubRepositoryFineGrainedPermission> listRepoFineGrainedPermissions(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("orgs/list-repo-fine-grained-permissions", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(get(LIST_REPO_FINE_GRAINED_PERMISSIONS, org), REPOSITORY_FINE_GRAINED_PERMISSION_LIST_TYPE);
     }

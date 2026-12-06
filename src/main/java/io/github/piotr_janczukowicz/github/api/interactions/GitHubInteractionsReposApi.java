@@ -48,7 +48,7 @@ public final class GitHubInteractionsReposApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubInteractionLimitResponse> getRestrictionsForRepo(final String owner, final String repo)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/get-restrictions-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetchExcept(get(GET_RESTRICTIONS_FOR_REPO, owner, repo), GitHubInteractionLimitResponse.class);
@@ -72,7 +72,7 @@ public final class GitHubInteractionsReposApi extends GitHubResourceApi {
     @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubInteractionLimitResponse setRestrictionsForRepo(
             final String owner, final String repo, final GitHubInteractionLimit payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/set-restrictions-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -94,7 +94,7 @@ public final class GitHubInteractionsReposApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void removeRestrictionsForRepo(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/remove-restrictions-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(delete(GET_RESTRICTIONS_FOR_REPO, owner, repo));
@@ -115,7 +115,7 @@ public final class GitHubInteractionsReposApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubSimpleUser> getPullRequestBypassListForRepo(final String owner, final String repo)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/get-pull-request-bypass-list-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(get(GET_PULL_REQUEST_BYPASS_LIST_FOR_REPO, owner, repo), SIMPLE_USER_LIST_TYPE);
@@ -138,7 +138,7 @@ public final class GitHubInteractionsReposApi extends GitHubResourceApi {
     public void setPullRequestBypassListForRepo(
             final String owner, final String repo, final GitHubInteractionLimitPullRequestBypassList payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/set-pull-request-bypass-list-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -163,7 +163,7 @@ public final class GitHubInteractionsReposApi extends GitHubResourceApi {
     public void removePullRequestBypassListForRepo(
             final String owner, final String repo, final GitHubInteractionLimitPullRequestBypassList payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/remove-pull-request-bypass-list-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -185,7 +185,7 @@ public final class GitHubInteractionsReposApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPullRequestCreationCap getPullRequestCreationCapForRepo(final String owner, final String repo)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/get-pull-request-creation-cap-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(
@@ -211,7 +211,7 @@ public final class GitHubInteractionsReposApi extends GitHubResourceApi {
     public GitHubPullRequestCreationCap updatePullRequestCreationCapForRepo(
             final String owner, final String repo, final GitHubUpdatePullRequestCreationCapForOrgPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/update-pull-request-creation-cap-for-repo", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);

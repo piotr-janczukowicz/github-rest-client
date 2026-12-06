@@ -9,10 +9,11 @@ import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     private static final String PARAM_COSTCENTERID = "costCenterId";
@@ -61,7 +62,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubGetAllCostCenters getAllCostCenters(
             final String enterprise, final GitHubGetAllCostCentersFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-all-cost-centers", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, "filter");
         return caller.fetch(
@@ -84,7 +85,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubCreateCostCenterResponse createCostCenter(
             final String enterprise, final GitHubCreateCostCenterPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/create-cost-center", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -106,7 +107,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubBillingCostCenterMembership getCostCenterMembership(
             final String enterprise, final GitHubGetCostCenterMembershipFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-cost-center-membership", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, "filter");
         return caller.fetch(
@@ -118,7 +119,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
      * Get cost center ({@code GET /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
      *
      * @param enterprise the enterprise
-     * @param costCenterId the cost_center_id
+     * @param costCenterId the cost center id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
      * @throws IOException if the transport fails
@@ -135,7 +136,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
      * Get cost center ({@code GET /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
      *
      * @param enterprise the enterprise
-     * @param costCenterId the cost_center_id
+     * @param costCenterId the cost center id
      * @param request the page to start at
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
@@ -147,13 +148,13 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubGetCostCenter> getCostCenter(
             final String enterprise, final String costCenterId, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/get-cost-center", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(costCenterId, PARAM_COSTCENTERID);
         requireNonNull(request, "request");
         return caller.find(
                 caller.pageParameters(
-                        get(GET_COST_CENTER, enterprise, costCenterId), request, GitHubPageRequestKindValidators.PAGE),
+                        get(GET_COST_CENTER, enterprise, costCenterId), request, Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubGetCostCenter.class);
     }
 
@@ -161,7 +162,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
      * Update cost center ({@code PATCH /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
      *
      * @param enterprise the enterprise
-     * @param costCenterId the cost_center_id
+     * @param costCenterId the cost center id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
@@ -174,7 +175,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     public GitHubUpdateCostCenter updateCostCenter(
             final String enterprise, final String costCenterId, final GitHubUpdateCostCenterPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/update-cost-center", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(costCenterId, PARAM_COSTCENTERID);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -186,7 +187,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
      * Delete cost center ({@code DELETE /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}}).
      *
      * @param enterprise the enterprise
-     * @param costCenterId the cost_center_id
+     * @param costCenterId the cost center id
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
      * @throws IOException if the transport fails
@@ -196,7 +197,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubDeleteCostCenter deleteCostCenter(final String enterprise, final String costCenterId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/delete-cost-center", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(costCenterId, PARAM_COSTCENTERID);
         return caller.fetch(delete(GET_COST_CENTER, enterprise, costCenterId), GitHubDeleteCostCenter.class);
@@ -207,7 +208,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}/resource}).
      *
      * @param enterprise the enterprise
-     * @param costCenterId the cost_center_id
+     * @param costCenterId the cost center id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
@@ -220,7 +221,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     public GitHubAddResourceToCostCenterResponse addResourceToCostCenter(
             final String enterprise, final String costCenterId, final GitHubAddResourceToCostCenterPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/add-resource-to-cost-center", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(costCenterId, PARAM_COSTCENTERID);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -234,7 +235,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
      * /enterprises/{enterprise}/settings/billing/cost-centers/{cost_center_id}/resource}).
      *
      * @param enterprise the enterprise
-     * @param costCenterId the cost_center_id
+     * @param costCenterId the cost center id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code costCenterId} is blank
@@ -247,7 +248,7 @@ public final class GitHubBillingCostCentersApi extends GitHubResourceApi {
     public GitHubRemoveResourceFromCostCenterResponse removeResourceFromCostCenter(
             final String enterprise, final String costCenterId, final GitHubRemoveResourceFromCostCenterPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("billing/remove-resource-from-cost-center", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(costCenterId, PARAM_COSTCENTERID);
         requireNonNull(payload, PARAM_PAYLOAD);

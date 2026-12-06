@@ -9,21 +9,21 @@ import org.junit.jupiter.api.Test;
 class CollaboratorsCatalogFixturesTest {
 
     @Test
-    void addCollaboratorPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddCollaboratorPayloadIsCopied() {
         final GitHubAddCollaboratorPayload fixture = CollaboratorsCatalogFixtures.addCollaboratorPayload();
 
         assertThat(GitHubAddCollaboratorPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void collaborator_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCollaboratorIsCopied() {
         final GitHubCollaborator fixture = CollaboratorsCatalogFixtures.collaborator();
 
         assertThat(GitHubCollaboratorBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void collaboratorPermissions_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCollaboratorPermissionsIsCopied() {
         final GitHubCollaboratorPermissions fixture = CollaboratorsCatalogFixtures.collaboratorPermissions();
 
         assertThat(GitHubCollaboratorPermissionsBuilder.builder(fixture).build())
@@ -31,7 +31,7 @@ class CollaboratorsCatalogFixturesTest {
     }
 
     @Test
-    void listCollaboratorsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListCollaboratorsFilterIsCopied() {
         final GitHubListCollaboratorsFilter fixture = CollaboratorsCatalogFixtures.listCollaboratorsFilter();
 
         assertThat(GitHubListCollaboratorsFilterBuilder.builder(fixture).build())
@@ -39,7 +39,7 @@ class CollaboratorsCatalogFixturesTest {
     }
 
     @Test
-    void repositoryCollaboratorPermission_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryCollaboratorPermissionIsCopied() {
         final GitHubRepositoryCollaboratorPermission fixture =
                 CollaboratorsCatalogFixtures.repositoryCollaboratorPermission();
 
@@ -49,14 +49,14 @@ class CollaboratorsCatalogFixturesTest {
     }
 
     @Test
-    void repositoryInvitation_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepositoryInvitationIsCopied() {
         final GitHubRepositoryInvitation fixture = CollaboratorsCatalogFixtures.repositoryInvitation();
 
         assertThat(GitHubRepositoryInvitationBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateRepositoryInvitationPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateRepositoryInvitationPayloadIsCopied() {
         final GitHubUpdateRepositoryInvitationPayload fixture =
                 CollaboratorsCatalogFixtures.updateRepositoryInvitationPayload();
 

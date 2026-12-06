@@ -7,9 +7,9 @@ import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleRepository;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -66,7 +66,7 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubMigration> listForAuthenticatedUser(final GitHubPageRequest request) throws IOException {
         requireNonNull(request, "request");
-        return pageList(LIST_FOR_AUTHENTICATED_USER, Map.of(), request, MIGRATION_SPEC);
+        return list(LIST_FOR_AUTHENTICATED_USER, Map.of(), request, MIGRATION_SPEC);
     }
 
     /**
@@ -78,7 +78,7 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubMigration startForAuthenticatedUser(final GitHubStartForAuthenticatedUserPayload payload)
+    public GitHubMigration startForAuthenticatedUser(final GitHubStartMigrationForAuthenticatedUserPayload payload)
             throws IOException {
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(post(LIST_FOR_AUTHENTICATED_USER), payload), GitHubMigration.class);
@@ -87,7 +87,7 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
     /**
      * Get status for authenticated user ({@code GET /user/migrations/{migration_id}}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -102,7 +102,7 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
     /**
      * Get status for authenticated user ({@code GET /user/migrations/{migration_id}}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws NullPointerException if {@code filter} is {@code null}
@@ -114,7 +114,7 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubMigration> getStatusForAuthenticatedUser(
             final long migrationId, final GitHubGetStatusForAuthenticatedUserFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/get-status-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNonNull(filter, "filter");
         return caller.find(
                 get(GET_STATUS_FOR_AUTHENTICATED_USER, migrationId).withQuery(filter.toQueryParameters()),
@@ -124,7 +124,7 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
     /**
      * Get archive for authenticated user ({@code GET /user/migrations/{migration_id}/archive}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @return the location GitHub redirects to
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -136,8 +136,10 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
     /**
      * Get archive for authenticated user ({@code GET /user/migrations/{migration_id}/archive}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
+     * @param out the stream to write the content to
      * @return the number of bytes written
+     * @throws NullPointerException if {@code out} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -149,8 +151,10 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
     /**
      * Get archive for authenticated user ({@code GET /user/migrations/{migration_id}/archive}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
+     * @param target the file to write the content to
      * @return the file that was written
+     * @throws NullPointerException if {@code target} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -162,7 +166,7 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
     /**
      * Delete archive for authenticated user ({@code DELETE /user/migrations/{migration_id}/archive}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
@@ -170,15 +174,15 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteArchiveForAuthenticatedUser(final long migrationId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/delete-archive-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         caller.send(delete(GET_ARCHIVE_FOR_AUTHENTICATED_USER, migrationId));
     }
 
     /**
      * Unlock repo for authenticated user ({@code DELETE /user/migrations/{migration_id}/repos/{repo_name}/lock}).
      *
-     * @param migrationId the migration_id
-     * @param repoName the repo_name
+     * @param migrationId the migration id
+     * @param repoName the repo name
      * @throws IllegalArgumentException if {@code repoName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -187,7 +191,7 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void unlockRepoForAuthenticatedUser(final long migrationId, final String repoName) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/unlock-repo-for-authenticated-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(repoName, "repoName");
         caller.send(delete(UNLOCK_REPO_FOR_AUTHENTICATED_USER, migrationId, repoName));
     }
@@ -195,7 +199,7 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
     /**
      * List repos for authenticated user ({@code GET /user/migrations/{migration_id}/repositories}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @return the first page; the others are requested when they are asked for
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -207,7 +211,7 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
     /**
      * List repos for authenticated user ({@code GET /user/migrations/{migration_id}/repositories}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws NullPointerException if {@code request} is {@code null}
@@ -217,6 +221,6 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
     public GitHubPage<GitHubSimpleRepository> listReposForAuthenticatedUser(
             final long migrationId, final GitHubPageRequest request) throws IOException {
         requireNonNull(request, "request");
-        return pageList(LIST_REPOS_FOR_AUTHENTICATED_USER, Map.of(), request, SIMPLE_REPOSITORY_SPEC, migrationId);
+        return list(LIST_REPOS_FOR_AUTHENTICATED_USER, Map.of(), request, SIMPLE_REPOSITORY_SPEC, migrationId);
     }
 }

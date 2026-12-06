@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -35,8 +35,8 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
             JsonTypes.listOf(GitHubPorterAuthor.class);
     private static final JsonType<List<GitHubPorterLargeFile>> PORTER_LARGE_FILE_LIST_TYPE =
             JsonTypes.listOf(GitHubPorterLargeFile.class);
-    private static final GitHubListSpec<GitHubPorterAuthor> PORTER_AUTHOR_SINCE_SPEC =
-            GitHubListSpec.since(PORTER_AUTHOR_LIST_TYPE);
+    private static final GitHubListSpec<GitHubPorterAuthor> PORTER_AUTHOR_SINCE_UNSIZED_SPEC =
+            GitHubListSpec.since(PORTER_AUTHOR_LIST_TYPE).withoutPerPage();
 
     public GitHubMigrationsSourceImportsApi(final GitHubCaller caller) {
         super(caller);
@@ -58,7 +58,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     @Deprecated(since = SINCE_2023_10_12)
     public Optional<GitHubImport> getImportStatus(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/get-import-status", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.find(get(GET_IMPORT_STATUS, owner, repo), GitHubImport.class);
@@ -83,7 +83,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
     @Deprecated(since = SINCE_2023_10_12)
     public GitHubImport startImport(final String owner, final String repo, final GitHubStartImportPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/start-import", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -109,7 +109,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
     @Deprecated(since = SINCE_2023_10_12)
     public GitHubImport updateImport(final String owner, final String repo, final GitHubUpdateImportPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/update-import", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -132,7 +132,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     @Deprecated(since = SINCE_2023_10_12)
     public GitHubImport updateImport(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/update-import", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(patch(GET_IMPORT_STATUS, owner, repo), GitHubImport.class);
@@ -153,7 +153,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     @Deprecated(since = SINCE_2023_10_12)
     public void cancelImport(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/cancel-import", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(delete(GET_IMPORT_STATUS, owner, repo));
@@ -197,11 +197,11 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
     @Deprecated(since = SINCE_2023_10_12)
     public GitHubPage<GitHubPorterAuthor> getCommitAuthors(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/get-commit-authors", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(GET_COMMIT_AUTHORS, Map.of(), request, PORTER_AUTHOR_SINCE_SPEC, owner, repo);
+        return list(GET_COMMIT_AUTHORS, Map.of(), request, PORTER_AUTHOR_SINCE_UNSIZED_SPEC, owner, repo);
     }
 
     /**
@@ -209,7 +209,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param authorId the author_id
+     * @param authorId the author id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -225,7 +225,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
     public GitHubPorterAuthor mapCommitAuthor(
             final String owner, final String repo, final long authorId, final GitHubMapCommitAuthorPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/map-commit-author", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -238,7 +238,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param authorId the author_id
+     * @param authorId the author id
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -251,7 +251,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
     @Deprecated(since = SINCE_2023_10_12)
     public GitHubPorterAuthor mapCommitAuthor(final String owner, final String repo, final long authorId)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/map-commit-author", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(patch(MAP_COMMIT_AUTHOR, owner, repo, authorId), GitHubPorterAuthor.class);
@@ -273,7 +273,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     @Deprecated(since = SINCE_2023_10_12)
     public List<GitHubPorterLargeFile> getLargeFiles(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/get-large-files", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(get(GET_LARGE_FILES, owner, repo), PORTER_LARGE_FILE_LIST_TYPE);
@@ -299,7 +299,7 @@ public final class GitHubMigrationsSourceImportsApi extends GitHubResourceApi {
     @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubImport setLfsPreference(
             final String owner, final String repo, final GitHubSetLfsPreferencePayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("migrations/set-lfs-preference", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);

@@ -3,7 +3,6 @@ package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.api.common.GitHubEnterpriseTeam;
 import io.github.piotr_janczukowicz.github.api.common.GitHubUserViewType;
@@ -14,7 +13,6 @@ import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Flavors(GitHubFlavor.GHEC)
-@RecordBuilder
 public record GitHubEnterpriseUserRoleAssignment(
         @Nullable String name,
         @Nullable String email,
@@ -38,7 +36,6 @@ public record GitHubEnterpriseUserRoleAssignment(
         boolean siteAdmin,
 
         @Nullable Instant starredAt,
-
         @Nullable GitHubUserViewType userViewType,
         @Nullable GitHubEnterpriseRoleAssignment assignment,
         @Nullable List<GitHubEnterpriseTeam> inheritedFrom) {

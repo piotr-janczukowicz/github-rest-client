@@ -25,9 +25,9 @@ class GitHubTeamsApiTest {
         final GitHubCaller caller = GitHubApiTestClients.caller(HttpTransportMocks.mock());
         final GitHubTeamsApi target = new GitHubTeamsApi(caller);
 
-        final List<Object> first = List.of(target.team(), target.members(), target.externalGroups(), target.teamSync());
+        final List<Object> first = List.of(target.team(), target.externalGroups(), target.members(), target.teamSync());
         final List<Object> second =
-                List.of(target.team(), target.members(), target.externalGroups(), target.teamSync());
+                List.of(target.team(), target.externalGroups(), target.members(), target.teamSync());
 
         assertThat(second)
                 .usingElementComparator((left, right) -> left == right ? 0 : 1)

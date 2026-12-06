@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -102,11 +102,11 @@ public final class GitHubEnterpriseAdminOrgPreReceiveHooksApi extends GitHubReso
     public GitHubPage<GitHubOrgPreReceiveHook> listPreReceiveHooksForOrg(
             final String org, final GitHubListPreReceiveHooksForOrgFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/list-pre-receive-hooks-for-org", GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_PRE_RECEIVE_HOOKS_FOR_ORG, filter.toQueryParameters(), request, ORG_PRE_RECEIVE_HOOK_SPEC, org);
     }
 
@@ -114,7 +114,7 @@ public final class GitHubEnterpriseAdminOrgPreReceiveHooksApi extends GitHubReso
      * Get pre receive hook for org ({@code GET /orgs/{org}/pre-receive-hooks/{pre_receive_hook_id}}).
      *
      * @param org the org
-     * @param preReceiveHookId the pre_receive_hook_id
+     * @param preReceiveHookId the pre receive hook id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code preReceiveHookId} is blank
      * @throws IOException if the transport fails
@@ -124,7 +124,7 @@ public final class GitHubEnterpriseAdminOrgPreReceiveHooksApi extends GitHubReso
     @Flavors(GitHubFlavor.GHES)
     public Optional<GitHubOrgPreReceiveHook> getPreReceiveHookForOrg(final String org, final String preReceiveHookId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/get-pre-receive-hook-for-org", GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(preReceiveHookId, PARAM_PRERECEIVEHOOKID);
         return caller.find(get(GET_PRE_RECEIVE_HOOK_FOR_ORG, org, preReceiveHookId), GitHubOrgPreReceiveHook.class);
@@ -134,7 +134,7 @@ public final class GitHubEnterpriseAdminOrgPreReceiveHooksApi extends GitHubReso
      * Update pre receive hook enforcement for org ({@code PATCH /orgs/{org}/pre-receive-hooks/{pre_receive_hook_id}}).
      *
      * @param org the org
-     * @param preReceiveHookId the pre_receive_hook_id
+     * @param preReceiveHookId the pre receive hook id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code preReceiveHookId} is blank
@@ -149,7 +149,7 @@ public final class GitHubEnterpriseAdminOrgPreReceiveHooksApi extends GitHubReso
             final String preReceiveHookId,
             final GitHubUpdatePreReceiveHookEnforcementForOrgPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/update-pre-receive-hook-enforcement-for-org", GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(preReceiveHookId, PARAM_PRERECEIVEHOOKID);
         requireNonNull(payload, "payload");
@@ -162,7 +162,7 @@ public final class GitHubEnterpriseAdminOrgPreReceiveHooksApi extends GitHubReso
      * Update pre receive hook enforcement for org ({@code PATCH /orgs/{org}/pre-receive-hooks/{pre_receive_hook_id}}).
      *
      * @param org the org
-     * @param preReceiveHookId the pre_receive_hook_id
+     * @param preReceiveHookId the pre receive hook id
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code preReceiveHookId} is blank
      * @throws IOException if the transport fails
@@ -172,7 +172,7 @@ public final class GitHubEnterpriseAdminOrgPreReceiveHooksApi extends GitHubReso
     @Flavors(GitHubFlavor.GHES)
     public GitHubOrgPreReceiveHook updatePreReceiveHookEnforcementForOrg(
             final String org, final String preReceiveHookId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/update-pre-receive-hook-enforcement-for-org", GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(preReceiveHookId, PARAM_PRERECEIVEHOOKID);
         return caller.fetch(patch(GET_PRE_RECEIVE_HOOK_FOR_ORG, org, preReceiveHookId), GitHubOrgPreReceiveHook.class);
@@ -182,7 +182,7 @@ public final class GitHubEnterpriseAdminOrgPreReceiveHooksApi extends GitHubReso
      * Remove pre receive hook enforcement for org ({@code DELETE /orgs/{org}/pre-receive-hooks/{pre_receive_hook_id}}).
      *
      * @param org the org
-     * @param preReceiveHookId the pre_receive_hook_id
+     * @param preReceiveHookId the pre receive hook id
      * @return the resource
      * @throws IllegalArgumentException if {@code org} or {@code preReceiveHookId} is blank
      * @throws IOException if the transport fails
@@ -192,7 +192,7 @@ public final class GitHubEnterpriseAdminOrgPreReceiveHooksApi extends GitHubReso
     @Flavors(GitHubFlavor.GHES)
     public GitHubOrgPreReceiveHook removePreReceiveHookEnforcementForOrg(
             final String org, final String preReceiveHookId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/remove-pre-receive-hook-enforcement-for-org", GitHubFlavor.GHES);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(preReceiveHookId, PARAM_PRERECEIVEHOOKID);
         return caller.fetch(delete(GET_PRE_RECEIVE_HOOK_FOR_ORG, org, preReceiveHookId), GitHubOrgPreReceiveHook.class);

@@ -3,11 +3,11 @@ package io.github.piotr_janczukowicz.github.api.codescanning;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.json.OptionalNull;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-class GitHubUpdateAlertPayloadMappingTest extends GitHubMappingTest {
+class GitHubUpdateAlertPayloadMappingTest extends BaseMappingTest {
 
     @Test
     void encode_shouldLeaveOutDismissedReason_whenItIsNull() {

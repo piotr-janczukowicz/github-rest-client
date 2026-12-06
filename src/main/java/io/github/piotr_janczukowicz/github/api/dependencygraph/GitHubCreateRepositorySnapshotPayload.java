@@ -7,7 +7,6 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireSizeAtMost;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.GitHubSchemaPatterns;
 import io.github.piotr_janczukowicz.util.MapUtils;
 import java.time.Instant;
@@ -15,13 +14,13 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubCreateRepositorySnapshotPayload(
         int version,
         GitHubSnapshotJob job,
         String sha,
         String ref,
         GitHubSnapshotDetector detector,
+
         @Nullable Map<String, @Nullable String> metadata,
         @Nullable Map<String, GitHubManifest> manifests,
         Instant scanned) {

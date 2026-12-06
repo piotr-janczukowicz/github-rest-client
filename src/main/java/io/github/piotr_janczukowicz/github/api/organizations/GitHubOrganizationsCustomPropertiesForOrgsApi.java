@@ -39,7 +39,7 @@ public final class GitHubOrganizationsCustomPropertiesForOrgsApi extends GitHubR
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public List<GitHubCustomPropertyValue> customPropertiesForOrgsGetOrganizationValues(final String org)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("orgs/custom-properties-for-orgs-get-organization-values", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(org, "org");
         return caller.fetch(get(CUSTOM_PROPERTIES_FOR_ORGS_GET_ORGANIZAT, org), CUSTOM_PROPERTY_VALUE_LIST_TYPE);
     }
@@ -61,7 +61,10 @@ public final class GitHubOrganizationsCustomPropertiesForOrgsApi extends GitHubR
     public void customPropertiesForOrgsCreateOrUpdateOrganizationValues(
             final String org, final GitHubCustomPropertiesForOrgsCreateOrUpdateValuesPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "orgs/custom-properties-for-orgs-create-or-update-organization-values",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(org, "org");
         requireNonNull(payload, "payload");
         caller.send(caller.json(patch(CUSTOM_PROPERTIES_FOR_ORGS_GET_ORGANIZAT, org), payload));

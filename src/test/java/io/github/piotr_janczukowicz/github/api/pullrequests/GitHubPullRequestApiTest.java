@@ -69,7 +69,7 @@ class GitHubPullRequestApiTest {
                         "[" + FileUtils.readString(GitHubPullRequestSimple.class, "pull-request-simple.json") + "]"));
 
         final GitHubPage<GitHubPullRequestSimple> page =
-                api().list("owner", "repo", PullrequestsCatalogFixtures.listPullRequestsFilter());
+                api().list("owner", "repo", PullRequestsCatalogFixtures.listPullRequestsFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -109,7 +109,7 @@ class GitHubPullRequestApiTest {
         final GitHubPage<GitHubPullRequestSimple> page = api().list(
                         "owner",
                         "repo",
-                        PullrequestsCatalogFixtures.listPullRequestsFilter(),
+                        PullRequestsCatalogFixtures.listPullRequestsFilter(),
                         GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
@@ -151,7 +151,7 @@ class GitHubPullRequestApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -172,11 +172,11 @@ class GitHubPullRequestApiTest {
                 .thenReturn(response(200, FileUtils.readString(GitHubPullRequest.class, "pull-request.json")));
 
         final GitHubPullRequest result =
-                api().create("owner", "repo", PullrequestsCatalogFixtures.createPullRequestPayload());
+                api().create("owner", "repo", PullRequestsCatalogFixtures.createPullRequestPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequest());
+            softly.assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequest());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /repos/owner/repo/pulls");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"title\":");
             softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
@@ -188,7 +188,7 @@ class GitHubPullRequestApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(
-                () -> api().create("owner", "repo", PullrequestsCatalogFixtures.createPullRequestPayload()));
+                () -> api().create("owner", "repo", PullRequestsCatalogFixtures.createPullRequestPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -207,7 +207,7 @@ class GitHubPullRequestApiTest {
     @ValueSource(strings = {"", " "})
     void create_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubPullRequestApi api = api();
-        final GitHubCreatePullRequestPayload payload = PullrequestsCatalogFixtures.createPullRequestPayload();
+        final GitHubCreatePullRequestPayload payload = PullRequestsCatalogFixtures.createPullRequestPayload();
 
         final Throwable thrown = catchThrowable(() -> api.create(value, "repo", payload));
 
@@ -224,7 +224,7 @@ class GitHubPullRequestApiTest {
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).contains(PullrequestsCatalogFixtures.pullRequest());
+            softly.assertThat(result).contains(PullRequestsCatalogFixtures.pullRequest());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/pulls/3000000000");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
@@ -324,11 +324,11 @@ class GitHubPullRequestApiTest {
                 .thenReturn(response(200, FileUtils.readString(GitHubPullRequest.class, "pull-request.json")));
 
         final GitHubPullRequest result =
-                api().update("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.updatePullRequestPayload());
+                api().update("owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.updatePullRequestPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequest());
+            softly.assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequest());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /repos/owner/repo/pulls/3000000000");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"title\":");
             softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
@@ -340,7 +340,7 @@ class GitHubPullRequestApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(() ->
-                api().update("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.updatePullRequestPayload()));
+                api().update("owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.updatePullRequestPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -359,7 +359,7 @@ class GitHubPullRequestApiTest {
     @ValueSource(strings = {"", " "})
     void update_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubPullRequestApi api = api();
-        final GitHubUpdatePullRequestPayload payload = PullrequestsCatalogFixtures.updatePullRequestPayload();
+        final GitHubUpdatePullRequestPayload payload = PullRequestsCatalogFixtures.updatePullRequestPayload();
 
         final Throwable thrown = catchThrowable(() -> api.update(value, "repo", 3_000_000_000L, payload));
 
@@ -376,7 +376,7 @@ class GitHubPullRequestApiTest {
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequest());
+            softly.assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequest());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PATCH /repos/owner/repo/pulls/3000000000");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
         });
@@ -456,7 +456,7 @@ class GitHubPullRequestApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -525,7 +525,7 @@ class GitHubPullRequestApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -577,11 +577,11 @@ class GitHubPullRequestApiTest {
                         FileUtils.readString(GitHubPullRequestMergeResult.class, "pull-request-merge-result.json")));
 
         final GitHubPullRequestMergeResult result =
-                api().merge("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.mergePullRequestPayload());
+                api().merge("owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.mergePullRequestPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestMergeResult());
+            softly.assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestMergeResult());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("PUT /repos/owner/repo/pulls/3000000000/merge");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"commit_title\":");
@@ -594,7 +594,7 @@ class GitHubPullRequestApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(() ->
-                api().merge("owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.mergePullRequestPayload()));
+                api().merge("owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.mergePullRequestPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -613,7 +613,7 @@ class GitHubPullRequestApiTest {
     @ValueSource(strings = {"", " "})
     void merge_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubPullRequestApi api = api();
-        final GitHubMergePullRequestPayload payload = PullrequestsCatalogFixtures.mergePullRequestPayload();
+        final GitHubMergePullRequestPayload payload = PullRequestsCatalogFixtures.mergePullRequestPayload();
 
         final Throwable thrown = catchThrowable(() -> api.merge(value, "repo", 3_000_000_000L, payload));
 
@@ -632,7 +632,7 @@ class GitHubPullRequestApiTest {
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestMergeResult());
+            softly.assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestMergeResult());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("PUT /repos/owner/repo/pulls/3000000000/merge");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
@@ -665,7 +665,7 @@ class GitHubPullRequestApiTest {
                 new GitHubPullRequestApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
         final Throwable thrown = catchThrowable(() -> otherFlavor.mergeAsync(
-                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.mergePullRequestAsyncPayload()));
+                "owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.mergePullRequestAsyncPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
@@ -676,7 +676,7 @@ class GitHubPullRequestApiTest {
                 new GitHubPullRequestApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
         final Throwable thrown = catchThrowable(() -> otherFlavor.mergeAsync(
-                "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.mergePullRequestAsyncPayload()));
+                "owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.mergePullRequestAsyncPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -691,11 +691,11 @@ class GitHubPullRequestApiTest {
                                 GitHubPullRequestMergeAsyncResult.class, "pull-request-merge-async-result.json")));
 
         final GitHubPullRequestMergeAsyncResult result = api().mergeAsync(
-                        "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.mergePullRequestAsyncPayload());
+                        "owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.mergePullRequestAsyncPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestMergeAsyncResult());
+            softly.assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestMergeAsyncResult());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("PUT /repos/owner/repo/pulls/3000000000/merge-async");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"commit_title\":");
@@ -708,7 +708,7 @@ class GitHubPullRequestApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(() -> api().mergeAsync(
-                        "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.mergePullRequestAsyncPayload()));
+                        "owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.mergePullRequestAsyncPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -727,7 +727,7 @@ class GitHubPullRequestApiTest {
     @ValueSource(strings = {"", " "})
     void mergeAsync_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubPullRequestApi api = api();
-        final GitHubMergePullRequestAsyncPayload payload = PullrequestsCatalogFixtures.mergePullRequestAsyncPayload();
+        final GitHubMergePullRequestAsyncPayload payload = PullRequestsCatalogFixtures.mergePullRequestAsyncPayload();
 
         final Throwable thrown = catchThrowable(() -> api.mergeAsync(value, "repo", 3_000_000_000L, payload));
 
@@ -768,7 +768,7 @@ class GitHubPullRequestApiTest {
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestMergeAsyncResult());
+            softly.assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestMergeAsyncResult());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("PUT /repos/owner/repo/pulls/3000000000/merge-async");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
@@ -831,7 +831,7 @@ class GitHubPullRequestApiTest {
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).contains(PullrequestsCatalogFixtures.pullRequestMergeAsyncResult());
+            softly.assertThat(result).contains(PullRequestsCatalogFixtures.pullRequestMergeAsyncResult());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("GET /repos/owner/repo/pulls/3000000000/merge-async/uuid");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
@@ -868,11 +868,11 @@ class GitHubPullRequestApiTest {
                                 GitHubPullRequestBranchUpdateResult.class, "pull-request-branch-update-result.json")));
 
         final GitHubPullRequestBranchUpdateResult result = api().updateBranch(
-                        "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.updatePullRequestBranchPayload());
+                        "owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.updatePullRequestBranchPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestBranchUpdateResult());
+            softly.assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestBranchUpdateResult());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("PUT /repos/owner/repo/pulls/3000000000/update-branch");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"expected_head_sha\":");
@@ -885,7 +885,7 @@ class GitHubPullRequestApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(() -> api().updateBranch(
-                        "owner", "repo", 3_000_000_000L, PullrequestsCatalogFixtures.updatePullRequestBranchPayload()));
+                        "owner", "repo", 3_000_000_000L, PullRequestsCatalogFixtures.updatePullRequestBranchPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -905,7 +905,7 @@ class GitHubPullRequestApiTest {
     void updateBranch_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubPullRequestApi api = api();
         final GitHubUpdatePullRequestBranchPayload payload =
-                PullrequestsCatalogFixtures.updatePullRequestBranchPayload();
+                PullRequestsCatalogFixtures.updatePullRequestBranchPayload();
 
         final Throwable thrown = catchThrowable(() -> api.updateBranch(value, "repo", 3_000_000_000L, payload));
 
@@ -925,7 +925,7 @@ class GitHubPullRequestApiTest {
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(PullrequestsCatalogFixtures.pullRequestBranchUpdateResult());
+            softly.assertThat(result).isEqualTo(PullRequestsCatalogFixtures.pullRequestBranchUpdateResult());
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("PUT /repos/owner/repo/pulls/3000000000/update-branch");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();

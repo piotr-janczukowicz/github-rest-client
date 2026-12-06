@@ -35,7 +35,7 @@ public final class GitHubInteractionsOrgsApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubInteractionLimitResponse> getRestrictionsForOrg(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/get-restrictions-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetchExcept(get(GET_RESTRICTIONS_FOR_ORG, org), GitHubInteractionLimitResponse.class);
     }
@@ -57,7 +57,7 @@ public final class GitHubInteractionsOrgsApi extends GitHubResourceApi {
     @SuppressWarnings("PMD.LinguisticNaming")
     public GitHubInteractionLimitResponse setRestrictionsForOrg(final String org, final GitHubInteractionLimit payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/set-restrictions-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -76,7 +76,7 @@ public final class GitHubInteractionsOrgsApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void removeRestrictionsForOrg(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/remove-restrictions-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(GET_RESTRICTIONS_FOR_ORG, org));
     }
@@ -94,7 +94,7 @@ public final class GitHubInteractionsOrgsApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPullRequestCreationCap getPullRequestCreationCapForOrg(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/get-pull-request-creation-cap-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(get(GET_PULL_REQUEST_CREATION_CAP_FOR_ORG, org), GitHubPullRequestCreationCap.class);
     }
@@ -115,7 +115,7 @@ public final class GitHubInteractionsOrgsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPullRequestCreationCap updatePullRequestCreationCapForOrg(
             final String org, final GitHubUpdatePullRequestCreationCapForOrgPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("interactions/update-pull-request-creation-cap-for-org", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, "payload");
         return caller.fetch(

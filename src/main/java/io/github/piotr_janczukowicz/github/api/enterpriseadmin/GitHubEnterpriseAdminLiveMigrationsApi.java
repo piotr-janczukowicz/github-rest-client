@@ -9,10 +9,11 @@ import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResourceApi {
     private static final String PARAM_MIGRATIONID = "migrationId";
@@ -93,14 +94,14 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     @Flavors(GitHubFlavor.GHES)
     public GitHubLiveMigrationList liveMigrationList(
             final GitHubLiveMigrationListFilter filter, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/live-migration-list", GitHubFlavor.GHES);
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
         return caller.fetch(
                 caller.pageParameters(
                         get(LIVE_MIGRATION_LIST).withQuery(filter.toQueryParameters()),
                         request,
-                        GitHubPageRequestKindValidators.CURSOR),
+                        Set.of(GitHubPageRequestKind.CURSOR)),
                 GitHubLiveMigrationList.class);
     }
 
@@ -117,7 +118,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     @Flavors(GitHubFlavor.GHES)
     public GitHubLiveMigrationCreateResponse liveMigrationCreate(final GitHubLiveMigrationCreatePayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/live-migration-create", GitHubFlavor.GHES);
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(post(LIVE_MIGRATION_LIST), payload), GitHubLiveMigrationCreateResponse.class);
     }
@@ -125,7 +126,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     /**
      * Live migration get ({@code GET /enterprise/live-migrations/{migration_id}}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code migrationId} is blank
      * @throws IOException if the transport fails
@@ -134,7 +135,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
      */
     @Flavors(GitHubFlavor.GHES)
     public Optional<GitHubLiveMigrationDetails> liveMigrationGet(final String migrationId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/live-migration-get", GitHubFlavor.GHES);
         requireNotBlank(migrationId, PARAM_MIGRATIONID);
         return caller.find(get(LIVE_MIGRATION_GET, migrationId), GitHubLiveMigrationDetails.class);
     }
@@ -142,7 +143,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     /**
      * Live migration cancel ({@code POST /enterprise/live-migrations/{migration_id}/cancel}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @throws IllegalArgumentException if {@code migrationId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -150,7 +151,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
      */
     @Flavors(GitHubFlavor.GHES)
     public void liveMigrationCancel(final String migrationId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/live-migration-cancel", GitHubFlavor.GHES);
         requireNotBlank(migrationId, PARAM_MIGRATIONID);
         caller.send(post(LIVE_MIGRATION_CANCEL, migrationId));
     }
@@ -158,7 +159,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     /**
      * Live migration cutover ({@code POST /enterprise/live-migrations/{migration_id}/cutover}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @param payload the request body
      * @throws IllegalArgumentException if {@code migrationId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -169,7 +170,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     @Flavors(GitHubFlavor.GHES)
     public void liveMigrationCutover(final String migrationId, final GitHubLiveMigrationCutoverPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/live-migration-cutover", GitHubFlavor.GHES);
         requireNotBlank(migrationId, PARAM_MIGRATIONID);
         requireNonNull(payload, "payload");
         caller.send(caller.json(post(LIVE_MIGRATION_CUTOVER, migrationId), payload));
@@ -178,7 +179,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     /**
      * Live migration cutover ({@code POST /enterprise/live-migrations/{migration_id}/cutover}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @throws IllegalArgumentException if {@code migrationId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -186,7 +187,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
      */
     @Flavors(GitHubFlavor.GHES)
     public void liveMigrationCutover(final String migrationId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/live-migration-cutover", GitHubFlavor.GHES);
         requireNotBlank(migrationId, PARAM_MIGRATIONID);
         caller.send(post(LIVE_MIGRATION_CUTOVER, migrationId));
     }
@@ -194,7 +195,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     /**
      * Live migration pause ({@code POST /enterprise/live-migrations/{migration_id}/pause}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @throws IllegalArgumentException if {@code migrationId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -202,7 +203,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
      */
     @Flavors(GitHubFlavor.GHES)
     public void liveMigrationPause(final String migrationId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/live-migration-pause", GitHubFlavor.GHES);
         requireNotBlank(migrationId, PARAM_MIGRATIONID);
         caller.send(post(LIVE_MIGRATION_PAUSE, migrationId));
     }
@@ -210,7 +211,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     /**
      * Live migration resume ({@code POST /enterprise/live-migrations/{migration_id}/resume}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @throws IllegalArgumentException if {@code migrationId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -218,7 +219,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
      */
     @Flavors(GitHubFlavor.GHES)
     public void liveMigrationResume(final String migrationId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/live-migration-resume", GitHubFlavor.GHES);
         requireNotBlank(migrationId, PARAM_MIGRATIONID);
         caller.send(post(LIVE_MIGRATION_RESUME, migrationId));
     }
@@ -226,7 +227,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     /**
      * Live migration revert cutover ({@code POST /enterprise/live-migrations/{migration_id}/revert-cutover}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @return the resource
      * @throws IllegalArgumentException if {@code migrationId} is blank
      * @throws IOException if the transport fails
@@ -236,7 +237,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     @Flavors(GitHubFlavor.GHES)
     public GitHubLiveMigrationRevertCutoverResult liveMigrationRevertCutover(final String migrationId)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/live-migration-revert-cutover", GitHubFlavor.GHES);
         requireNotBlank(migrationId, PARAM_MIGRATIONID);
         return caller.fetch(
                 post(LIVE_MIGRATION_REVERT_CUTOVER, migrationId), GitHubLiveMigrationRevertCutoverResult.class);
@@ -245,7 +246,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
     /**
      * Live migration start ({@code POST /enterprise/live-migrations/{migration_id}/start}).
      *
-     * @param migrationId the migration_id
+     * @param migrationId the migration id
      * @throws IllegalArgumentException if {@code migrationId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -253,7 +254,7 @@ public final class GitHubEnterpriseAdminLiveMigrationsApi extends GitHubResource
      */
     @Flavors(GitHubFlavor.GHES)
     public void liveMigrationStart(final String migrationId) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/live-migration-start", GitHubFlavor.GHES);
         requireNotBlank(migrationId, PARAM_MIGRATIONID);
         caller.send(post(LIVE_MIGRATION_START, migrationId));
     }

@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -68,7 +68,7 @@ public final class GitHubIssuesEventsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(LIST_EVENTS_FOR_REPO, Map.of(), request, ISSUE_EVENT_SPEC, owner, repo);
+        return list(LIST_EVENTS_FOR_REPO, Map.of(), request, ISSUE_EVENT_SPEC, owner, repo);
     }
 
     /**
@@ -76,7 +76,7 @@ public final class GitHubIssuesEventsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param eventId the event_id
+     * @param eventId the event id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -94,7 +94,7 @@ public final class GitHubIssuesEventsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -110,7 +110,7 @@ public final class GitHubIssuesEventsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param issueNumber the issue_number
+     * @param issueNumber the issue number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -124,6 +124,6 @@ public final class GitHubIssuesEventsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(LIST_EVENTS, Map.of(), request, ISSUE_EVENT_FOR_ISSUE_SPEC, owner, repo, issueNumber);
+        return list(LIST_EVENTS, Map.of(), request, ISSUE_EVENT_FOR_ISSUE_SPEC, owner, repo, issueNumber);
     }
 }

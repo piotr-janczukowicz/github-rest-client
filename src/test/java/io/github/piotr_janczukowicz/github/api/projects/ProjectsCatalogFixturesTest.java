@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 class ProjectsCatalogFixturesTest {
 
     @Test
-    void addProjectFieldBasic_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddProjectFieldBasicIsCopied() {
         final GitHubAddProjectFieldBasic fixture = ProjectsCatalogFixtures.addProjectFieldBasic();
 
         assertThat(GitHubAddProjectFieldBasicBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void addProjectFieldIssueField_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddProjectFieldIssueFieldIsCopied() {
         final GitHubAddProjectFieldIssueField fixture = ProjectsCatalogFixtures.addProjectFieldIssueField();
 
         assertThat(GitHubAddProjectFieldIssueFieldBuilder.builder(fixture).build())
@@ -24,7 +24,7 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void addProjectFieldIteration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddProjectFieldIterationIsCopied() {
         final GitHubAddProjectFieldIteration fixture = ProjectsCatalogFixtures.addProjectFieldIteration();
 
         assertThat(GitHubAddProjectFieldIterationBuilder.builder(fixture).build())
@@ -32,7 +32,7 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void addProjectFieldSingleSelect_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddProjectFieldSingleSelectIsCopied() {
         final GitHubAddProjectFieldSingleSelect fixture = ProjectsCatalogFixtures.addProjectFieldSingleSelect();
 
         assertThat(GitHubAddProjectFieldSingleSelectBuilder.builder(fixture).build())
@@ -40,21 +40,21 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void addProjectItemPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenAddProjectItemPayloadIsCopied() {
         final GitHubAddProjectItemPayload fixture = ProjectsCatalogFixtures.addProjectItemPayload();
 
         assertThat(GitHubAddProjectItemPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createDraftItemPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateDraftItemPayloadIsCopied() {
         final GitHubCreateDraftItemPayload fixture = ProjectsCatalogFixtures.createDraftItemPayload();
 
         assertThat(GitHubCreateDraftItemPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void createProjectViewPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateProjectViewPayloadIsCopied() {
         final GitHubCreateProjectViewPayload fixture = ProjectsCatalogFixtures.createProjectViewPayload();
 
         assertThat(GitHubCreateProjectViewPayloadBuilder.builder(fixture).build())
@@ -62,14 +62,14 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void listProjectItemsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListProjectItemsFilterIsCopied() {
         final GitHubListProjectItemsFilter fixture = ProjectsCatalogFixtures.listProjectItemsFilter();
 
         assertThat(GitHubListProjectItemsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listProjectViewItemsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListProjectViewItemsFilterIsCopied() {
         final GitHubListProjectViewItemsFilter fixture = ProjectsCatalogFixtures.listProjectViewItemsFilter();
 
         assertThat(GitHubListProjectViewItemsFilterBuilder.builder(fixture).build())
@@ -77,28 +77,28 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void listProjectsFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenListProjectsFilterIsCopied() {
         final GitHubListProjectsFilter fixture = ProjectsCatalogFixtures.listProjectsFilter();
 
         assertThat(GitHubListProjectsFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void project_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectIsCopied() {
         final GitHubProject fixture = ProjectsCatalogFixtures.project();
 
         assertThat(GitHubProjectBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void projectField_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectFieldIsCopied() {
         final GitHubProjectField fixture = ProjectsCatalogFixtures.projectField();
 
         assertThat(GitHubProjectFieldBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void projectFieldConfiguration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectFieldConfigurationIsCopied() {
         final GitHubProjectFieldConfiguration fixture = ProjectsCatalogFixtures.projectFieldConfiguration();
 
         assertThat(GitHubProjectFieldConfigurationBuilder.builder(fixture).build())
@@ -106,7 +106,7 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void projectFieldIterationConfiguration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectFieldIterationConfigurationIsCopied() {
         final GitHubProjectFieldIterationConfiguration fixture =
                 ProjectsCatalogFixtures.projectFieldIterationConfiguration();
 
@@ -116,7 +116,7 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void projectFieldIterationConfigurationIteration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectFieldIterationConfigurationIterationIsCopied() {
         final GitHubProjectFieldIterationConfigurationIteration fixture =
                 ProjectsCatalogFixtures.projectFieldIterationConfigurationIteration();
 
@@ -126,7 +126,7 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void projectFieldSingleSelectOption_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectFieldSingleSelectOptionIsCopied() {
         final GitHubProjectFieldSingleSelectOption fixture = ProjectsCatalogFixtures.projectFieldSingleSelectOption();
 
         assertThat(GitHubProjectFieldSingleSelectOptionBuilder.builder(fixture).build())
@@ -134,28 +134,28 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void projectFormattedText_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectFormattedTextIsCopied() {
         final GitHubProjectFormattedText fixture = ProjectsCatalogFixtures.projectFormattedText();
 
         assertThat(GitHubProjectFormattedTextBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void projectItem_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectItemIsCopied() {
         final GitHubProjectItem fixture = ProjectsCatalogFixtures.projectItem();
 
         assertThat(GitHubProjectItemBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void projectItemSimple_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectItemSimpleIsCopied() {
         final GitHubProjectItemSimple fixture = ProjectsCatalogFixtures.projectItemSimple();
 
         assertThat(GitHubProjectItemSimpleBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void projectIterationSetting_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectIterationSettingIsCopied() {
         final GitHubProjectIterationSetting fixture = ProjectsCatalogFixtures.projectIterationSetting();
 
         assertThat(GitHubProjectIterationSettingBuilder.builder(fixture).build())
@@ -163,7 +163,7 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void projectSingleSelectOption_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectSingleSelectOptionIsCopied() {
         final GitHubProjectSingleSelectOption fixture = ProjectsCatalogFixtures.projectSingleSelectOption();
 
         assertThat(GitHubProjectSingleSelectOptionBuilder.builder(fixture).build())
@@ -171,28 +171,28 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void projectStatusUpdate_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectStatusUpdateIsCopied() {
         final GitHubProjectStatusUpdate fixture = ProjectsCatalogFixtures.projectStatusUpdate();
 
         assertThat(GitHubProjectStatusUpdateBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void projectView_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectViewIsCopied() {
         final GitHubProjectView fixture = ProjectsCatalogFixtures.projectView();
 
         assertThat(GitHubProjectViewBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void projectViewSort_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenProjectViewSortIsCopied() {
         final GitHubProjectViewSort fixture = ProjectsCatalogFixtures.projectViewSort();
 
         assertThat(GitHubProjectViewSortBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void updateProjectItemFieldPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateProjectItemFieldPayloadIsCopied() {
         final GitHubUpdateProjectItemFieldPayload fixture = ProjectsCatalogFixtures.updateProjectItemFieldPayload();
 
         assertThat(GitHubUpdateProjectItemFieldPayloadBuilder.builder(fixture).build())
@@ -200,7 +200,7 @@ class ProjectsCatalogFixturesTest {
     }
 
     @Test
-    void updateProjectItemPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateProjectItemPayloadIsCopied() {
         final GitHubUpdateProjectItemPayload fixture = ProjectsCatalogFixtures.updateProjectItemPayload();
 
         assertThat(GitHubUpdateProjectItemPayloadBuilder.builder(fixture).build())

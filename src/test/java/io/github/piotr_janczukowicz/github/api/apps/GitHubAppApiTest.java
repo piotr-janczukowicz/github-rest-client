@@ -16,7 +16,6 @@ import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundExcept
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubSinceRequest;
 import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
@@ -174,7 +173,7 @@ class GitHubAppApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -190,6 +189,7 @@ class GitHubAppApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.installation());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /app/installations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
@@ -207,6 +207,7 @@ class GitHubAppApiTest {
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.installation());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /app/installations");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
             softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
@@ -218,14 +219,14 @@ class GitHubAppApiTest {
                 .thenReturn(
                         response(200, "[" + FileUtils.readString(GitHubInstallation.class, "installation.json") + "]"));
 
-        final GitHubPage<GitHubInstallation> page = api().listInstallations(GitHubSinceRequest.of(2));
+        final GitHubPage<GitHubInstallation> page = api().listInstallations(GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.installation());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /app/installations");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
         });
     }
 
@@ -236,15 +237,15 @@ class GitHubAppApiTest {
                         response(200, "[" + FileUtils.readString(GitHubInstallation.class, "installation.json") + "]"));
 
         final GitHubPage<GitHubInstallation> page =
-                api().listInstallations(AppsCatalogFixtures.listInstallationsFilter(), GitHubSinceRequest.of(2));
+                api().listInstallations(AppsCatalogFixtures.listInstallationsFilter(), GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
             softly.assertThat(page.items()).containsExactly(CommonCatalogFixtures.installation());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /app/installations");
             softly.assertThat(request.uri()).hasParameter("per_page", "100");
-            softly.assertThat(request.uri()).hasParameter("since", "2");
-            softly.assertThat(request.uri()).hasParameter("outdated", "outdated");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+            softly.assertThat(request.uri()).hasParameter("since", "2026-01-01T00:00:00Z");
         });
     }
 
@@ -271,13 +272,13 @@ class GitHubAppApiTest {
     @Test
     void listInstallations_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
         final GitHubAppApi api = api();
-        final GitHubPageRequest request = GitHubPageRequest.byPage();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
 
         final Throwable thrown = catchThrowable(() -> api.listInstallations(request));
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 

@@ -10,12 +10,12 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubRepository;
 import io.github.piotr_janczukowicz.github.api.common.GitHubTeam;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubRepositoryApi extends GitHubResourceApi {
     private static final String PARAM_FILTER = "filter";
@@ -73,16 +74,15 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
     private static final GitHubListSpec<GitHubMinimalRepository> MINIMAL_REPOSITORY_SPEC =
             GitHubListSpec.pages(MINIMAL_REPOSITORY_LIST_TYPE);
     private static final GitHubListSpec<GitHubRepositoryActivity> REPOSITORY_ACTIVITY_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, REPOSITORY_ACTIVITY_LIST_TYPE);
+            GitHubListSpec.array(Set.of(GitHubPageRequestKind.CURSOR), REPOSITORY_ACTIVITY_LIST_TYPE);
     private static final GitHubListSpec<GitHubContributor> CONTRIBUTOR_SPEC =
             GitHubListSpec.pages(CONTRIBUTOR_LIST_TYPE);
     private static final GitHubListSpec<GitHubRepositoryTag> REPOSITORY_TAG_SPEC =
             GitHubListSpec.pages(REPOSITORY_TAG_LIST_TYPE);
     private static final GitHubListSpec<GitHubTeam> TEAM_SPEC = GitHubListSpec.pages(TEAM_LIST_TYPE);
-    private static final GitHubListSpec<GitHubMinimalRepository> MINIMAL_REPOSITORY_SINCE_SPEC =
-            GitHubListSpec.since(MINIMAL_REPOSITORY_LIST_TYPE);
-    private static final GitHubListSpec<GitHubRepository> REPOSITORY_CURSOR_SPEC =
-            GitHubListSpec.array(GitHubPageRequestKindValidators.CURSOR, REPOSITORY_LIST_TYPE);
+    private static final GitHubListSpec<GitHubMinimalRepository> MINIMAL_REPOSITORY_SINCE_UNSIZED_SPEC =
+            GitHubListSpec.since(MINIMAL_REPOSITORY_LIST_TYPE).withoutPerPage();
+    private static final GitHubListSpec<GitHubRepository> REPOSITORY_SPEC = GitHubListSpec.pages(REPOSITORY_LIST_TYPE);
     private static final GitHubListSpec<GitHubListCacheInfoItem> LIST_CACHE_INFO_ITEM_SPEC =
             GitHubListSpec.pages(LIST_CACHE_INFO_ITEM_LIST_TYPE);
 
@@ -100,7 +100,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listForOrg(final String org) throws IOException {
-        return listForOrg(org, GitHubListForOrgFilter.empty(), GitHubPageRequest.byPage());
+        return listForOrg(org, GitHubListRepositoriesForOrgFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -116,7 +116,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubMinimalRepository> listForOrg(final String org, final GitHubPageRequest request)
             throws IOException {
-        return listForOrg(org, GitHubListForOrgFilter.empty(), request);
+        return listForOrg(org, GitHubListRepositoriesForOrgFilter.empty(), request);
     }
 
     /**
@@ -130,8 +130,8 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubMinimalRepository> listForOrg(final String org, final GitHubListForOrgFilter filter)
-            throws IOException {
+    public GitHubPage<GitHubMinimalRepository> listForOrg(
+            final String org, final GitHubListRepositoriesForOrgFilter filter) throws IOException {
         return listForOrg(org, filter, GitHubPageRequest.byPage());
     }
 
@@ -148,11 +148,12 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listForOrg(
-            final String org, final GitHubListForOrgFilter filter, final GitHubPageRequest request) throws IOException {
+            final String org, final GitHubListRepositoriesForOrgFilter filter, final GitHubPageRequest request)
+            throws IOException {
         requireNotBlank(org, "org");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_ORG, filter.toQueryParameters(), request, MINIMAL_REPOSITORY_SPEC, org);
+        return list(LIST_FOR_ORG, filter.toQueryParameters(), request, MINIMAL_REPOSITORY_SPEC, org);
     }
 
     /**
@@ -166,7 +167,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubFullRepository createInOrg(final String org, final GitHubCreateInOrgPayload payload)
+    public GitHubFullRepository createInOrg(final String org, final GitHubCreateRepositoryInOrgPayload payload)
             throws IOException {
         requireNotBlank(org, "org");
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -201,8 +202,8 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubFullRepository update(final String owner, final String repo, final GitHubUpdatePayload payload)
-            throws IOException {
+    public GitHubFullRepository update(
+            final String owner, final String repo, final GitHubUpdateRepositoryPayload payload) throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -312,8 +313,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                LIST_ACTIVITIES, filter.toQueryParameters(), request, REPOSITORY_ACTIVITY_CURSOR_SPEC, owner, repo);
+        return list(LIST_ACTIVITIES, filter.toQueryParameters(), request, REPOSITORY_ACTIVITY_CURSOR_SPEC, owner, repo);
     }
 
     /**
@@ -321,16 +321,16 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @return the resource
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubAutomatedSecurityFixesStatus checkAutomatedSecurityFixes(final String owner, final String repo)
-            throws IOException {
+    public Optional<GitHubAutomatedSecurityFixesStatus> checkAutomatedSecurityFixes(
+            final String owner, final String repo) throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
-        return caller.fetch(get(CHECK_AUTOMATED_SECURITY_FIXES, owner, repo), GitHubAutomatedSecurityFixesStatus.class);
+        return caller.find(get(CHECK_AUTOMATED_SECURITY_FIXES, owner, repo), GitHubAutomatedSecurityFixesStatus.class);
     }
 
     /**
@@ -346,7 +346,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void enableAutomatedSecurityFixes(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/enable-automated-security-fixes", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(put(CHECK_AUTOMATED_SECURITY_FIXES, owner, repo));
@@ -365,7 +365,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void disableAutomatedSecurityFixes(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/disable-automated-security-fixes", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(delete(CHECK_AUTOMATED_SECURITY_FIXES, owner, repo));
@@ -478,7 +478,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_CONTRIBUTORS, filter.toQueryParameters(), request, CONTRIBUTOR_SPEC, owner, repo);
+        return list(LIST_CONTRIBUTORS, filter.toQueryParameters(), request, CONTRIBUTOR_SPEC, owner, repo);
     }
 
     /**
@@ -515,7 +515,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubRepositoryHashAlgorithmResponse getHashAlgorithm(final String owner, final String repo)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/get-hash-algorithm", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(get(GET_HASH_ALGORITHM, owner, repo), GitHubRepositoryHashAlgorithmResponse.class);
@@ -526,16 +526,16 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @return the resource
+     * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubImmutableReleasesStatus checkImmutableReleases(final String owner, final String repo)
+    public Optional<GitHubImmutableReleasesStatus> checkImmutableReleases(final String owner, final String repo)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
-        return caller.fetch(get(CHECK_IMMUTABLE_RELEASES, owner, repo), GitHubImmutableReleasesStatus.class);
+        return caller.find(get(CHECK_IMMUTABLE_RELEASES, owner, repo), GitHubImmutableReleasesStatus.class);
     }
 
     /**
@@ -599,7 +599,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPrivateVulnerabilityReportingStatus checkPrivateVulnerabilityReporting(
             final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/check-private-vulnerability-reporting", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(
@@ -620,7 +620,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void enablePrivateVulnerabilityReporting(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/enable-private-vulnerability-reporting", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(put(CHECK_PRIVATE_VULNERABILITY_REPORTING, owner, repo));
@@ -639,7 +639,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void disablePrivateVulnerabilityReporting(final String owner, final String repo) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/disable-private-vulnerability-reporting", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         caller.send(delete(CHECK_PRIVATE_VULNERABILITY_REPORTING, owner, repo));
@@ -676,7 +676,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_TAGS, Map.of(), request, REPOSITORY_TAG_SPEC, owner, repo);
+        return list(LIST_TAGS, Map.of(), request, REPOSITORY_TAG_SPEC, owner, repo);
     }
 
     /**
@@ -710,7 +710,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_TEAMS, Map.of(), request, TEAM_SPEC, owner, repo);
+        return list(LIST_TEAMS, Map.of(), request, TEAM_SPEC, owner, repo);
     }
 
     /**
@@ -745,7 +745,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
         return caller.fetch(
-                caller.pageParameters(get(GET_ALL_TOPICS, owner, repo), request, GitHubPageRequestKindValidators.PAGE),
+                caller.pageParameters(get(GET_ALL_TOPICS, owner, repo), request, Set.of(GitHubPageRequestKind.PAGE)),
                 GitHubRepositoryTopics.class);
     }
 
@@ -781,8 +781,8 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubMinimalRepository transfer(final String owner, final String repo, final GitHubTransferPayload payload)
-            throws IOException {
+    public GitHubMinimalRepository transfer(
+            final String owner, final String repo, final GitHubTransferRepositoryPayload payload) throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -838,8 +838,8 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
     /**
      * Create using template ({@code POST /repos/{template_owner}/{template_repo}/generate}).
      *
-     * @param templateOwner the template_owner
-     * @param templateRepo the template_repo
+     * @param templateOwner the template owner
+     * @param templateRepo the template repo
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code templateOwner} or {@code templateRepo} is blank
@@ -848,7 +848,9 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubFullRepository createUsingTemplate(
-            final String templateOwner, final String templateRepo, final GitHubCreateUsingTemplatePayload payload)
+            final String templateOwner,
+            final String templateRepo,
+            final GitHubCreateRepositoryUsingTemplatePayload payload)
             throws IOException {
         requireNotBlank(templateOwner, "templateOwner");
         requireNotBlank(templateRepo, "templateRepo");
@@ -866,7 +868,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listPublic() throws IOException {
-        return listPublic(GitHubListPublicFilter.empty(), GitHubPageRequest.bySince());
+        return listPublic(GitHubListPublicRepositoriesFilter.empty(), GitHubPageRequest.bySince());
     }
 
     /**
@@ -879,7 +881,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listPublic(final GitHubPageRequest request) throws IOException {
-        return listPublic(GitHubListPublicFilter.empty(), request);
+        return listPublic(GitHubListPublicRepositoriesFilter.empty(), request);
     }
 
     /**
@@ -891,7 +893,8 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubMinimalRepository> listPublic(final GitHubListPublicFilter filter) throws IOException {
+    public GitHubPage<GitHubMinimalRepository> listPublic(final GitHubListPublicRepositoriesFilter filter)
+            throws IOException {
         return listPublic(filter, GitHubPageRequest.bySince());
     }
 
@@ -906,10 +909,10 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listPublic(
-            final GitHubListPublicFilter filter, final GitHubPageRequest request) throws IOException {
+            final GitHubListPublicRepositoriesFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PUBLIC, filter.toQueryParameters(), request, MINIMAL_REPOSITORY_SINCE_SPEC);
+        return list(LIST_PUBLIC, filter.toQueryParameters(), request, MINIMAL_REPOSITORY_SINCE_UNSIZED_SPEC);
     }
 
     /**
@@ -920,7 +923,8 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubRepository> listForAuthenticatedUser() throws IOException {
-        return listForAuthenticatedUser(GitHubListForAuthenticatedUserFilter.empty(), GitHubPageRequest.byCursor());
+        return listForAuthenticatedUser(
+                GitHubListRepositoriesForAuthenticatedUserFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -933,7 +937,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubRepository> listForAuthenticatedUser(final GitHubPageRequest request) throws IOException {
-        return listForAuthenticatedUser(GitHubListForAuthenticatedUserFilter.empty(), request);
+        return listForAuthenticatedUser(GitHubListRepositoriesForAuthenticatedUserFilter.empty(), request);
     }
 
     /**
@@ -945,9 +949,9 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubRepository> listForAuthenticatedUser(final GitHubListForAuthenticatedUserFilter filter)
-            throws IOException {
-        return listForAuthenticatedUser(filter, GitHubPageRequest.byCursor());
+    public GitHubPage<GitHubRepository> listForAuthenticatedUser(
+            final GitHubListRepositoriesForAuthenticatedUserFilter filter) throws IOException {
+        return listForAuthenticatedUser(filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -961,10 +965,11 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubRepository> listForAuthenticatedUser(
-            final GitHubListForAuthenticatedUserFilter filter, final GitHubPageRequest request) throws IOException {
+            final GitHubListRepositoriesForAuthenticatedUserFilter filter, final GitHubPageRequest request)
+            throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, REPOSITORY_CURSOR_SPEC);
+        return list(LIST_FOR_AUTHENTICATED_USER, filter.toQueryParameters(), request, REPOSITORY_SPEC);
     }
 
     /**
@@ -976,8 +981,8 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubFullRepository createForAuthenticatedUser(final GitHubCreateForAuthenticatedUserPayload payload)
-            throws IOException {
+    public GitHubFullRepository createForAuthenticatedUser(
+            final GitHubCreateRepositoryForAuthenticatedUserPayload payload) throws IOException {
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(caller.json(post(LIST_FOR_AUTHENTICATED_USER), payload), GitHubFullRepository.class);
     }
@@ -992,7 +997,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listForUser(final String username) throws IOException {
-        return listForUser(username, GitHubListForUserFilter.empty(), GitHubPageRequest.byPage());
+        return listForUser(username, GitHubListRepositoriesForUserFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -1008,7 +1013,7 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubMinimalRepository> listForUser(final String username, final GitHubPageRequest request)
             throws IOException {
-        return listForUser(username, GitHubListForUserFilter.empty(), request);
+        return listForUser(username, GitHubListRepositoriesForUserFilter.empty(), request);
     }
 
     /**
@@ -1022,8 +1027,8 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubMinimalRepository> listForUser(final String username, final GitHubListForUserFilter filter)
-            throws IOException {
+    public GitHubPage<GitHubMinimalRepository> listForUser(
+            final String username, final GitHubListRepositoriesForUserFilter filter) throws IOException {
         return listForUser(username, filter, GitHubPageRequest.byPage());
     }
 
@@ -1040,12 +1045,12 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubMinimalRepository> listForUser(
-            final String username, final GitHubListForUserFilter filter, final GitHubPageRequest request)
+            final String username, final GitHubListRepositoriesForUserFilter filter, final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(username, "username");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_USER, filter.toQueryParameters(), request, MINIMAL_REPOSITORY_SPEC, username);
+        return list(LIST_FOR_USER, filter.toQueryParameters(), request, MINIMAL_REPOSITORY_SPEC, username);
     }
 
     /**
@@ -1080,10 +1085,10 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHES)
     public GitHubPage<GitHubListCacheInfoItem> listCacheInfo(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHES);
+        requireFlavor("repos/list-cache-info", GitHubFlavor.GHES);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_CACHE_INFO, Map.of(), request, LIST_CACHE_INFO_ITEM_SPEC, owner, repo);
+        return list(LIST_CACHE_INFO, Map.of(), request, LIST_CACHE_INFO_ITEM_SPEC, owner, repo);
     }
 }

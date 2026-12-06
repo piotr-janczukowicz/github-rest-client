@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuite;
 import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteListItem;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -94,14 +94,14 @@ public final class GitHubOrganizationsRuleSuitesApi extends GitHubResourceApi {
         requireNotBlank(org, "org");
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(GET_ORG_RULE_SUITES, filter.toQueryParameters(), request, RULE_SUITE_LIST_ITEM_SPEC, org);
+        return list(GET_ORG_RULE_SUITES, filter.toQueryParameters(), request, RULE_SUITE_LIST_ITEM_SPEC, org);
     }
 
     /**
      * Get org rule suite ({@code GET /orgs/{org}/rulesets/rule-suites/{rule_suite_id}}).
      *
      * @param org the org
-     * @param ruleSuiteId the rule_suite_id
+     * @param ruleSuiteId the rule suite id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -115,7 +115,7 @@ public final class GitHubOrganizationsRuleSuitesApi extends GitHubResourceApi {
      * Get org rule suite ({@code GET /orgs/{org}/rulesets/rule-suites/{rule_suite_id}}).
      *
      * @param org the org
-     * @param ruleSuiteId the rule_suite_id
+     * @param ruleSuiteId the rule suite id
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank

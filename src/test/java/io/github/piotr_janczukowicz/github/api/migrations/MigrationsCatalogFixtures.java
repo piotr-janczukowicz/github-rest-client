@@ -6,7 +6,9 @@ import java.util.List;
 
 public final class MigrationsCatalogFixtures {
 
-    private MigrationsCatalogFixtures() {}
+    private MigrationsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubGetStatusForAuthenticatedUserFilter getStatusForAuthenticatedUserFilter() {
         return GitHubGetStatusForAuthenticatedUserFilterBuilder.builder()
@@ -50,8 +52,8 @@ public final class MigrationsCatalogFixtures {
                 .build();
     }
 
-    public static GitHubListForOrgFilter listForOrgFilter() {
-        return GitHubListForOrgFilterBuilder.builder()
+    public static GitHubListMigrationsForOrgFilter listMigrationsForOrgFilter() {
+        return GitHubListMigrationsForOrgFilterBuilder.builder()
                 .exclude(List.of(GitHubMigrationExclude.REPOSITORIES))
                 .build();
     }
@@ -113,8 +115,18 @@ public final class MigrationsCatalogFixtures {
                 .build();
     }
 
-    public static GitHubStartForAuthenticatedUserPayload startForAuthenticatedUserPayload() {
-        return GitHubStartForAuthenticatedUserPayloadBuilder.builder()
+    public static GitHubStartImportPayload startImportPayload() {
+        return GitHubStartImportPayloadBuilder.builder()
+                .vcsUrl("vcs_url")
+                .vcs(GitHubImportVcs.SUBVERSION)
+                .vcsUsername("vcs_username")
+                .vcsPassword("vcs_password")
+                .tfvcProject("tfvc_project")
+                .build();
+    }
+
+    public static GitHubStartMigrationForAuthenticatedUserPayload startMigrationForAuthenticatedUserPayload() {
+        return GitHubStartMigrationForAuthenticatedUserPayloadBuilder.builder()
                 .lockRepositories(true)
                 .excludeMetadata(true)
                 .excludeGitData(true)
@@ -127,8 +139,8 @@ public final class MigrationsCatalogFixtures {
                 .build();
     }
 
-    public static GitHubStartForOrgPayload startForOrgPayload() {
-        return GitHubStartForOrgPayloadBuilder.builder()
+    public static GitHubStartMigrationForOrgPayload startMigrationForOrgPayload() {
+        return GitHubStartMigrationForOrgPayloadBuilder.builder()
                 .repositories(List.of("repository"))
                 .lockRepositories(true)
                 .excludeMetadata(true)
@@ -138,16 +150,6 @@ public final class MigrationsCatalogFixtures {
                 .excludeOwnerProjects(true)
                 .orgMetadataOnly(true)
                 .exclude(List.of(GitHubMigrationExclude.REPOSITORIES))
-                .build();
-    }
-
-    public static GitHubStartImportPayload startImportPayload() {
-        return GitHubStartImportPayloadBuilder.builder()
-                .vcsUrl("vcs_url")
-                .vcs(GitHubImportVcs.SUBVERSION)
-                .vcsUsername("vcs_username")
-                .vcsPassword("vcs_password")
-                .tfvcProject("tfvc_project")
                 .build();
     }
 

@@ -39,7 +39,7 @@ public final class GitHubOrganizationsIssueTypesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubIssueType> listIssueTypes(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/list-issue-types", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(get(LIST_ISSUE_TYPES, org), ISSUE_TYPE_LIST_TYPE);
     }
@@ -59,7 +59,7 @@ public final class GitHubOrganizationsIssueTypesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubIssueType createIssueType(final String org, final GitHubIssueTypeRequest payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/create-issue-type", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(post(LIST_ISSUE_TYPES, org), payload), GitHubIssueType.class);
@@ -69,7 +69,7 @@ public final class GitHubOrganizationsIssueTypesApi extends GitHubResourceApi {
      * Update issue type ({@code PUT /orgs/{org}/issue-types/{issue_type_id}}).
      *
      * @param org the org
-     * @param issueTypeId the issue_type_id
+     * @param issueTypeId the issue type id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -82,7 +82,7 @@ public final class GitHubOrganizationsIssueTypesApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubIssueType updateIssueType(
             final String org, final long issueTypeId, final GitHubIssueTypeRequest payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/update-issue-type", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(put(UPDATE_ISSUE_TYPE, org, issueTypeId), payload), GitHubIssueType.class);
@@ -92,7 +92,7 @@ public final class GitHubOrganizationsIssueTypesApi extends GitHubResourceApi {
      * Delete issue type ({@code DELETE /orgs/{org}/issue-types/{issue_type_id}}).
      *
      * @param org the org
-     * @param issueTypeId the issue_type_id
+     * @param issueTypeId the issue type id
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -101,7 +101,7 @@ public final class GitHubOrganizationsIssueTypesApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public void deleteIssueType(final String org, final long issueTypeId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("orgs/delete-issue-type", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         caller.send(delete(UPDATE_ISSUE_TYPE, org, issueTypeId));
     }

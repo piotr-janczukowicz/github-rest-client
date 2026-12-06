@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -28,8 +29,32 @@ class GitHubSetCopilotTeamCustomizationsPayloadTest {
     }
 
     @Test
+    void constructor_shouldLeaveExtraKnownMarketplacesNull_whenExtraKnownMarketplacesIsNull() {
+        final GitHubSetCopilotTeamCustomizationsPayload value =
+                GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
+                                CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
+                        .extraKnownMarketplaces(null)
+                        .build();
+
+        assertThat(value.extraKnownMarketplaces()).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenExtraKnownMarketplacesHasANullItem() {
+        final GitHubSetCopilotTeamCustomizationsPayloadBuilder builder =
+                GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
+                                CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
+                        .extraKnownMarketplaces(Collections.singletonMap("key", null));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("extraKnownMarketplaces");
+    }
+
+    @Test
     void constructor_shouldCopyExtraKnownMarketplaces_whenSourceChanges() {
-        final Map<String, Map<String, Object>> source = new HashMap<>(Map.of("key", Map.of("key", "value")));
+        final Map<String, Object> nested = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Map<String, Object>> source = new HashMap<>(Map.of("key", nested));
         final GitHubSetCopilotTeamCustomizationsPayload value =
                 GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
                                 CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
@@ -37,6 +62,7 @@ class GitHubSetCopilotTeamCustomizationsPayloadTest {
                         .build();
 
         source.clear();
+        nested.clear();
 
         assertThat(value.extraKnownMarketplaces()).isEqualTo(Map.of("key", Map.of("key", "value")));
     }
@@ -57,7 +83,8 @@ class GitHubSetCopilotTeamCustomizationsPayloadTest {
 
     @Test
     void constructor_shouldCopyAdditionalProperties_whenSourceChanges() {
-        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> nested = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> source = new HashMap<>(Map.of("key", nested));
         final GitHubSetCopilotTeamCustomizationsPayload value =
                 GitHubSetCopilotTeamCustomizationsPayloadBuilder.builder(
                                 CopilotCatalogFixtures.setCopilotTeamCustomizationsPayload())
@@ -65,8 +92,9 @@ class GitHubSetCopilotTeamCustomizationsPayloadTest {
                         .build();
 
         source.clear();
+        nested.clear();
 
-        assertThat(value.additionalProperties()).isEqualTo(Map.of("key", "value"));
+        assertThat(value.additionalProperties()).isEqualTo(Map.of("key", Map.of("key", "value")));
     }
 
     @Test

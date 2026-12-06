@@ -41,7 +41,7 @@ public final class GitHubEnterpriseAdminSecurityAdvisoriesApi extends GitHubReso
     public GitHubExternalVulnerabilitySyncAccepted syncEnterpriseInnersourceVulnerabilities(
             final String enterprise, final GitHubSyncEnterpriseInnersourceVulnerabilitiesPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/sync-enterprise-innersource-vulnerabilities", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -54,7 +54,7 @@ public final class GitHubEnterpriseAdminSecurityAdvisoriesApi extends GitHubReso
      * /enterprises/{enterprise}/innersource-vulnerabilities/sync/status/{job_id}}).
      *
      * @param enterprise the enterprise
-     * @param jobId the job_id
+     * @param jobId the job id
      * @return the answer, one record per success status, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code jobId} is blank
      * @throws IOException if the transport fails
@@ -65,7 +65,7 @@ public final class GitHubEnterpriseAdminSecurityAdvisoriesApi extends GitHubReso
     public Optional<GitHubGetEnterpriseInnersourceVulnerabilitySyncStatusResult>
             getEnterpriseInnersourceVulnerabilitySyncStatus(final String enterprise, final String jobId)
                     throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("enterprise-admin/get-enterprise-innersource-vulnerability-sync-status", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         requireNotBlank(jobId, "jobId");
         return caller.fetchByStatus(

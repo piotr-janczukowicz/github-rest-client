@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -56,7 +56,7 @@ public final class GitHubUsersSshSigningKeysApi extends GitHubResourceApi {
     public GitHubPage<GitHubSshSigningKey> listSshSigningKeysForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, "request");
-        return pageList(LIST_SSH_SIGNING_KEYS_FOR_AUTHENTICATED, Map.of(), request, SSH_SIGNING_KEY_SPEC);
+        return list(LIST_SSH_SIGNING_KEYS_FOR_AUTHENTICATED, Map.of(), request, SSH_SIGNING_KEY_SPEC);
     }
 
     /**
@@ -78,7 +78,7 @@ public final class GitHubUsersSshSigningKeysApi extends GitHubResourceApi {
     /**
      * Get ssh signing key for authenticated user ({@code GET /user/ssh_signing_keys/{ssh_signing_key_id}}).
      *
-     * @param sshSigningKeyId the ssh_signing_key_id
+     * @param sshSigningKeyId the ssh signing key id
      * @return the resource, or empty when GitHub answers 404
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -91,7 +91,7 @@ public final class GitHubUsersSshSigningKeysApi extends GitHubResourceApi {
     /**
      * Delete ssh signing key for authenticated user ({@code DELETE /user/ssh_signing_keys/{ssh_signing_key_id}}).
      *
-     * @param sshSigningKeyId the ssh_signing_key_id
+     * @param sshSigningKeyId the ssh signing key id
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
@@ -127,6 +127,6 @@ public final class GitHubUsersSshSigningKeysApi extends GitHubResourceApi {
             final String username, final GitHubPageRequest request) throws IOException {
         requireNotBlank(username, "username");
         requireNonNull(request, "request");
-        return pageList(LIST_SSH_SIGNING_KEYS_FOR_USER, Map.of(), request, SSH_SIGNING_KEY_SPEC, username);
+        return list(LIST_SSH_SIGNING_KEYS_FOR_USER, Map.of(), request, SSH_SIGNING_KEY_SPEC, username);
     }
 }

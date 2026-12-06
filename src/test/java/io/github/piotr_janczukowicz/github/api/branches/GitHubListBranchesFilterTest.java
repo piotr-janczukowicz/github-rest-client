@@ -12,7 +12,7 @@ class GitHubListBranchesFilterTest {
     @Test
     void toQueryParameters_shouldHoldEveryGivenParameterUnderItsWireName() {
         final GitHubListBranchesFilter filter =
-                GitHubListBranchesFilterBuilder.builder().protectedFilter(true).build();
+                GitHubListBranchesFilterBuilder.builder().isProtected(true).build();
 
         final Map<String, String> query = filter.toQueryParameters();
 

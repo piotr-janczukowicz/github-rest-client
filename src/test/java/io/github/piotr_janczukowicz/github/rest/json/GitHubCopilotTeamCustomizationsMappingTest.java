@@ -14,11 +14,11 @@ import io.github.piotr_janczukowicz.github.api.copilot.GitHubSetCopilotTeamCusto
 import io.github.piotr_janczukowicz.github.api.copilot.GitHubSetCopilotTeamCustomizationsResponsePluginAssignment;
 import io.github.piotr_janczukowicz.github.api.copilot.GitHubSetCopilotTeamCustomizationsResponsePluginAssignmentState;
 import io.github.piotr_janczukowicz.json.JsonDecodeException;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class GitHubCopilotTeamCustomizationsMappingTest extends GitHubMappingTest {
+class GitHubCopilotTeamCustomizationsMappingTest extends BaseMappingTest {
 
     @Test
     void decode_shouldMapNamedAndAdditional_whenGetResponseHasExtraKey() {
@@ -73,7 +73,7 @@ class GitHubCopilotTeamCustomizationsMappingTest extends GitHubMappingTest {
                 "copilot-team-customizations-null-additional.json", GitHubSetCopilotTeamCustomizationsPayload.class);
 
         assertSoftly(softly -> {
-            softly.assertThat(thrown).isInstanceOf(JsonDecodeException.class); // a request record copies its typed maps
+            softly.assertThat(thrown).isInstanceOf(JsonDecodeException.class);
             softly.assertThat(additionalOnly.additionalProperties()).containsEntry("futureSetting", null);
         });
     }

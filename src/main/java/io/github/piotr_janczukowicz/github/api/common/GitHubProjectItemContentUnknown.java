@@ -6,7 +6,6 @@ import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import io.github.piotr_janczukowicz.util.MapUtils;
 import java.util.Map;
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
@@ -16,6 +15,15 @@ public record GitHubProjectItemContentUnknown(@JsonAnyGetter Map<String, Object>
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public GitHubProjectItemContentUnknown {
         requireNonNull(properties, "properties");
-        properties = MapUtils.copyWithNullValues(properties);
+    }
+
+    /**
+     * Describes the branch by the keys of its properties, with no value, so that logging it does not write the body.
+     *
+     * @return the description
+     */
+    @Override
+    public String toString() {
+        return "GitHubProjectItemContentUnknown[propertyKeys=" + properties.keySet() + "]";
     }
 }

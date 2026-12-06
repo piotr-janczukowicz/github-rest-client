@@ -23,7 +23,7 @@ public final class GitHubAppsOauthApplicationsApi extends GitHubResourceApi {
     /**
      * Delete authorization ({@code DELETE /applications/{client_id}/grant}).
      *
-     * @param clientId the client_id
+     * @param clientId the client id
      * @param payload the request body
      * @throws IllegalArgumentException if {@code clientId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -40,7 +40,7 @@ public final class GitHubAppsOauthApplicationsApi extends GitHubResourceApi {
     /**
      * Check token ({@code POST /applications/{client_id}/token}).
      *
-     * @param clientId the client_id
+     * @param clientId the client id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code clientId} is blank
@@ -58,7 +58,7 @@ public final class GitHubAppsOauthApplicationsApi extends GitHubResourceApi {
     /**
      * Reset token ({@code PATCH /applications/{client_id}/token}).
      *
-     * @param clientId the client_id
+     * @param clientId the client id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code clientId} is blank
@@ -76,7 +76,7 @@ public final class GitHubAppsOauthApplicationsApi extends GitHubResourceApi {
     /**
      * Delete token ({@code DELETE /applications/{client_id}/token}).
      *
-     * @param clientId the client_id
+     * @param clientId the client id
      * @param payload the request body
      * @throws IllegalArgumentException if {@code clientId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}

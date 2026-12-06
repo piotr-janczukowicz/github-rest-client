@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubBaseGist;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -36,8 +36,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
             JsonTypes.listOf(GitHubGistCommit.class);
     private static final JsonType<List<GitHubGistSimple>> GIST_SIMPLE_LIST_TYPE =
             JsonTypes.listOf(GitHubGistSimple.class);
-    private static final GitHubListSpec<GitHubBaseGist> BASE_GIST_SINCE_SPEC =
-            GitHubListSpec.since(BASE_GIST_LIST_TYPE);
+    private static final GitHubListSpec<GitHubBaseGist> BASE_GIST_SPEC = GitHubListSpec.pages(BASE_GIST_LIST_TYPE);
     private static final GitHubListSpec<GitHubGistCommit> GIST_COMMIT_SPEC =
             GitHubListSpec.pages(GIST_COMMIT_LIST_TYPE);
     private static final GitHubListSpec<GitHubGistSimple> GIST_SIMPLE_SPEC =
@@ -55,7 +54,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubBaseGist> list() throws IOException {
-        return list(GitHubListFilter.empty(), GitHubPageRequest.bySince());
+        return list(GitHubListGistsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -68,7 +67,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubBaseGist> list(final GitHubPageRequest request) throws IOException {
-        return list(GitHubListFilter.empty(), request);
+        return list(GitHubListGistsFilter.empty(), request);
     }
 
     /**
@@ -80,8 +79,8 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubBaseGist> list(final GitHubListFilter filter) throws IOException {
-        return list(filter, GitHubPageRequest.bySince());
+    public GitHubPage<GitHubBaseGist> list(final GitHubListGistsFilter filter) throws IOException {
+        return list(filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -94,11 +93,11 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubBaseGist> list(final GitHubListFilter filter, final GitHubPageRequest request)
+    public GitHubPage<GitHubBaseGist> list(final GitHubListGistsFilter filter, final GitHubPageRequest request)
             throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST, filter.toQueryParameters(), request, BASE_GIST_SINCE_SPEC);
+        return list(LIST, filter.toQueryParameters(), request, BASE_GIST_SPEC);
     }
 
     /**
@@ -110,7 +109,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubGistSimple create(final GitHubCreatePayload payload) throws IOException {
+    public GitHubGistSimple create(final GitHubCreateGistPayload payload) throws IOException {
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(post(LIST), payload), GitHubGistSimple.class);
     }
@@ -123,7 +122,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubBaseGist> listPublic() throws IOException {
-        return listPublic(GitHubListPublicFilter.empty(), GitHubPageRequest.bySince());
+        return listPublic(GitHubListPublicGistsFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -136,7 +135,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubBaseGist> listPublic(final GitHubPageRequest request) throws IOException {
-        return listPublic(GitHubListPublicFilter.empty(), request);
+        return listPublic(GitHubListPublicGistsFilter.empty(), request);
     }
 
     /**
@@ -148,8 +147,8 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubBaseGist> listPublic(final GitHubListPublicFilter filter) throws IOException {
-        return listPublic(filter, GitHubPageRequest.bySince());
+    public GitHubPage<GitHubBaseGist> listPublic(final GitHubListPublicGistsFilter filter) throws IOException {
+        return listPublic(filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -162,11 +161,11 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubBaseGist> listPublic(final GitHubListPublicFilter filter, final GitHubPageRequest request)
-            throws IOException {
+    public GitHubPage<GitHubBaseGist> listPublic(
+            final GitHubListPublicGistsFilter filter, final GitHubPageRequest request) throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PUBLIC, filter.toQueryParameters(), request, BASE_GIST_SINCE_SPEC);
+        return list(LIST_PUBLIC, filter.toQueryParameters(), request, BASE_GIST_SPEC);
     }
 
     /**
@@ -177,7 +176,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubBaseGist> listStarred() throws IOException {
-        return listStarred(GitHubListStarredFilter.empty(), GitHubPageRequest.bySince());
+        return listStarred(GitHubListStarredFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -203,7 +202,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubBaseGist> listStarred(final GitHubListStarredFilter filter) throws IOException {
-        return listStarred(filter, GitHubPageRequest.bySince());
+        return listStarred(filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -220,13 +219,13 @@ public final class GitHubGistApi extends GitHubResourceApi {
             throws IOException {
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_STARRED, filter.toQueryParameters(), request, BASE_GIST_SINCE_SPEC);
+        return list(LIST_STARRED, filter.toQueryParameters(), request, BASE_GIST_SPEC);
     }
 
     /**
      * Get ({@code GET /gists/{gist_id}}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
@@ -240,7 +239,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
     /**
      * Update ({@code PATCH /gists/{gist_id}}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code gistId} is blank
@@ -248,7 +247,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubGistSimple update(final String gistId, final GitHubUpdatePayload payload) throws IOException {
+    public GitHubGistSimple update(final String gistId, final GitHubUpdateGistPayload payload) throws IOException {
         requireNotBlank(gistId, PARAM_GISTID);
         requireNonNull(payload, "payload");
         return caller.fetch(caller.json(patch(GET, gistId), payload), GitHubGistSimple.class);
@@ -257,7 +256,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
     /**
      * Delete ({@code DELETE /gists/{gist_id}}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -270,7 +269,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
     /**
      * List commits ({@code GET /gists/{gist_id}/commits}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
@@ -283,7 +282,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
     /**
      * List commits ({@code GET /gists/{gist_id}/commits}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code gistId} is blank
@@ -295,13 +294,13 @@ public final class GitHubGistApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(gistId, PARAM_GISTID);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_COMMITS, Map.of(), request, GIST_COMMIT_SPEC, gistId);
+        return list(LIST_COMMITS, Map.of(), request, GIST_COMMIT_SPEC, gistId);
     }
 
     /**
      * List forks ({@code GET /gists/{gist_id}/forks}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
@@ -314,7 +313,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
     /**
      * List forks ({@code GET /gists/{gist_id}/forks}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code gistId} is blank
@@ -326,13 +325,13 @@ public final class GitHubGistApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(gistId, PARAM_GISTID);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FORKS, Map.of(), request, GIST_SIMPLE_SPEC, gistId);
+        return list(LIST_FORKS, Map.of(), request, GIST_SIMPLE_SPEC, gistId);
     }
 
     /**
      * Fork ({@code POST /gists/{gist_id}/forks}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @return the resource
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
@@ -346,7 +345,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
     /**
      * Check is starred ({@code GET /gists/{gist_id}/star}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @return whether the resource exists
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
@@ -360,7 +359,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
     /**
      * Star ({@code PUT /gists/{gist_id}/star}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -373,7 +372,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
     /**
      * Unstar ({@code DELETE /gists/{gist_id}/star}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @throws IllegalArgumentException if {@code gistId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -386,7 +385,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
     /**
      * Get revision ({@code GET /gists/{gist_id}/{sha}}).
      *
-     * @param gistId the gist_id
+     * @param gistId the gist id
      * @param sha the sha
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code gistId} or {@code sha} is blank
@@ -409,7 +408,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubBaseGist> listForUser(final String username) throws IOException {
-        return listForUser(username, GitHubListForUserFilter.empty(), GitHubPageRequest.bySince());
+        return listForUser(username, GitHubListGistsForUserFilter.empty(), GitHubPageRequest.byPage());
     }
 
     /**
@@ -425,7 +424,7 @@ public final class GitHubGistApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubBaseGist> listForUser(final String username, final GitHubPageRequest request)
             throws IOException {
-        return listForUser(username, GitHubListForUserFilter.empty(), request);
+        return listForUser(username, GitHubListGistsForUserFilter.empty(), request);
     }
 
     /**
@@ -439,9 +438,9 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubPage<GitHubBaseGist> listForUser(final String username, final GitHubListForUserFilter filter)
+    public GitHubPage<GitHubBaseGist> listForUser(final String username, final GitHubListGistsForUserFilter filter)
             throws IOException {
-        return listForUser(username, filter, GitHubPageRequest.bySince());
+        return listForUser(username, filter, GitHubPageRequest.byPage());
     }
 
     /**
@@ -457,11 +456,11 @@ public final class GitHubGistApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubPage<GitHubBaseGist> listForUser(
-            final String username, final GitHubListForUserFilter filter, final GitHubPageRequest request)
+            final String username, final GitHubListGistsForUserFilter filter, final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(username, "username");
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FOR_USER, filter.toQueryParameters(), request, BASE_GIST_SINCE_SPEC, username);
+        return list(LIST_FOR_USER, filter.toQueryParameters(), request, BASE_GIST_SPEC, username);
     }
 }

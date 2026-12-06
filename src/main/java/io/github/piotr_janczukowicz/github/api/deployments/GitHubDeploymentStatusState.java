@@ -12,6 +12,7 @@ public enum GitHubDeploymentStatusState {
     SUCCESS("success"),
     QUEUED("queued"),
     IN_PROGRESS("in_progress"),
+    WAITING("waiting"),
     UNRECOGNIZED("unrecognized");
 
     private static final EnumUtils.ValueIndex<GitHubDeploymentStatusState> VALUE_INDEX =

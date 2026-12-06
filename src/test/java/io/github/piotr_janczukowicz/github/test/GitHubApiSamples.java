@@ -6,7 +6,6 @@ import io.github.piotr_janczukowicz.github.api.repositories.GitHubContentResult;
 import io.github.piotr_janczukowicz.github.api.repositories.RepositoriesCatalogFixtures;
 import java.util.List;
 
-/** Values of the value unions that API answers hold, for the generated API tests. */
 public final class GitHubApiSamples {
 
     private GitHubApiSamples() {

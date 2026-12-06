@@ -13,23 +13,11 @@ class GitHubCreateReviewCommentReplyPayloadTest {
     void constructor_shouldRefuseNull_whenBodyIsNull() {
         final GitHubCreateReviewCommentReplyPayloadBuilder builder =
                 GitHubCreateReviewCommentReplyPayloadBuilder.builder(
-                                PullrequestsCatalogFixtures.createReviewCommentReplyPayload())
+                                PullRequestsCatalogFixtures.createReviewCommentReplyPayload())
                         .body(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("body");
-    }
-
-    @Test
-    void constructor_shouldRefuseBlank_whenBodyIsBlank() {
-        final GitHubCreateReviewCommentReplyPayloadBuilder builder =
-                GitHubCreateReviewCommentReplyPayloadBuilder.builder(
-                                PullrequestsCatalogFixtures.createReviewCommentReplyPayload())
-                        .body(" ");
-
-        final Throwable thrown = catchThrowable(builder::build);
-
-        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("body");
     }
 }

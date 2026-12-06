@@ -5,9 +5,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.api.common.GitHubMinimalRepository;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -140,7 +140,7 @@ public final class GitHubOrganizationsPersonalAccessTokensApi extends GitHubReso
      * Review pat grant request ({@code POST /orgs/{org}/personal-access-token-requests/{pat_request_id}}).
      *
      * @param org the org
-     * @param patRequestId the pat_request_id
+     * @param patRequestId the pat request id
      * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -160,7 +160,7 @@ public final class GitHubOrganizationsPersonalAccessTokensApi extends GitHubReso
      * /orgs/{org}/personal-access-token-requests/{pat_request_id}/repositories}).
      *
      * @param org the org
-     * @param patRequestId the pat_request_id
+     * @param patRequestId the pat request id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -176,7 +176,7 @@ public final class GitHubOrganizationsPersonalAccessTokensApi extends GitHubReso
      * /orgs/{org}/personal-access-token-requests/{pat_request_id}/repositories}).
      *
      * @param org the org
-     * @param patRequestId the pat_request_id
+     * @param patRequestId the pat request id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -188,8 +188,7 @@ public final class GitHubOrganizationsPersonalAccessTokensApi extends GitHubReso
             final String org, final long patRequestId, final GitHubPageRequest request) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
-                LIST_PAT_GRANT_REQUEST_REPOSITORIES, Map.of(), request, MINIMAL_REPOSITORY_SPEC, org, patRequestId);
+        return list(LIST_PAT_GRANT_REQUEST_REPOSITORIES, Map.of(), request, MINIMAL_REPOSITORY_SPEC, org, patRequestId);
     }
 
     /**
@@ -280,7 +279,7 @@ public final class GitHubOrganizationsPersonalAccessTokensApi extends GitHubReso
      * Update pat access ({@code POST /orgs/{org}/personal-access-tokens/{pat_id}}).
      *
      * @param org the org
-     * @param patId the pat_id
+     * @param patId the pat id
      * @param payload the request body
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -298,7 +297,7 @@ public final class GitHubOrganizationsPersonalAccessTokensApi extends GitHubReso
      * List pat grant repositories ({@code GET /orgs/{org}/personal-access-tokens/{pat_id}/repositories}).
      *
      * @param org the org
-     * @param patId the pat_id
+     * @param patId the pat id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
      * @throws IOException if the transport fails
@@ -313,7 +312,7 @@ public final class GitHubOrganizationsPersonalAccessTokensApi extends GitHubReso
      * List pat grant repositories ({@code GET /orgs/{org}/personal-access-tokens/{pat_id}/repositories}).
      *
      * @param org the org
-     * @param patId the pat_id
+     * @param patId the pat id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -325,6 +324,6 @@ public final class GitHubOrganizationsPersonalAccessTokensApi extends GitHubReso
             final String org, final long patId, final GitHubPageRequest request) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_PAT_GRANT_REPOSITORIES, Map.of(), request, MINIMAL_REPOSITORY_SPEC, org, patId);
+        return list(LIST_PAT_GRANT_REPOSITORIES, Map.of(), request, MINIMAL_REPOSITORY_SPEC, org, patId);
     }
 }

@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -61,8 +61,8 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
      * Get route stats by actor ({@code GET /orgs/{org}/insights/api/route-stats/{actor_type}/{actor_id}}).
      *
      * @param org the org
-     * @param actorType the actor_type
-     * @param actorId the actor_id
+     * @param actorType the actor type
+     * @param actorId the actor id
      * @param filter the query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} is blank
@@ -86,8 +86,8 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
      * Get route stats by actor ({@code GET /orgs/{org}/insights/api/route-stats/{actor_type}/{actor_id}}).
      *
      * @param org the org
-     * @param actorType the actor_type
-     * @param actorId the actor_id
+     * @param actorType the actor type
+     * @param actorId the actor id
      * @param filter the query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -106,12 +106,12 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
             final GitHubApiInsightsRouteStatsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("api-insights/get-route-stats-by-actor", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(actorType, PARAM_ACTORTYPE);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(
+        return list(
                 GET_ROUTE_STATS_BY_ACTOR,
                 filter.toQueryParameters(),
                 request,
@@ -158,11 +158,11 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
     public GitHubPage<GitHubApiInsightsSubjectStat> getSubjectStats(
             final String org, final GitHubApiInsightsSubjectStatsFilter filter, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("api-insights/get-subject-stats", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(GET_SUBJECT_STATS, filter.toQueryParameters(), request, API_INSIGHTS_SUBJECT_STAT_SPEC, org);
+        return list(GET_SUBJECT_STATS, filter.toQueryParameters(), request, API_INSIGHTS_SUBJECT_STAT_SPEC, org);
     }
 
     /**
@@ -181,7 +181,7 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubApiInsightsSummaryStats getSummaryStats(
             final String org, final GitHubApiInsightsTimeWindowFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("api-insights/get-summary-stats", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -192,7 +192,7 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
      * Get summary stats by user ({@code GET /orgs/{org}/insights/api/summary-stats/users/{user_id}}).
      *
      * @param org the org
-     * @param userId the user_id
+     * @param userId the user id
      * @param filter the query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} or {@code userId} is blank
@@ -205,7 +205,7 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubApiInsightsSummaryStats> getSummaryStatsByUser(
             final String org, final String userId, final GitHubApiInsightsTimeWindowFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("api-insights/get-summary-stats-by-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(userId, PARAM_USERID);
         requireNonNull(filter, PARAM_FILTER);
@@ -218,8 +218,8 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
      * Get summary stats by actor ({@code GET /orgs/{org}/insights/api/summary-stats/{actor_type}/{actor_id}}).
      *
      * @param org the org
-     * @param actorType the actor_type
-     * @param actorId the actor_id
+     * @param actorType the actor type
+     * @param actorId the actor id
      * @param filter the query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code org} is blank
@@ -236,7 +236,7 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
             final long actorId,
             final GitHubApiInsightsTimeWindowFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("api-insights/get-summary-stats-by-actor", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(actorType, PARAM_ACTORTYPE);
         requireNonNull(filter, PARAM_FILTER);
@@ -261,7 +261,7 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubApiInsightsTimeStat> getTimeStats(final String org, final GitHubApiInsightsTimeStatsFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("api-insights/get-time-stats", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
@@ -272,7 +272,7 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
      * Get time stats by user ({@code GET /orgs/{org}/insights/api/time-stats/users/{user_id}}).
      *
      * @param org the org
-     * @param userId the user_id
+     * @param userId the user id
      * @param filter the query parameters
      * @return the items
      * @throws IllegalArgumentException if {@code org} or {@code userId} is blank
@@ -285,7 +285,7 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public List<GitHubApiInsightsTimeStat> getTimeStatsByUser(
             final String org, final String userId, final GitHubApiInsightsTimeStatsFilter filter) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("api-insights/get-time-stats-by-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(userId, PARAM_USERID);
         requireNonNull(filter, PARAM_FILTER);
@@ -298,8 +298,8 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
      * Get time stats by actor ({@code GET /orgs/{org}/insights/api/time-stats/{actor_type}/{actor_id}}).
      *
      * @param org the org
-     * @param actorType the actor_type
-     * @param actorId the actor_id
+     * @param actorType the actor type
+     * @param actorId the actor id
      * @param filter the query parameters
      * @return the items
      * @throws IllegalArgumentException if {@code org} is blank
@@ -316,7 +316,7 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
             final long actorId,
             final GitHubApiInsightsTimeStatsFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("api-insights/get-time-stats-by-actor", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(actorType, PARAM_ACTORTYPE);
         requireNonNull(filter, PARAM_FILTER);
@@ -329,7 +329,7 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
      * Get user stats ({@code GET /orgs/{org}/insights/api/user-stats/{user_id}}).
      *
      * @param org the org
-     * @param userId the user_id
+     * @param userId the user id
      * @param filter the query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code org} or {@code userId} is blank
@@ -349,7 +349,7 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
      * Get user stats ({@code GET /orgs/{org}/insights/api/user-stats/{user_id}}).
      *
      * @param org the org
-     * @param userId the user_id
+     * @param userId the user id
      * @param filter the query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -367,11 +367,11 @@ public final class GitHubOrganizationsApiInsightsApi extends GitHubResourceApi {
             final GitHubApiInsightsUserStatsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("api-insights/get-user-stats", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(userId, PARAM_USERID);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(GET_USER_STATS, filter.toQueryParameters(), request, API_INSIGHTS_USER_STAT_SPEC, org, userId);
+        return list(GET_USER_STATS, filter.toQueryParameters(), request, API_INSIGHTS_USER_STAT_SPEC, org, userId);
     }
 }

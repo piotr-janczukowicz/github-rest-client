@@ -26,7 +26,7 @@ public final class GitHubDependencyGraphLicenseComplianceApi extends GitHubResou
      * Get enterprise license policy ({@code GET /enterprises/{enterprise}/license-compliance/policies/{policy_id}}).
      *
      * @param enterprise the enterprise
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code policyId} is blank
      * @throws IOException if the transport fails
@@ -36,7 +36,7 @@ public final class GitHubDependencyGraphLicenseComplianceApi extends GitHubResou
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubEnterpriseLicensePolicyResponse> getEnterpriseLicensePolicy(
             final String enterprise, final String policyId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("dependency-graph/get-enterprise-license-policy", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         requireNotBlank(policyId, "policyId");
         return caller.find(
@@ -47,7 +47,7 @@ public final class GitHubDependencyGraphLicenseComplianceApi extends GitHubResou
      * Set enterprise license policy ({@code PUT /enterprises/{enterprise}/license-compliance/policies/{policy_id}}).
      *
      * @param enterprise the enterprise
-     * @param policyId the policy_id
+     * @param policyId the policy id
      * @param payload the request body
      * @throws IllegalArgumentException if {@code enterprise} or {@code policyId} is blank
      * @throws NullPointerException if {@code payload} is {@code null}
@@ -59,7 +59,7 @@ public final class GitHubDependencyGraphLicenseComplianceApi extends GitHubResou
     public void setEnterpriseLicensePolicy(
             final String enterprise, final String policyId, final GitHubEnterpriseLicensePolicyItem payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("dependency-graph/set-enterprise-license-policy", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         requireNotBlank(policyId, "policyId");
         requireNonNull(payload, "payload");
@@ -83,7 +83,7 @@ public final class GitHubDependencyGraphLicenseComplianceApi extends GitHubResou
     public GitHubCheckLicenseComplianceForPackagesResponse checkLicenseComplianceForPackages(
             final String owner, final String repo, final GitHubCheckLicenseComplianceForPackagesPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("dependency-graph/check-license-compliance-for-packages", GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         requireNonNull(payload, "payload");

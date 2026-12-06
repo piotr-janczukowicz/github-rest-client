@@ -5,8 +5,8 @@ This page is part of the [user guide](README.md). The [README](../../README.md) 
 - **Newer GitHub data:** a JSON property the library does not know is ignored. An enum that only appears in responses
   has an `UNRECOGNIZED` constant for a value the library does not know (`UNKNOWN` is only a value GitHub itself lists). An enum that is also sent in requests has none,
   because a request must not be able to send it, and reads such a value as `null`.
-- **Files:** `github.releases().assets()` uploads a release asset from a `Path` or a stream and downloads one to a
-  `Path` or an `OutputStream`.
+- **Files:** `github.releases().assets()` uploads a release asset from an `HttpBody` (bytes, a file or a stream) and
+  downloads one to a `Path` or an `OutputStream`.
 - **Deprecated operations:** an operation GitHub has deprecated stays as a `@Deprecated` method with GitHub's dates in
   its Javadoc; one GitHub has closed throws `UnsupportedOperationException` without sending a request.
 - **Threads:** clients, callers and resources are thread-safe and meant to be shared. A `GitHubPage` is not.

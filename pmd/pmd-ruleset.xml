@@ -1,13 +1,41 @@
 <?xml version="1.0"?>
-<ruleset name="github-rest-client"
+<ruleset name="api-model"
     xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
-  <description>PMD rules for github-rest-client: the shared model ruleset of common-build-config, without the complexity and coupling rules</description>
+  <description>PMD rules for a library whose Java types mirror a remote API: the model ruleset of the shared build
+    configuration, with the class-wide measures fitted to types as wide as the API objects they mirror. Method limits stay
+    at the defaults.</description>
   <rule ref="pmd-model-ruleset.xml">
+    <!-- A type refers to every type its API object refers to: the count measures the API, not the code. -->
     <exclude name="CouplingBetweenObjects"/>
-    <exclude name="CyclomaticComplexity"/>
+    <!-- Checks nothing without a list of restricted packages. -->
     <exclude name="LoosePackageCoupling"/>
-    <exclude name="NPathComplexity"/>
+    <!-- Main sources hold no tests, and an API may name its types TestSuite or TestReport. Test sources are checked
+         with their own ruleset. -->
+    <exclude name="TestClassWithoutTestCases"/>
+    <exclude name="UnitTestShouldUseTestAnnotation"/>
+    <!-- Re-added below with a class total that fits a type with one member per field of its API object. -->
+    <exclude name="CyclomaticComplexity"/>
+    <exclude name="NcssCount"/>
+    <!-- Re-added below without annotation values. -->
+    <exclude name="AvoidDuplicateLiterals"/>
+  </rule>
+  <!-- Each method keeps the default limit; the class total grows with the API object, so it is not reported. -->
+  <rule ref="category/java/design.xml/CyclomaticComplexity">
+    <properties>
+      <property name="classReportLevel" value="1000000"/>
+    </properties>
+  </rule>
+  <rule ref="category/java/design.xml/NcssCount">
+    <properties>
+      <property name="classReportLevel" value="1000000"/>
+    </properties>
+  </rule>
+  <!-- Annotation values such as @Deprecated(since = "17.10") repeat per member and are not counted. -->
+  <rule ref="category/java/errorprone.xml/AvoidDuplicateLiterals">
+    <properties>
+      <property name="skipAnnotations" value="true"/>
+    </properties>
   </rule>
 </ruleset>

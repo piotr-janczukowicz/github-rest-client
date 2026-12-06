@@ -4,20 +4,20 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubClient;
-import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.github.pagination.GitHubSearchEnvelope;
-import io.github.piotr_janczukowicz.http.HttpResponse;
 import io.github.piotr_janczukowicz.http.client.HttpCall;
-import io.github.piotr_janczukowicz.http.client.HttpEmptyResponseException;
+import io.github.piotr_janczukowicz.http.client.HttpGenericApi;
 import io.github.piotr_janczukowicz.json.JsonType;
 import java.io.IOException;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Sends calls to the GitHub REST API that the typed APIs do not cover, or cover incorrectly. <strong>A last
@@ -29,12 +29,22 @@ import java.util.function.Function;
  * {@value GitHubClient#API_VERSION}: {@link GitHubGenericRequest} refuses the headers that would change it or the
  * credentials, and refuses paths that could leave the API base.
  *
+ * <p>Any request can be sent with {@code fetch} (decoded body), {@code send} (raw response) or {@code findText}; a list
+ * is walked with {@code list} and a Search API result with {@code search}.
+ *
  * <p>Unsuccessful statuses become {@link GitHubApiException} or a subtype; transport failures are {@link IOException}.
  */
-public final class GitHubGenericApi extends GitHubResourceApi {
+public final class GitHubGenericApi extends HttpGenericApi<GitHubGenericRequest> {
 
-    private static final String PARAM_MEDIA_TYPE = "mediaType";
+    private static final Set<GitHubPageRequestKind> LINK_KINDS = Set.of(
+            GitHubPageRequestKind.PAGE,
+            GitHubPageRequestKind.SINCE,
+            GitHubPageRequestKind.CURSOR,
+            GitHubPageRequestKind.DELIVERY_CURSOR);
+
     private static final String PARAM_TYPE = "type";
+
+    private final GitHubCaller caller;
 
     /**
      * Generic resource over {@code caller}.
@@ -44,57 +54,15 @@ public final class GitHubGenericApi extends GitHubResourceApi {
      */
     public GitHubGenericApi(final GitHubCaller caller) {
         super(caller);
+        this.caller = caller;
     }
 
     /**
-     * Sends {@code request} and decodes a successful response body.
-     *
-     * @param request call to send
-     * @param type type of the response body, including type arguments
-     * @param <T> response body type
-     * @return decoded body
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws HttpEmptyResponseException if a successful response has no body, for example HTTP 204; use {@link #send}
-     *     for such calls
-     * @throws NullPointerException if an argument is {@code null}
-     */
-    public <T> T fetch(final GitHubGenericRequest request, final JsonType<T> type) throws IOException {
-        requireNonNull(type, PARAM_TYPE);
-        return caller.fetch(toCall(request), type);
-    }
-
-    /**
-     * Sends {@code request} and returns the raw response, for the status, the headers or a body that is not JSON.
-     *
-     * @param request call to send
-     * @return response of a successful call
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful
-     * @throws NullPointerException if {@code request} is {@code null}
-     */
-    public HttpResponse send(final GitHubGenericRequest request) throws IOException {
-        return caller.send(toCall(request));
-    }
-
-    /**
-     * Sends {@code request} with {@code Accept: mediaType} and returns the body as text.
-     *
-     * @param request call to send; it must be a GET
-     * @param mediaType media type for the {@code Accept} header
-     * @return body text, {@code ""} when a successful response has no body, or an empty {@link Optional} on HTTP 404
-     * @throws IOException if the transport fails
-     * @throws GitHubApiException if the response is unsuccessful for a reason other than 404
-     * @throws NullPointerException if an argument is {@code null}
-     */
-    public Optional<String> fetchText(final GitHubGenericRequest request, final String mediaType) throws IOException {
-        requireNonNull(mediaType, PARAM_MEDIA_TYPE);
-        return findText(toCall(request), mediaType);
-    }
-
-    /**
-     * Sends a GET list {@code request} and returns the first page; the page walks the {@code Link} headers of the
-     * response. {@code page} binds the {@code page} and {@code per_page} query parameters.
+     * Sends a GET list {@code request} whose body is a JSON array and returns the first page; the page walks the
+     * {@code Link} headers of the response. {@code page} binds its query parameters, for example {@code page} and
+     * {@code per_page}. Every kind of page request that GitHub pages by {@code Link} is accepted: none, by page, by
+     * {@code since}, by cursor and by delivery cursor. A request by start index is refused, because its next page comes
+     * from the body; read such a list with {@code fetch}.
      *
      * @param request GET call without body
      * @param page page token, for example {@link GitHubPageRequest#byPage()}
@@ -104,17 +72,48 @@ public final class GitHubGenericApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws NullPointerException if an argument is {@code null}
-     * @throws IllegalArgumentException if {@code request} is not a GET or has a body
+     * @throws IllegalArgumentException if {@code request} is not a GET or has a body, {@code page} is a request by
+     *     start index, or the query already holds a parameter that {@code page} sets
      */
     public <T> GitHubPage<T> list(
             final GitHubGenericRequest request, final GitHubPageRequest page, final JsonType<List<T>> type)
             throws IOException {
         requireNonNull(type, PARAM_TYPE);
-        return caller.list(toCall(request), page, GitHubListSpec.pages(type));
+        return caller.list(callOf(request), page, GitHubListSpec.array(LINK_KINDS, type));
+    }
+
+    /**
+     * Sends a GET list {@code request} whose body is a JSON object that holds the items as one array, for example
+     * {@code {"total_count": 2, "workflow_runs": [...]}}, and returns the first page. The walk and the accepted kinds
+     * of {@code page} are those of {@link #list(GitHubGenericRequest, GitHubPageRequest, JsonType)}. The page reports
+     * no total.
+     *
+     * @param request GET call without body
+     * @param page page token, for example {@link GitHubPageRequest#byPage()}
+     * @param type type of the JSON object in the response body
+     * @param items takes the array out of the object; {@code null} stands for an empty list
+     * @param <W> type of the object
+     * @param <T> item type
+     * @return first page
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws NullPointerException if an argument is {@code null}
+     * @throws IllegalArgumentException if {@code request} is not a GET or has a body, {@code page} is a request by
+     *     start index, or the query already holds a parameter that {@code page} sets
+     */
+    public <W, T> GitHubPage<T> list(
+            final GitHubGenericRequest request,
+            final GitHubPageRequest page,
+            final JsonType<W> type,
+            final Function<W, @Nullable List<T>> items)
+            throws IOException {
+        requireNonNull(type, PARAM_TYPE);
+        return caller.list(callOf(request), page, GitHubListSpec.wrapped(LINK_KINDS, type, items));
     }
 
     /**
      * Sends a GET search {@code request} whose response body is decoded as {@code type} and mapped to a page envelope.
+     * The walk stops at the result cap of the Search API, which GitHub applies to its search endpoints only.
      *
      * @param request GET call without body
      * @param page page token, for example {@link GitHubPageRequest#byPage()}
@@ -126,7 +125,8 @@ public final class GitHubGenericApi extends GitHubResourceApi {
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      * @throws NullPointerException if an argument is {@code null}
-     * @throws IllegalArgumentException if {@code request} is not a GET or has a body
+     * @throws IllegalArgumentException if {@code request} is not a GET or has a body, or its query already holds a
+     *     parameter that {@code page} sets
      */
     public <R, T> GitHubPage<T> search(
             final GitHubGenericRequest request,
@@ -134,10 +134,10 @@ public final class GitHubGenericApi extends GitHubResourceApi {
             final JsonType<R> type,
             final Function<R, GitHubSearchEnvelope<T>> envelope)
             throws IOException {
-        return caller.search(toCall(request), page, type, envelope);
+        return caller.list(callOf(request), page, GitHubListSpec.search(type, envelope));
     }
 
-    private HttpCall toCall(final GitHubGenericRequest request) {
-        return requireNonNull(request, PARAM_REQUEST).toCall(caller);
+    private static HttpCall callOf(final GitHubGenericRequest request) {
+        return requireNonNull(request, "request").toCall();
     }
 }

@@ -4,10 +4,12 @@ import java.util.List;
 
 public final class CredentialsCatalogFixtures {
 
-    private CredentialsCatalogFixtures() {}
+    private CredentialsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
-    public static GitHubRevokePayload revokePayload() {
-        return GitHubRevokePayloadBuilder.builder()
+    public static GitHubRevokeCredentialsPayload revokeCredentialsPayload() {
+        return GitHubRevokeCredentialsPayloadBuilder.builder()
                 .credentials(List.of("credential"))
                 .build();
     }

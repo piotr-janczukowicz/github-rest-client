@@ -18,7 +18,9 @@ import java.util.Map;
 
 public final class OrganizationsCatalogFixtures {
 
-    private OrganizationsCatalogFixtures() {}
+    private OrganizationsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubApiInsightsRouteStat apiInsightsRouteStat() {
         return GitHubApiInsightsRouteStatBuilder.builder()
@@ -908,7 +910,7 @@ public final class OrganizationsCatalogFixtures {
 
     public static GitHubRevokeCredentialTypePayload revokeCredentialTypePayload() {
         return GitHubRevokeCredentialTypePayloadBuilder.builder()
-                .credentialType(GitHubRevokeCredentialTypeCredentialType.CLASSIC_PAT)
+                .credentialType(GitHubRevokeCredentialType.CLASSIC_PAT)
                 .build();
     }
 

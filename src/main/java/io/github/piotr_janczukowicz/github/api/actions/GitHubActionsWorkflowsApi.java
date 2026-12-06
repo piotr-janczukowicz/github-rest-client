@@ -6,16 +6,17 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubActionsWorkflowsApi extends GitHubResourceApi {
     private static final String PARAM_OWNER = "owner";
@@ -33,7 +34,7 @@ public final class GitHubActionsWorkflowsApi extends GitHubResourceApi {
     private static final PathTemplate GET_WORKFLOW_USAGE =
             PathTemplate.of("/repos/{owner}/{repo}/actions/workflows/{workflow_id}/timing");
     private static final GitHubListSpec<GitHubWorkflow> WORKFLOWS_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.PAGE,
+            Set.of(GitHubPageRequestKind.PAGE),
             GitHubWorkflows.class,
             GitHubWorkflows::workflows,
             GitHubWorkflows::totalCount);
@@ -73,7 +74,7 @@ public final class GitHubActionsWorkflowsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(LIST_REPO_WORKFLOWS, Map.of(), request, WORKFLOWS_SPEC, owner, repo);
+        return list(LIST_REPO_WORKFLOWS, Map.of(), request, WORKFLOWS_SPEC, owner, repo);
     }
 
     /**
@@ -81,7 +82,7 @@ public final class GitHubActionsWorkflowsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param workflowId the workflow_id
+     * @param workflowId the workflow id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code workflowId} is blank
      * @throws IOException if the transport fails
@@ -100,7 +101,7 @@ public final class GitHubActionsWorkflowsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param workflowId the workflow_id
+     * @param workflowId the workflow id
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code workflowId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -117,7 +118,7 @@ public final class GitHubActionsWorkflowsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param workflowId the workflow_id
+     * @param workflowId the workflow id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code workflowId} is blank
@@ -145,7 +146,7 @@ public final class GitHubActionsWorkflowsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param workflowId the workflow_id
+     * @param workflowId the workflow id
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code workflowId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -162,7 +163,7 @@ public final class GitHubActionsWorkflowsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param workflowId the workflow_id
+     * @param workflowId the workflow id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code workflowId} is blank
      * @throws IOException if the transport fails
@@ -173,7 +174,7 @@ public final class GitHubActionsWorkflowsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubWorkflowUsage> getWorkflowUsage(
             final String owner, final String repo, final String workflowId) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/get-workflow-usage", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(workflowId, PARAM_WORKFLOWID);

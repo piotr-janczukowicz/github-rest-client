@@ -6,17 +6,18 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.http.HttpStatus;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     private static final String PARAM_ENTERPRISE = "enterprise";
@@ -40,13 +41,13 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
             PathTemplate.of("/enterprises/{enterprise}/members/{username}/copilot");
     private static final GitHubListSpec<GitHubCopilotSeatDetails> LIST_COPILOT_SEATS_RESPONSE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubListCopilotSeatsResponse.class,
                     GitHubListCopilotSeatsResponse::seats,
                     GitHubListCopilotSeatsResponse::totalSeats);
     private static final GitHubListSpec<GitHubCopilotSeatDetails> LIST_COPILOT_SEATS_FOR_ENTERPRISE_RESPONSE_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.PAGE,
+                    Set.of(GitHubPageRequestKind.PAGE),
                     GitHubListCopilotSeatsForEnterpriseResponse.class,
                     GitHubListCopilotSeatsForEnterpriseResponse::seats,
                     GitHubListCopilotSeatsForEnterpriseResponse::totalSeats);
@@ -68,7 +69,7 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCopilotOrganizationDetails getCopilotOrganizationDetails(final String org) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-copilot-organization-details", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         return caller.fetch(get(GET_COPILOT_ORGANIZATION_DETAILS, org), GitHubCopilotOrganizationDetails.class);
     }
@@ -105,10 +106,10 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubCopilotSeatDetails> listCopilotSeats(final String org, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/list-copilot-seats", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(request, "request");
-        return pageList(LIST_COPILOT_SEATS, Map.of(), request, LIST_COPILOT_SEATS_RESPONSE_SPEC, org);
+        return list(LIST_COPILOT_SEATS, Map.of(), request, LIST_COPILOT_SEATS_RESPONSE_SPEC, org);
     }
 
     /**
@@ -127,7 +128,7 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubAddCopilotSeatsForTeamsResponse addCopilotSeatsForTeams(
             final String org, final GitHubAddCopilotSeatsForTeamsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/add-copilot-seats-for-teams", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -151,7 +152,7 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCancelCopilotSeatAssignmentForTeamsResponse cancelCopilotSeatAssignmentForTeams(
             final String org, final GitHubCancelCopilotSeatAssignmentForTeamsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/cancel-copilot-seat-assignment-for-teams", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -175,7 +176,7 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubAddCopilotSeatsForUsersResponse addCopilotSeatsForUsers(
             final String org, final GitHubAddCopilotSeatsForUsersPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/add-copilot-seats-for-users", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -199,7 +200,7 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCancelCopilotSeatAssignmentForUsersResponse cancelCopilotSeatAssignmentForUsers(
             final String org, final GitHubCancelCopilotSeatAssignmentForUsersPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/cancel-copilot-seat-assignment-for-users", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -222,7 +223,7 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubCopilotSeatDetails> getCopilotSeatDetailsForUser(final String org, final String username)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-copilot-seat-details-for-user", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(org, PARAM_ORG);
         requireNotBlank(username, "username");
         return caller.find(get(GET_COPILOT_SEAT_DETAILS_FOR_USER, org, username), GitHubCopilotSeatDetails.class);
@@ -259,10 +260,10 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubPage<GitHubCopilotSeatDetails> listCopilotSeatsForEnterprise(
             final String enterprise, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/list-copilot-seats-for-enterprise", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_COPILOT_SEATS_FOR_ENTERPRISE,
                 Map.of(),
                 request,
@@ -286,7 +287,7 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubAddCopilotSeatsForEnterpriseTeamsResponse addCopilotSeatsForEnterpriseTeams(
             final String enterprise, final GitHubAddCopilotSeatsForEnterpriseTeamsPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/add-copilot-seats-for-enterprise-teams", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -308,19 +309,19 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
      * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
     @Flavors(GitHubFlavor.GHEC)
-    public GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult cancelCopilotSeatsForEnterpriseTeams(
+    public GitHubCancelCopilotSeatsForEnterpriseTeamsResult cancelCopilotSeatsForEnterpriseTeams(
             final String enterprise, final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/cancel-copilot-seats-for-enterprise-teams", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
-        return caller.<GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult>fetchByStatus(
+        return caller.<GitHubCancelCopilotSeatsForEnterpriseTeamsResult>fetchByStatus(
                 caller.json(delete(ADD_COPILOT_SEATS_FOR_ENTERPRISE_TEAMS, enterprise), payload),
-                answer -> new GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Ok(
+                answer -> new GitHubCancelCopilotSeatsForEnterpriseTeamsResult.Ok(
                         answer.as(GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResponse.class)),
                 Map.of(
                         HttpStatus.ACCEPTED,
-                        answer -> new GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsResult.Accepted(
+                        answer -> new GitHubCancelCopilotSeatsForEnterpriseTeamsResult.Accepted(
                                 answer.as(GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse.class))));
     }
 
@@ -339,7 +340,7 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public GitHubAddCopilotSeatsForEnterpriseUsersResponse addCopilotSeatsForEnterpriseUsers(
             final String enterprise, final GitHubAddCopilotSeatsForEnterpriseUsersPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/add-copilot-seats-for-enterprise-users", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -364,7 +365,7 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     public GitHubCancelCopilotSeatAssignmentForEnterpriseUsersResponse cancelCopilotSeatsForEnterpriseUsers(
             final String enterprise, final GitHubCancelCopilotSeatAssignmentForEnterpriseUsersPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/cancel-copilot-seats-for-enterprise-users", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -386,7 +387,7 @@ public final class GitHubCopilotUserManagementApi extends GitHubResourceApi {
     @Flavors(GitHubFlavor.GHEC)
     public Optional<GitHubGetCopilotSeatDetailsForEnterpriseUserResponse> getCopilotSeatDetailsForEnterpriseUser(
             final String enterprise, final String username) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC);
+        requireFlavor("copilot/get-copilot-seat-details-for-enterprise-user", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(username, "username");
         return caller.find(

@@ -37,7 +37,8 @@ class GitHubCreateAttestationPayloadCreateAttestationBundleTest {
 
     @Test
     void constructor_shouldCopyVerificationMaterial_whenSourceChanges() {
-        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> nested = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> source = new HashMap<>(Map.of("key", nested));
         final GitHubCreateAttestationPayloadCreateAttestationBundle value =
                 GitHubCreateAttestationPayloadCreateAttestationBundleBuilder.builder(
                                 RepositoriesCatalogFixtures.createAttestationPayloadCreateAttestationBundle())
@@ -45,8 +46,9 @@ class GitHubCreateAttestationPayloadCreateAttestationBundleTest {
                         .build();
 
         source.clear();
+        nested.clear();
 
-        assertThat(value.verificationMaterial()).isEqualTo(Map.of("key", "value"));
+        assertThat(value.verificationMaterial()).isEqualTo(Map.of("key", Map.of("key", "value")));
     }
 
     @Test
@@ -76,7 +78,8 @@ class GitHubCreateAttestationPayloadCreateAttestationBundleTest {
 
     @Test
     void constructor_shouldCopyDsseEnvelope_whenSourceChanges() {
-        final Map<String, Object> source = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> nested = new HashMap<>(Map.of("key", "value"));
+        final Map<String, Object> source = new HashMap<>(Map.of("key", nested));
         final GitHubCreateAttestationPayloadCreateAttestationBundle value =
                 GitHubCreateAttestationPayloadCreateAttestationBundleBuilder.builder(
                                 RepositoriesCatalogFixtures.createAttestationPayloadCreateAttestationBundle())
@@ -84,7 +87,8 @@ class GitHubCreateAttestationPayloadCreateAttestationBundleTest {
                         .build();
 
         source.clear();
+        nested.clear();
 
-        assertThat(value.dsseEnvelope()).isEqualTo(Map.of("key", "value"));
+        assertThat(value.dsseEnvelope()).isEqualTo(Map.of("key", Map.of("key", "value")));
     }
 }

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class GitignoreCatalogFixturesTest {
 
     @Test
-    void gitignoreTemplate_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenGitignoreTemplateIsCopied() {
         final GitHubGitignoreTemplate fixture = GitignoreCatalogFixtures.gitignoreTemplate();
 
         assertThat(GitHubGitignoreTemplateBuilder.builder(fixture).build()).isEqualTo(fixture);

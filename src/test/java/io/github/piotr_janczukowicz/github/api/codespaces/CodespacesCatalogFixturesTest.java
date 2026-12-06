@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class CodespacesCatalogFixturesTest {
 
     @Test
-    void checkPermissionsForDevcontainerFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCheckPermissionsForDevcontainerFilterIsCopied() {
         final GitHubCheckPermissionsForDevcontainerFilter fixture =
                 CodespacesCatalogFixtures.checkPermissionsForDevcontainerFilter();
 
@@ -19,56 +19,56 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void codespace_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespaceIsCopied() {
         final GitHubCodespace fixture = CodespacesCatalogFixtures.codespace();
 
         assertThat(GitHubCodespaceBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespaceDefaults_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespaceDefaultsIsCopied() {
         final GitHubCodespaceDefaults fixture = CodespacesCatalogFixtures.codespaceDefaults();
 
         assertThat(GitHubCodespaceDefaultsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespaceExportDetails_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespaceExportDetailsIsCopied() {
         final GitHubCodespaceExportDetails fixture = CodespacesCatalogFixtures.codespaceExportDetails();
 
         assertThat(GitHubCodespaceExportDetailsBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespaceGitStatus_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespaceGitStatusIsCopied() {
         final GitHubCodespaceGitStatus fixture = CodespacesCatalogFixtures.codespaceGitStatus();
 
         assertThat(GitHubCodespaceGitStatusBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespaceMachine_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespaceMachineIsCopied() {
         final GitHubCodespaceMachine fixture = CodespacesCatalogFixtures.codespaceMachine();
 
         assertThat(GitHubCodespaceMachineBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespaceMachinesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespaceMachinesPageIsCopied() {
         final GitHubCodespaceMachinesPage fixture = CodespacesCatalogFixtures.codespaceMachinesPage();
 
         assertThat(GitHubCodespaceMachinesPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespacePullRequest_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespacePullRequestIsCopied() {
         final GitHubCodespacePullRequest fixture = CodespacesCatalogFixtures.codespacePullRequest();
 
         assertThat(GitHubCodespacePullRequestBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespaceRuntimeConstraints_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespaceRuntimeConstraintsIsCopied() {
         final GitHubCodespaceRuntimeConstraints fixture = CodespacesCatalogFixtures.codespaceRuntimeConstraints();
 
         assertThat(GitHubCodespaceRuntimeConstraintsBuilder.builder(fixture).build())
@@ -76,7 +76,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void codespaceWithFullRepository_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespaceWithFullRepositoryIsCopied() {
         final GitHubCodespaceWithFullRepository fixture = CodespacesCatalogFixtures.codespaceWithFullRepository();
 
         assertThat(GitHubCodespaceWithFullRepositoryBuilder.builder(fixture).build())
@@ -84,21 +84,21 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void codespacesOrgSecret_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespacesOrgSecretIsCopied() {
         final GitHubCodespacesOrgSecret fixture = CodespacesCatalogFixtures.codespacesOrgSecret();
 
         assertThat(GitHubCodespacesOrgSecretBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespacesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespacesPageIsCopied() {
         final GitHubCodespacesPage fixture = CodespacesCatalogFixtures.codespacesPage();
 
         assertThat(GitHubCodespacesPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespacesPermissionsCheckForDevcontainer_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespacesPermissionsCheckForDevcontainerIsCopied() {
         final GitHubCodespacesPermissionsCheckForDevcontainer fixture =
                 CodespacesCatalogFixtures.codespacesPermissionsCheckForDevcontainer();
 
@@ -108,28 +108,28 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void codespacesPublicKey_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespacesPublicKeyIsCopied() {
         final GitHubCodespacesPublicKey fixture = CodespacesCatalogFixtures.codespacesPublicKey();
 
         assertThat(GitHubCodespacesPublicKeyBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespacesSecret_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespacesSecretIsCopied() {
         final GitHubCodespacesSecret fixture = CodespacesCatalogFixtures.codespacesSecret();
 
         assertThat(GitHubCodespacesSecretBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespacesSecretsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespacesSecretsPageIsCopied() {
         final GitHubCodespacesSecretsPage fixture = CodespacesCatalogFixtures.codespacesSecretsPage();
 
         assertThat(GitHubCodespacesSecretsPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void codespacesSelectedRepositoriesPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespacesSelectedRepositoriesPageIsCopied() {
         final GitHubCodespacesSelectedRepositoriesPage fixture =
                 CodespacesCatalogFixtures.codespacesSelectedRepositoriesPage();
 
@@ -139,7 +139,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void codespacesUserPublicKey_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCodespacesUserPublicKeyIsCopied() {
         final GitHubCodespacesUserPublicKey fixture = CodespacesCatalogFixtures.codespacesUserPublicKey();
 
         assertThat(GitHubCodespacesUserPublicKeyBuilder.builder(fixture).build())
@@ -147,27 +147,47 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void createForAuthenticatedUserPullRequestPayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateForAuthenticatedUserPullRequestPayload fixture =
-                CodespacesCatalogFixtures.createForAuthenticatedUserPullRequestPayload();
+    void builder_shouldEqualTheFixture_whenCreateCodespaceForAuthenticatedUserPullRequestPayloadIsCopied() {
+        final GitHubCreateCodespaceForAuthenticatedUserPullRequestPayload fixture =
+                CodespacesCatalogFixtures.createCodespaceForAuthenticatedUserPullRequestPayload();
 
-        assertThat(GitHubCreateForAuthenticatedUserPullRequestPayloadBuilder.builder(fixture)
+        assertThat(GitHubCreateCodespaceForAuthenticatedUserPullRequestPayloadBuilder.builder(fixture)
                         .build())
                 .isEqualTo(fixture);
     }
 
     @Test
-    void createForAuthenticatedUserRepositoryPayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateForAuthenticatedUserRepositoryPayload fixture =
-                CodespacesCatalogFixtures.createForAuthenticatedUserRepositoryPayload();
+    void builder_shouldEqualTheFixture_whenCreateCodespaceForAuthenticatedUserRepositoryPayloadIsCopied() {
+        final GitHubCreateCodespaceForAuthenticatedUserRepositoryPayload fixture =
+                CodespacesCatalogFixtures.createCodespaceForAuthenticatedUserRepositoryPayload();
 
-        assertThat(GitHubCreateForAuthenticatedUserRepositoryPayloadBuilder.builder(fixture)
+        assertThat(GitHubCreateCodespaceForAuthenticatedUserRepositoryPayloadBuilder.builder(fixture)
                         .build())
                 .isEqualTo(fixture);
     }
 
     @Test
-    void createOrUpdateOrgSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateCodespaceWithPrForAuthenticatedUserPayloadIsCopied() {
+        final GitHubCreateCodespaceWithPrForAuthenticatedUserPayload fixture =
+                CodespacesCatalogFixtures.createCodespaceWithPrForAuthenticatedUserPayload();
+
+        assertThat(GitHubCreateCodespaceWithPrForAuthenticatedUserPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenCreateCodespaceWithRepoForAuthenticatedUserPayloadIsCopied() {
+        final GitHubCreateCodespaceWithRepoForAuthenticatedUserPayload fixture =
+                CodespacesCatalogFixtures.createCodespaceWithRepoForAuthenticatedUserPayload();
+
+        assertThat(GitHubCreateCodespaceWithRepoForAuthenticatedUserPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateOrgSecretPayloadIsCopied() {
         final GitHubCreateOrUpdateOrgSecretPayload fixture = CodespacesCatalogFixtures.createOrUpdateOrgSecretPayload();
 
         assertThat(GitHubCreateOrUpdateOrgSecretPayloadBuilder.builder(fixture).build())
@@ -175,7 +195,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateRepoSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateRepoSecretPayloadIsCopied() {
         final GitHubCreateOrUpdateRepoSecretPayload fixture =
                 CodespacesCatalogFixtures.createOrUpdateRepoSecretPayload();
 
@@ -184,7 +204,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void createOrUpdateSecretForAuthenticatedUserPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrUpdateSecretForAuthenticatedUserPayloadIsCopied() {
         final GitHubCreateOrUpdateSecretForAuthenticatedUserPayload fixture =
                 CodespacesCatalogFixtures.createOrUpdateSecretForAuthenticatedUserPayload();
 
@@ -194,27 +214,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void createWithPrForAuthenticatedUserPayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateWithPrForAuthenticatedUserPayload fixture =
-                CodespacesCatalogFixtures.createWithPrForAuthenticatedUserPayload();
-
-        assertThat(GitHubCreateWithPrForAuthenticatedUserPayloadBuilder.builder(fixture)
-                        .build())
-                .isEqualTo(fixture);
-    }
-
-    @Test
-    void createWithRepoForAuthenticatedUserPayload_shouldEqualItsBuilderCopy() {
-        final GitHubCreateWithRepoForAuthenticatedUserPayload fixture =
-                CodespacesCatalogFixtures.createWithRepoForAuthenticatedUserPayload();
-
-        assertThat(GitHubCreateWithRepoForAuthenticatedUserPayloadBuilder.builder(fixture)
-                        .build())
-                .isEqualTo(fixture);
-    }
-
-    @Test
-    void deleteCodespacesAccessUsersPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDeleteCodespacesAccessUsersPayloadIsCopied() {
         final GitHubDeleteCodespacesAccessUsersPayload fixture =
                 CodespacesCatalogFixtures.deleteCodespacesAccessUsersPayload();
 
@@ -224,29 +224,31 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void devcontainer_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDevcontainerIsCopied() {
         final GitHubDevcontainer fixture = CodespacesCatalogFixtures.devcontainer();
 
         assertThat(GitHubDevcontainerBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void devcontainersPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenDevcontainersPageIsCopied() {
         final GitHubDevcontainersPage fixture = CodespacesCatalogFixtures.devcontainersPage();
 
         assertThat(GitHubDevcontainersPageBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void listForAuthenticatedUserFilter_shouldEqualItsBuilderCopy() {
-        final GitHubListForAuthenticatedUserFilter fixture = CodespacesCatalogFixtures.listForAuthenticatedUserFilter();
+    void builder_shouldEqualTheFixture_whenListCodespacesForAuthenticatedUserFilterIsCopied() {
+        final GitHubListCodespacesForAuthenticatedUserFilter fixture =
+                CodespacesCatalogFixtures.listCodespacesForAuthenticatedUserFilter();
 
-        assertThat(GitHubListForAuthenticatedUserFilterBuilder.builder(fixture).build())
+        assertThat(GitHubListCodespacesForAuthenticatedUserFilterBuilder.builder(fixture)
+                        .build())
                 .isEqualTo(fixture);
     }
 
     @Test
-    void orgCodespacesSecretsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgCodespacesSecretsPageIsCopied() {
         final GitHubOrgCodespacesSecretsPage fixture = CodespacesCatalogFixtures.orgCodespacesSecretsPage();
 
         assertThat(GitHubOrgCodespacesSecretsPageBuilder.builder(fixture).build())
@@ -254,7 +256,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void preFlightWithRepoForAuthenticatedUserFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPreFlightWithRepoForAuthenticatedUserFilterIsCopied() {
         final GitHubPreFlightWithRepoForAuthenticatedUserFilter fixture =
                 CodespacesCatalogFixtures.preFlightWithRepoForAuthenticatedUserFilter();
 
@@ -264,7 +266,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void preFlightWithRepoForAuthenticatedUserResponse_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPreFlightWithRepoForAuthenticatedUserResponseIsCopied() {
         final GitHubPreFlightWithRepoForAuthenticatedUserResponse fixture =
                 CodespacesCatalogFixtures.preFlightWithRepoForAuthenticatedUserResponse();
 
@@ -274,24 +276,24 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void publishForAuthenticatedUserPayload_shouldEqualItsBuilderCopy() {
-        final GitHubPublishForAuthenticatedUserPayload fixture =
-                CodespacesCatalogFixtures.publishForAuthenticatedUserPayload();
+    void builder_shouldEqualTheFixture_whenPublishCodespaceForAuthenticatedUserPayloadIsCopied() {
+        final GitHubPublishCodespaceForAuthenticatedUserPayload fixture =
+                CodespacesCatalogFixtures.publishCodespaceForAuthenticatedUserPayload();
 
-        assertThat(GitHubPublishForAuthenticatedUserPayloadBuilder.builder(fixture)
+        assertThat(GitHubPublishCodespaceForAuthenticatedUserPayloadBuilder.builder(fixture)
                         .build())
                 .isEqualTo(fixture);
     }
 
     @Test
-    void repoCodespacesSecret_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepoCodespacesSecretIsCopied() {
         final GitHubRepoCodespacesSecret fixture = CodespacesCatalogFixtures.repoCodespacesSecret();
 
         assertThat(GitHubRepoCodespacesSecretBuilder.builder(fixture).build()).isEqualTo(fixture);
     }
 
     @Test
-    void repoCodespacesSecretsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepoCodespacesSecretsPageIsCopied() {
         final GitHubRepoCodespacesSecretsPage fixture = CodespacesCatalogFixtures.repoCodespacesSecretsPage();
 
         assertThat(GitHubRepoCodespacesSecretsPageBuilder.builder(fixture).build())
@@ -299,7 +301,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void repoMachinesForAuthenticatedUserFilter_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenRepoMachinesForAuthenticatedUserFilterIsCopied() {
         final GitHubRepoMachinesForAuthenticatedUserFilter fixture =
                 CodespacesCatalogFixtures.repoMachinesForAuthenticatedUserFilter();
 
@@ -309,7 +311,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void setCodespacesAccessPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCodespacesAccessPayloadIsCopied() {
         final GitHubSetCodespacesAccessPayload fixture = CodespacesCatalogFixtures.setCodespacesAccessPayload();
 
         assertThat(GitHubSetCodespacesAccessPayloadBuilder.builder(fixture).build())
@@ -317,7 +319,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void setCodespacesAccessUsersPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetCodespacesAccessUsersPayloadIsCopied() {
         final GitHubSetCodespacesAccessUsersPayload fixture =
                 CodespacesCatalogFixtures.setCodespacesAccessUsersPayload();
 
@@ -326,7 +328,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void setRepositoriesForSecretForAuthenticatedUserPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetRepositoriesForSecretForAuthenticatedUserPayloadIsCopied() {
         final GitHubSetRepositoriesForSecretForAuthenticatedUserPayload fixture =
                 CodespacesCatalogFixtures.setRepositoriesForSecretForAuthenticatedUserPayload();
 
@@ -336,7 +338,7 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void setSelectedReposForOrgSecretPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenSetSelectedReposForOrgSecretPayloadIsCopied() {
         final GitHubSetSelectedReposForOrgSecretPayload fixture =
                 CodespacesCatalogFixtures.setSelectedReposForOrgSecretPayload();
 
@@ -346,11 +348,11 @@ class CodespacesCatalogFixturesTest {
     }
 
     @Test
-    void updateForAuthenticatedUserPayload_shouldEqualItsBuilderCopy() {
-        final GitHubUpdateForAuthenticatedUserPayload fixture =
-                CodespacesCatalogFixtures.updateForAuthenticatedUserPayload();
+    void builder_shouldEqualTheFixture_whenUpdateCodespaceForAuthenticatedUserPayloadIsCopied() {
+        final GitHubUpdateCodespaceForAuthenticatedUserPayload fixture =
+                CodespacesCatalogFixtures.updateCodespaceForAuthenticatedUserPayload();
 
-        assertThat(GitHubUpdateForAuthenticatedUserPayloadBuilder.builder(fixture)
+        assertThat(GitHubUpdateCodespaceForAuthenticatedUserPayloadBuilder.builder(fixture)
                         .build())
                 .isEqualTo(fixture);
     }

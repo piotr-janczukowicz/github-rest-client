@@ -4,9 +4,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -53,7 +53,7 @@ public final class GitHubUsersSocialAccountsApi extends GitHubResourceApi {
     public GitHubPage<GitHubSocialAccount> listSocialAccountsForAuthenticatedUser(final GitHubPageRequest request)
             throws IOException {
         requireNonNull(request, "request");
-        return pageList(LIST_SOCIAL_ACCOUNTS_FOR_AUTHENTICATED_U, Map.of(), request, SOCIAL_ACCOUNT_SPEC);
+        return list(LIST_SOCIAL_ACCOUNTS_FOR_AUTHENTICATED_U, Map.of(), request, SOCIAL_ACCOUNT_SPEC);
     }
 
     /**
@@ -114,6 +114,6 @@ public final class GitHubUsersSocialAccountsApi extends GitHubResourceApi {
             final String username, final GitHubPageRequest request) throws IOException {
         requireNotBlank(username, "username");
         requireNonNull(request, "request");
-        return pageList(LIST_SOCIAL_ACCOUNTS_FOR_USER, Map.of(), request, SOCIAL_ACCOUNT_SPEC, username);
+        return list(LIST_SOCIAL_ACCOUNTS_FOR_USER, Map.of(), request, SOCIAL_ACCOUNT_SPEC, username);
     }
 }

@@ -8,9 +8,11 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestUpdateSta
 import java.time.Instant;
 import java.util.List;
 
-public final class PullrequestsCatalogFixtures {
+public final class PullRequestsCatalogFixtures {
 
-    private PullrequestsCatalogFixtures() {}
+    private PullRequestsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAddPullRequestsToStackPayload addPullRequestsToStackPayload() {
         return GitHubAddPullRequestsToStackPayloadBuilder.builder()
@@ -225,7 +227,7 @@ public final class PullrequestsCatalogFixtures {
                 .name("name")
                 .description("description")
                 .color("color")
-                .defaultLabel(true)
+                .isDefault(true)
                 .archivedBy(CommonCatalogFixtures.simpleUser())
                 .archivedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
@@ -276,7 +278,7 @@ public final class PullrequestsCatalogFixtures {
                 .nodeId("MDE3OlB1bGxSZXF1ZXN0UmV2aWV3ODA=")
                 .user(CommonCatalogFixtures.simpleUser())
                 .body("This looks great.")
-                .state("CHANGES_REQUESTED")
+                .state(GitHubPullRequestReviewState.APPROVED)
                 .isCopilotCodeReview(true)
                 .copilotCodeReviewEffort("copilot_code_review_effort")
                 .htmlUrl("https://github.com/octocat/Hello-World/pull/12#pullrequestreview-80")

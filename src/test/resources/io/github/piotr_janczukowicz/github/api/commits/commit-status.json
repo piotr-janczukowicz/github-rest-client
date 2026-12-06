@@ -3,7 +3,7 @@
   "avatar_url": "avatar_url",
   "id": 3000000000,
   "node_id": "node_id",
-  "state": "state",
+  "state": "error",
   "description": "description",
   "target_url": "target_url",
   "context": "context",

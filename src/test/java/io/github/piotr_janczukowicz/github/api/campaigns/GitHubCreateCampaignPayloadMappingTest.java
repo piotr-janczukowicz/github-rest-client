@@ -3,11 +3,11 @@ package io.github.piotr_janczukowicz.github.api.campaigns;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.piotr_janczukowicz.json.OptionalNull;
-import io.github.piotr_janczukowicz.test.GitHubMappingTest;
+import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-class GitHubCreateCampaignPayloadMappingTest extends GitHubMappingTest {
+class GitHubCreateCampaignPayloadMappingTest extends BaseMappingTest {
 
     @Test
     void encode_shouldLeaveOutContactLink_whenItIsNull() {

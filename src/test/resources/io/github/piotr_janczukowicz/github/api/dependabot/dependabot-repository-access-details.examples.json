@@ -31,7 +31,7 @@
               "received_events_url": "https://api.github.com/users/octocat/received_events",
               "type": "User",
               "site_admin": false,
-              "starred_at": "\"2020-07-09T00:17:55Z\"",
+              "starred_at": "2020-07-09T00:17:55Z",
               "user_view_type": "default"
             },
             "private": false,
@@ -78,7 +78,7 @@
           }
         ]
       },
-      "refused": "format at /accessible_repositories/0/owner/starred_at"
+      "mismatch": "the example writes a number for the text `gravatar_id` and a `user_view_type` that the enum does not list, which the model reads as a text and as an unrecognized value"
     }
   ]
 }

@@ -22,9 +22,7 @@
           "verified": true
         }
       ],
-      "subkeys": [
-        "value"
-      ],
+      "subkeys": [],
       "can_sign": true,
       "can_encrypt_comms": true,
       "can_encrypt_storage": true,

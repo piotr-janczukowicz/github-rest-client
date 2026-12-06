@@ -7,6 +7,7 @@ import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 @UnitTest
@@ -94,5 +95,28 @@ class GitHubCustomPropertyDefaultValueTest {
         final GitHubCustomPropertyDefaultValueUnknown value = new GitHubCustomPropertyDefaultValueUnknown(true);
 
         assertThat((Boolean) value.value()).isTrue();
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubCustomPropertyDefaultValueUnknownHoldsAMap() {
+        final GitHubCustomPropertyDefaultValueUnknown unknown =
+                new GitHubCustomPropertyDefaultValueUnknown(Map.of("key", "secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubCustomPropertyDefaultValueUnknown[keys=[key]]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubCustomPropertyDefaultValueUnknownHoldsAList() {
+        final GitHubCustomPropertyDefaultValueUnknown unknown =
+                new GitHubCustomPropertyDefaultValueUnknown(List.of("secret-value"));
+
+        assertThat(unknown.toString()).isEqualTo("GitHubCustomPropertyDefaultValueUnknown[type=List]");
+    }
+
+    @Test
+    void toString_shouldNameNoValue_whenGitHubCustomPropertyDefaultValueUnknownHoldsAFlag() {
+        final GitHubCustomPropertyDefaultValueUnknown unknown = new GitHubCustomPropertyDefaultValueUnknown(true);
+
+        assertThat(unknown.toString()).isEqualTo("GitHubCustomPropertyDefaultValueUnknown[type=Boolean]");
     }
 }

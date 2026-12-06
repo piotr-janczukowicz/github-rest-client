@@ -116,7 +116,7 @@ class GitHubCopilotSpaceApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -137,7 +137,7 @@ class GitHubCopilotSpaceApiTest {
                 new GitHubCopilotSpaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
         final Throwable thrown = catchThrowable(
-                () -> otherFlavor.createForOrg("org", CopilotSpacesCatalogFixtures.createForOrgPayload()));
+                () -> otherFlavor.createForOrg("org", CopilotSpacesCatalogFixtures.createCopilotSpaceForOrgPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
@@ -148,7 +148,7 @@ class GitHubCopilotSpaceApiTest {
                 new GitHubCopilotSpaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
         final Throwable thrown = catchThrowable(
-                () -> otherFlavor.createForOrg("org", CopilotSpacesCatalogFixtures.createForOrgPayload()));
+                () -> otherFlavor.createForOrg("org", CopilotSpacesCatalogFixtures.createCopilotSpaceForOrgPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -159,7 +159,8 @@ class GitHubCopilotSpaceApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace result = api().createForOrg("org", CopilotSpacesCatalogFixtures.createForOrgPayload());
+        final GitHubCopilotSpace result =
+                api().createForOrg("org", CopilotSpacesCatalogFixtures.createCopilotSpaceForOrgPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -174,8 +175,8 @@ class GitHubCopilotSpaceApiTest {
     void createForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown =
-                catchThrowable(() -> api().createForOrg("org", CopilotSpacesCatalogFixtures.createForOrgPayload()));
+        final Throwable thrown = catchThrowable(
+                () -> api().createForOrg("org", CopilotSpacesCatalogFixtures.createCopilotSpaceForOrgPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -194,7 +195,8 @@ class GitHubCopilotSpaceApiTest {
     @ValueSource(strings = {"", " "})
     void createForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubCopilotSpaceApi api = api();
-        final GitHubCreateForOrgPayload payload = CopilotSpacesCatalogFixtures.createForOrgPayload();
+        final GitHubCreateCopilotSpaceForOrgPayload payload =
+                CopilotSpacesCatalogFixtures.createCopilotSpaceForOrgPayload();
 
         final Throwable thrown = catchThrowable(() -> api.createForOrg(value, payload));
 
@@ -263,8 +265,8 @@ class GitHubCopilotSpaceApiTest {
         final GitHubCopilotSpaceApi otherFlavor =
                 new GitHubCopilotSpaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Throwable thrown = catchThrowable(() ->
-                otherFlavor.updateForOrg("org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForOrgPayload()));
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateForOrg(
+                "org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForOrgPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
@@ -274,8 +276,8 @@ class GitHubCopilotSpaceApiTest {
         final GitHubCopilotSpaceApi otherFlavor =
                 new GitHubCopilotSpaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Throwable thrown = catchThrowable(() ->
-                otherFlavor.updateForOrg("org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForOrgPayload()));
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateForOrg(
+                "org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForOrgPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -286,8 +288,8 @@ class GitHubCopilotSpaceApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace result =
-                api().updateForOrg("org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForOrgPayload());
+        final GitHubCopilotSpace result = api().updateForOrg(
+                        "org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForOrgPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -302,8 +304,8 @@ class GitHubCopilotSpaceApiTest {
     void updateForOrg_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(
-                () -> api().updateForOrg("org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForOrgPayload()));
+        final Throwable thrown = catchThrowable(() -> api().updateForOrg(
+                        "org", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForOrgPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -322,7 +324,8 @@ class GitHubCopilotSpaceApiTest {
     @ValueSource(strings = {"", " "})
     void updateForOrg_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubCopilotSpaceApi api = api();
-        final GitHubUpdateForOrgPayload payload = CopilotSpacesCatalogFixtures.updateForOrgPayload();
+        final GitHubUpdateCopilotSpaceForOrgPayload payload =
+                CopilotSpacesCatalogFixtures.updateCopilotSpaceForOrgPayload();
 
         final Throwable thrown = catchThrowable(() -> api.updateForOrg(value, 3_000_000_000L, payload));
 
@@ -462,7 +465,7 @@ class GitHubCopilotSpaceApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a PAGE page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -482,8 +485,8 @@ class GitHubCopilotSpaceApiTest {
         final GitHubCopilotSpaceApi otherFlavor =
                 new GitHubCopilotSpaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Throwable thrown = catchThrowable(
-                () -> otherFlavor.createForUser("username", CopilotSpacesCatalogFixtures.createForUserPayload()));
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.createForUser("username", CopilotSpacesCatalogFixtures.createCopilotSpaceForUserPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
@@ -493,8 +496,8 @@ class GitHubCopilotSpaceApiTest {
         final GitHubCopilotSpaceApi otherFlavor =
                 new GitHubCopilotSpaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
-        final Throwable thrown = catchThrowable(
-                () -> otherFlavor.createForUser("username", CopilotSpacesCatalogFixtures.createForUserPayload()));
+        final Throwable thrown = catchThrowable(() ->
+                otherFlavor.createForUser("username", CopilotSpacesCatalogFixtures.createCopilotSpaceForUserPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -506,7 +509,7 @@ class GitHubCopilotSpaceApiTest {
                 .thenReturn(response(200, FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
         final GitHubCopilotSpace result =
-                api().createForUser("username", CopilotSpacesCatalogFixtures.createForUserPayload());
+                api().createForUser("username", CopilotSpacesCatalogFixtures.createCopilotSpaceForUserPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -522,7 +525,7 @@ class GitHubCopilotSpaceApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(
-                () -> api().createForUser("username", CopilotSpacesCatalogFixtures.createForUserPayload()));
+                () -> api().createForUser("username", CopilotSpacesCatalogFixtures.createCopilotSpaceForUserPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -541,7 +544,8 @@ class GitHubCopilotSpaceApiTest {
     @ValueSource(strings = {"", " "})
     void createForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubCopilotSpaceApi api = api();
-        final GitHubCreateForUserPayload payload = CopilotSpacesCatalogFixtures.createForUserPayload();
+        final GitHubCreateCopilotSpaceForUserPayload payload =
+                CopilotSpacesCatalogFixtures.createCopilotSpaceForUserPayload();
 
         final Throwable thrown = catchThrowable(() -> api.createForUser(value, payload));
 
@@ -612,7 +616,7 @@ class GitHubCopilotSpaceApiTest {
                 new GitHubCopilotSpaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
         final Throwable thrown = catchThrowable(() -> otherFlavor.updateForUser(
-                "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForUserPayload()));
+                "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForUserPayload()));
 
         assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
     }
@@ -623,7 +627,7 @@ class GitHubCopilotSpaceApiTest {
                 new GitHubCopilotSpaceApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
 
         final Throwable thrown = catchThrowable(() -> otherFlavor.updateForUser(
-                "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForUserPayload()));
+                "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForUserPayload()));
 
         GitHubApiTestClients.verifyNoRequest(transport);
         assertThat(thrown).isNotNull();
@@ -634,8 +638,8 @@ class GitHubCopilotSpaceApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubCopilotSpace.class, "copilot-space.json")));
 
-        final GitHubCopilotSpace result =
-                api().updateForUser("username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForUserPayload());
+        final GitHubCopilotSpace result = api().updateForUser(
+                        "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForUserPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -651,8 +655,8 @@ class GitHubCopilotSpaceApiTest {
     void updateForUser_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
         when(transport.execute(any())).thenReturn(response(404, null));
 
-        final Throwable thrown = catchThrowable(() ->
-                api().updateForUser("username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateForUserPayload()));
+        final Throwable thrown = catchThrowable(() -> api().updateForUser(
+                        "username", 3_000_000_000L, CopilotSpacesCatalogFixtures.updateCopilotSpaceForUserPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -671,7 +675,8 @@ class GitHubCopilotSpaceApiTest {
     @ValueSource(strings = {"", " "})
     void updateForUser_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubCopilotSpaceApi api = api();
-        final GitHubUpdateForUserPayload payload = CopilotSpacesCatalogFixtures.updateForUserPayload();
+        final GitHubUpdateCopilotSpaceForUserPayload payload =
+                CopilotSpacesCatalogFixtures.updateCopilotSpaceForUserPayload();
 
         final Throwable thrown = catchThrowable(() -> api.updateForUser(value, 3_000_000_000L, payload));
 

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class PrivateRegistriesCatalogFixturesTest {
 
     @Test
-    void createOrgPrivateRegistryPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenCreateOrgPrivateRegistryPayloadIsCopied() {
         final GitHubCreateOrgPrivateRegistryPayload fixture =
                 PrivateRegistriesCatalogFixtures.createOrgPrivateRegistryPayload();
 
@@ -18,7 +18,7 @@ class PrivateRegistriesCatalogFixturesTest {
     }
 
     @Test
-    void orgPrivateRegistryConfiguration_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgPrivateRegistryConfigurationIsCopied() {
         final GitHubOrgPrivateRegistryConfiguration fixture =
                 PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfiguration();
 
@@ -27,7 +27,7 @@ class PrivateRegistriesCatalogFixturesTest {
     }
 
     @Test
-    void orgPrivateRegistryConfigurationWithSelectedRepositories_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgPrivateRegistryConfigurationWithSelectedRepositoriesIsCopied() {
         final GitHubOrgPrivateRegistryConfigurationWithSelectedRepositories fixture =
                 PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfigurationWithSelectedRepositories();
 
@@ -37,7 +37,7 @@ class PrivateRegistriesCatalogFixturesTest {
     }
 
     @Test
-    void orgPrivateRegistryConfigurationsPage_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenOrgPrivateRegistryConfigurationsPageIsCopied() {
         final GitHubOrgPrivateRegistryConfigurationsPage fixture =
                 PrivateRegistriesCatalogFixtures.orgPrivateRegistryConfigurationsPage();
 
@@ -47,7 +47,7 @@ class PrivateRegistriesCatalogFixturesTest {
     }
 
     @Test
-    void privateRegistriesPublicKey_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenPrivateRegistriesPublicKeyIsCopied() {
         final GitHubPrivateRegistriesPublicKey fixture = PrivateRegistriesCatalogFixtures.privateRegistriesPublicKey();
 
         assertThat(GitHubPrivateRegistriesPublicKeyBuilder.builder(fixture).build())
@@ -55,7 +55,7 @@ class PrivateRegistriesCatalogFixturesTest {
     }
 
     @Test
-    void updateOrgPrivateRegistryPayload_shouldEqualItsBuilderCopy() {
+    void builder_shouldEqualTheFixture_whenUpdateOrgPrivateRegistryPayloadIsCopied() {
         final GitHubUpdateOrgPrivateRegistryPayload fixture =
                 PrivateRegistriesCatalogFixtures.updateOrgPrivateRegistryPayload();
 

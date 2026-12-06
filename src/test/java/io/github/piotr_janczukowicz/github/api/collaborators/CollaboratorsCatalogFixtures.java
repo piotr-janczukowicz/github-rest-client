@@ -5,7 +5,9 @@ import java.time.Instant;
 
 public final class CollaboratorsCatalogFixtures {
 
-    private CollaboratorsCatalogFixtures() {}
+    private CollaboratorsCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubAddCollaboratorPayload addCollaboratorPayload() {
         return GitHubAddCollaboratorPayloadBuilder.builder()
@@ -83,7 +85,7 @@ public final class CollaboratorsCatalogFixtures {
 
     public static GitHubUpdateRepositoryInvitationPayload updateRepositoryInvitationPayload() {
         return GitHubUpdateRepositoryInvitationPayloadBuilder.builder()
-                .permissions(GitHubUpdateRepositoryInvitationPermission.READ)
+                .permissions(GitHubRepositoryInvitationPermission.READ)
                 .build();
     }
 }

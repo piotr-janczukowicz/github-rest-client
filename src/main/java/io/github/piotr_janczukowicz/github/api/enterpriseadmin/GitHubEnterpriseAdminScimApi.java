@@ -6,9 +6,9 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.http.HttpHeaders;
@@ -124,7 +124,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
             final GitHubListProvisionedGroupsEnterpriseFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/list-provisioned-groups-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, "request");
@@ -153,7 +153,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubScimEnterpriseGroupResponse provisionEnterpriseGroup(
             final String enterprise, final GitHubScimEnterpriseGroup payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/provision-enterprise-group", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -169,7 +169,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      * /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
      *
      * @param enterprise the enterprise
-     * @param scimGroupId the scim_group_id
+     * @param scimGroupId the scim group id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is blank
      * @throws IOException if the transport fails
@@ -189,7 +189,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      * /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
      *
      * @param enterprise the enterprise
-     * @param scimGroupId the scim_group_id
+     * @param scimGroupId the scim group id
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is blank
@@ -205,7 +205,10 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
             final String scimGroupId,
             final GitHubGetProvisioningInformationForEnterpriseGroupFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/get-provisioning-information-for-enterprise-group",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(scimGroupId, PARAM_SCIMGROUPID);
         requireNonNull(filter, PARAM_FILTER);
@@ -221,7 +224,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      * /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
      *
      * @param enterprise the enterprise
-     * @param scimGroupId the scim_group_id
+     * @param scimGroupId the scim group id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is blank
@@ -236,7 +239,10 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
     public GitHubScimEnterpriseGroupResponse setInformationForProvisionedEnterpriseGroup(
             final String enterprise, final String scimGroupId, final GitHubScimEnterpriseGroup payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/set-information-for-provisioned-enterprise-group",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(scimGroupId, PARAM_SCIMGROUPID);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -252,7 +258,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      * Update attribute for enterprise group ({@code PATCH /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
      *
      * @param enterprise the enterprise
-     * @param scimGroupId the scim_group_id
+     * @param scimGroupId the scim group id
      * @param payload the request body
      * @return the resource, or empty when GitHub answers with no body
      * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is blank
@@ -265,7 +271,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubScimEnterpriseGroupResponse> updateAttributeForEnterpriseGroup(
             final String enterprise, final String scimGroupId, final GitHubPatchSchema payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/update-attribute-for-enterprise-group", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(scimGroupId, PARAM_SCIMGROUPID);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -281,7 +287,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      * Delete scim group from enterprise ({@code DELETE /scim/v2/enterprises/{enterprise}/Groups/{scim_group_id}}).
      *
      * @param enterprise the enterprise
-     * @param scimGroupId the scim_group_id
+     * @param scimGroupId the scim group id
      * @throws IllegalArgumentException if {@code enterprise} or {@code scimGroupId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -290,7 +296,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void deleteScimGroupFromEnterprise(final String enterprise, final String scimGroupId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/delete-scim-group-from-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(scimGroupId, PARAM_SCIMGROUPID);
         caller.send(delete(GET_PROVISIONING_INFORMATION_FOR_ENTERPR, enterprise, scimGroupId)
@@ -374,7 +380,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
             final GitHubListProvisionedIdentitiesEnterpriseFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/list-provisioned-identities-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, "request");
@@ -403,7 +409,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubScimEnterpriseUserResponse provisionEnterpriseUser(
             final String enterprise, final GitHubScimEnterpriseUser payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/provision-enterprise-user", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         return caller.fetch(
@@ -419,7 +425,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      * /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
      *
      * @param enterprise the enterprise
-     * @param scimUserId the scim_user_id
+     * @param scimUserId the scim user id
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is blank
      * @throws IOException if the transport fails
@@ -430,7 +436,10 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubScimEnterpriseUserResponse> getProvisioningInformationForEnterpriseUser(
             final String enterprise, final String scimUserId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/get-provisioning-information-for-enterprise-user",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(scimUserId, PARAM_SCIMUSERID);
         return caller.find(
@@ -444,7 +453,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      * /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
      *
      * @param enterprise the enterprise
-     * @param scimUserId the scim_user_id
+     * @param scimUserId the scim user id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is blank
@@ -459,7 +468,10 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
     public GitHubScimEnterpriseUserResponse setInformationForProvisionedEnterpriseUser(
             final String enterprise, final String scimUserId, final GitHubScimEnterpriseUser payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/set-information-for-provisioned-enterprise-user",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(scimUserId, PARAM_SCIMUSERID);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -475,7 +487,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      * Update attribute for enterprise user ({@code PATCH /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
      *
      * @param enterprise the enterprise
-     * @param scimUserId the scim_user_id
+     * @param scimUserId the scim user id
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is blank
@@ -488,7 +500,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubScimEnterpriseUserResponse updateAttributeForEnterpriseUser(
             final String enterprise, final String scimUserId, final GitHubPatchSchema payload) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/update-attribute-for-enterprise-user", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(scimUserId, PARAM_SCIMUSERID);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -504,7 +516,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      * Delete user from enterprise ({@code DELETE /scim/v2/enterprises/{enterprise}/Users/{scim_user_id}}).
      *
      * @param enterprise the enterprise
-     * @param scimUserId the scim_user_id
+     * @param scimUserId the scim user id
      * @throws IllegalArgumentException if {@code enterprise} or {@code scimUserId} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -513,7 +525,7 @@ public final class GitHubEnterpriseAdminScimApi extends GitHubResourceApi {
      */
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void deleteUserFromEnterprise(final String enterprise, final String scimUserId) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("enterprise-admin/delete-user-from-enterprise", GitHubFlavor.GHEC, GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(scimUserId, PARAM_SCIMUSERID);
         caller.send(delete(GET_PROVISIONING_INFORMATION_FOR_ENTER_2, enterprise, scimUserId)

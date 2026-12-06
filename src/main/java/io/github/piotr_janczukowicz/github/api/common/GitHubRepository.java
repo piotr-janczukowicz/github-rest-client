@@ -4,13 +4,11 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubRepository(
         long id,
         String nodeId,
@@ -85,7 +83,7 @@ public record GitHubRepository(
         @Nullable GitHubPullRequestCreationPolicy pullRequestCreationPolicy,
         boolean archived,
         boolean disabled,
-        @Nullable String visibility,
+        @Nullable GitHubRepositoryVisibility visibility,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant pushedAt,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant createdAt,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant updatedAt,
@@ -106,7 +104,6 @@ public record GitHubRepository(
         int watchers,
 
         @Nullable Instant starredAt,
-
         @Nullable Boolean anonymousAccessEnabled,
         @Nullable GitHubCodeSearchIndexStatus codeSearchIndexStatus) {
     public GitHubRepository {

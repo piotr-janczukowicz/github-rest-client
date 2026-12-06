@@ -9,9 +9,9 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubDiffEntry;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestSimple;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.json.JsonType;
@@ -124,7 +124,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(filter, "filter");
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST, filter.toQueryParameters(), request, PULL_REQUEST_SIMPLE_SPEC, owner, repo);
+        return list(LIST, filter.toQueryParameters(), request, PULL_REQUEST_SIMPLE_SPEC, owner, repo);
     }
 
     /**
@@ -152,7 +152,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -170,7 +170,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @return the text of the body, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -187,7 +187,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @return the text of the body, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -204,7 +204,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -226,7 +226,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -243,7 +243,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -259,7 +259,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -273,7 +273,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_COMMITS, Map.of(), request, COMMIT_SPEC, owner, repo, pullNumber);
+        return list(LIST_COMMITS, Map.of(), request, COMMIT_SPEC, owner, repo, pullNumber);
     }
 
     /**
@@ -281,7 +281,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -297,7 +297,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -311,7 +311,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return pageList(LIST_FILES, Map.of(), request, DIFF_ENTRY_SPEC, owner, repo, pullNumber);
+        return list(LIST_FILES, Map.of(), request, DIFF_ENTRY_SPEC, owner, repo, pullNumber);
     }
 
     /**
@@ -319,7 +319,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @return whether the resource exists
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -336,7 +336,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -360,7 +360,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -378,7 +378,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -395,7 +395,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
             final long pullNumber,
             final GitHubMergePullRequestAsyncPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("pulls/merge-async", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
@@ -409,7 +409,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -420,7 +420,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPullRequestMergeAsyncResult mergeAsync(final String owner, final String repo, final long pullNumber)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("pulls/merge-async", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         return caller.fetch(put(MERGE_ASYNC, owner, repo, pullNumber), GitHubPullRequestMergeAsyncResult.class);
@@ -431,7 +431,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @param uuid the uuid
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code uuid} is blank
@@ -443,7 +443,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public Optional<GitHubPullRequestMergeAsyncResult> getMergeAsyncResult(
             final String owner, final String repo, final long pullNumber, final String uuid) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("pulls/get-merge-async-result", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(uuid, "uuid");
@@ -456,7 +456,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -483,7 +483,7 @@ public final class GitHubPullRequestApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param pullNumber the pull_number
+     * @param pullNumber the pull number
      * @return the resource
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails

@@ -6,7 +6,6 @@ import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import io.github.piotr_janczukowicz.util.MapUtils;
 import java.util.Map;
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
@@ -15,6 +14,15 @@ public record GitHubEventPayloadUnknown(@JsonAnyGetter Map<String, Object> prope
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public GitHubEventPayloadUnknown {
         requireNonNull(properties, "properties");
-        properties = MapUtils.copyWithNullValues(properties);
+    }
+
+    /**
+     * Describes the branch by the keys of its properties, with no value, so that logging it does not write the body.
+     *
+     * @return the description
+     */
+    @Override
+    public String toString() {
+        return "GitHubEventPayloadUnknown[propertyKeys=" + properties.keySet() + "]";
     }
 }

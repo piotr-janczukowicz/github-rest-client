@@ -23,7 +23,7 @@ public final class GitHubProjectsDraftsApi extends GitHubResourceApi {
      * Create draft item for org ({@code POST /orgs/{org}/projectsV2/{project_number}/drafts}).
      *
      * @param org the org
-     * @param projectNumber the project_number
+     * @param projectNumber the project number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code org} is blank
@@ -43,8 +43,8 @@ public final class GitHubProjectsDraftsApi extends GitHubResourceApi {
     /**
      * Create draft item for authenticated user ({@code POST /user/{user_id}/projectsV2/{project_number}/drafts}).
      *
-     * @param userId the user_id
-     * @param projectNumber the project_number
+     * @param userId the user id
+     * @param projectNumber the project number
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code userId} is blank

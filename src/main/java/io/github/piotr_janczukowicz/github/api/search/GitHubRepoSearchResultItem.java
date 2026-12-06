@@ -4,16 +4,15 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNonNull;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.piotr_janczukowicz.annotation.RecordBuilder;
 import io.github.piotr_janczukowicz.github.api.common.GitHubLicenseSimple;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestCreationPolicy;
+import io.github.piotr_janczukowicz.github.api.common.GitHubRepositoryVisibility;
 import io.github.piotr_janczukowicz.github.api.common.GitHubSimpleUser;
 import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@RecordBuilder
 public record GitHubRepoSearchResultItem(
         long id,
         String nodeId,
@@ -87,13 +86,13 @@ public record GitHubRepoSearchResultItem(
         boolean hasProjects,
         boolean hasPages,
         boolean hasWiki,
-        boolean hasDownloads,
+        @Nullable Boolean hasDownloads,
         @Nullable Boolean hasDiscussions,
         @Nullable Boolean hasPullRequests,
         @Nullable GitHubPullRequestCreationPolicy pullRequestCreationPolicy,
         boolean archived,
         boolean disabled,
-        @Nullable String visibility,
+        @Nullable GitHubRepositoryVisibility visibility,
         @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable GitHubLicenseSimple license,
         @Nullable GitHubRepoSearchResultItemPermissions permissions,
         @Nullable List<GitHubSearchTextMatchItem> textMatches,

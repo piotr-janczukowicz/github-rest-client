@@ -6,16 +6,17 @@ import static io.github.piotr_janczukowicz.util.ValidationUtils.requireNotBlank;
 import io.github.piotr_janczukowicz.github.api.Flavors;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class GitHubActionsConcurrencyGroupsApi extends GitHubResourceApi {
     private static final String PARAM_OWNER = "owner";
@@ -28,13 +29,13 @@ public final class GitHubActionsConcurrencyGroupsApi extends GitHubResourceApi {
             PathTemplate.of("/repos/{owner}/{repo}/actions/runs/{run_id}/concurrency_groups");
     private static final GitHubListSpec<GitHubConcurrencyGroupListEntry> CONCURRENCY_GROUP_LIST_CURSOR_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.CURSOR,
+                    Set.of(GitHubPageRequestKind.CURSOR),
                     GitHubConcurrencyGroupList.class,
                     GitHubConcurrencyGroupList::concurrencyGroups,
                     GitHubConcurrencyGroupList::totalCount);
     private static final GitHubListSpec<GitHubConcurrencyGroupRunListEntry> CONCURRENCY_GROUP_RUN_LIST_CURSOR_SPEC =
             GitHubListSpec.wrapped(
-                    GitHubPageRequestKindValidators.CURSOR,
+                    Set.of(GitHubPageRequestKind.CURSOR),
                     GitHubConcurrencyGroupRunList.class,
                     GitHubConcurrencyGroupRunList::concurrencyGroups,
                     GitHubConcurrencyGroupRunList::totalCount);
@@ -78,11 +79,11 @@ public final class GitHubActionsConcurrencyGroupsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubPage<GitHubConcurrencyGroupListEntry> listConcurrencyGroupsForRepository(
             final String owner, final String repo, final GitHubPageRequest request) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/list-concurrency-groups-for-repository", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_CONCURRENCY_GROUPS_FOR_REPOSITORY,
                 Map.of(),
                 request,
@@ -97,7 +98,7 @@ public final class GitHubActionsConcurrencyGroupsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param concurrencyGroupName the concurrency_group_name
+     * @param concurrencyGroupName the concurrency group name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code concurrencyGroupName} is blank
      * @throws IOException if the transport fails
@@ -118,7 +119,7 @@ public final class GitHubActionsConcurrencyGroupsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param concurrencyGroupName the concurrency_group_name
+     * @param concurrencyGroupName the concurrency group name
      * @param filter the optional query parameters
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code concurrencyGroupName} is blank
@@ -135,7 +136,7 @@ public final class GitHubActionsConcurrencyGroupsApi extends GitHubResourceApi {
             final String concurrencyGroupName,
             final GitHubGetConcurrencyGroupForRepositoryFilter filter)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/get-concurrency-group-for-repository", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(concurrencyGroupName, "concurrencyGroupName");
@@ -152,7 +153,7 @@ public final class GitHubActionsConcurrencyGroupsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
@@ -172,7 +173,7 @@ public final class GitHubActionsConcurrencyGroupsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param runId the run_id
+     * @param runId the run id
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
@@ -186,11 +187,11 @@ public final class GitHubActionsConcurrencyGroupsApi extends GitHubResourceApi {
     public GitHubPage<GitHubConcurrencyGroupRunListEntry> listConcurrencyGroupsForWorkflowRun(
             final String owner, final String repo, final long runId, final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("actions/list-concurrency-groups-for-workflow-run", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_CONCURRENCY_GROUPS_FOR_WORKFLOW_RUN,
                 Map.of(),
                 request,

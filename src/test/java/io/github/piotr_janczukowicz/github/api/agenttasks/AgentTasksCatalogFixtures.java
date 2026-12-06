@@ -5,7 +5,9 @@ import java.util.List;
 
 public final class AgentTasksCatalogFixtures {
 
-    private AgentTasksCatalogFixtures() {}
+    private AgentTasksCatalogFixtures() {
+        throw new UnsupportedOperationException("Utility class");
+    }
 
     public static GitHubCreateTaskInRepoPayload createTaskInRepoPayload() {
         return GitHubCreateTaskInRepoPayloadBuilder.builder()

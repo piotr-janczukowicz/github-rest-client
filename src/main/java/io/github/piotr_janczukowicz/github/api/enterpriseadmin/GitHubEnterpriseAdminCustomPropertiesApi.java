@@ -47,7 +47,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesApi extends GitHubResour
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public List<GitHubCustomProperty> customPropertiesForReposGetEnterpriseDefinitions(final String enterprise)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-repos-get-enterprise-definitions",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(get(CUSTOM_PROPERTIES_FOR_REPOS_GET_ENTERPRI, enterprise), CUSTOM_PROPERTY_LIST_TYPE);
     }
@@ -70,7 +73,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesApi extends GitHubResour
     public List<GitHubCustomProperty> customPropertiesForReposCreateOrUpdateEnterpriseDefinitions(
             final String enterprise, final GitHubCustomPropertiesCreateOrUpdateEnterpriseDefinitionsPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-repos-create-or-update-enterprise-definitions",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, "payload");
         return caller.fetch(
@@ -84,7 +90,7 @@ public final class GitHubEnterpriseAdminCustomPropertiesApi extends GitHubResour
      *
      * @param enterprise the enterprise
      * @param org the org
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise}, {@code org} or {@code customPropertyName} is blank
      * @throws IOException if the transport fails
@@ -95,7 +101,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesApi extends GitHubResour
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public GitHubCustomProperty customPropertiesForReposPromoteDefinitionToEnterprise(
             final String enterprise, final String org, final String customPropertyName) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-repos-promote-definition-to-enterprise",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(org, "org");
         requireNotBlank(customPropertyName, PARAM_CUSTOMPROPERTYNAME);
@@ -109,7 +118,7 @@ public final class GitHubEnterpriseAdminCustomPropertiesApi extends GitHubResour
      * /enterprises/{enterprise}/properties/schema/{custom_property_name}}).
      *
      * @param enterprise the enterprise
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @return the resource, or empty when GitHub answers 404
      * @throws IllegalArgumentException if {@code enterprise} or {@code customPropertyName} is blank
      * @throws IOException if the transport fails
@@ -120,7 +129,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesApi extends GitHubResour
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public Optional<GitHubCustomProperty> customPropertiesForReposGetEnterpriseDefinition(
             final String enterprise, final String customPropertyName) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-repos-get-enterprise-definition",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(customPropertyName, PARAM_CUSTOMPROPERTYNAME);
         return caller.find(
@@ -133,7 +145,7 @@ public final class GitHubEnterpriseAdminCustomPropertiesApi extends GitHubResour
      * /enterprises/{enterprise}/properties/schema/{custom_property_name}}).
      *
      * @param enterprise the enterprise
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @param payload the request body
      * @return the resource
      * @throws IllegalArgumentException if {@code enterprise} or {@code customPropertyName} is blank
@@ -147,7 +159,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesApi extends GitHubResour
     public GitHubCustomProperty customPropertiesForReposCreateOrUpdateEnterpriseDefinition(
             final String enterprise, final String customPropertyName, final GitHubCustomPropertySetPayload payload)
             throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-repos-create-or-update-enterprise-definition",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(customPropertyName, PARAM_CUSTOMPROPERTYNAME);
         requireNonNull(payload, "payload");
@@ -161,7 +176,7 @@ public final class GitHubEnterpriseAdminCustomPropertiesApi extends GitHubResour
      * /enterprises/{enterprise}/properties/schema/{custom_property_name}}).
      *
      * @param enterprise the enterprise
-     * @param customPropertyName the custom_property_name
+     * @param customPropertyName the custom property name
      * @throws IllegalArgumentException if {@code enterprise} or {@code customPropertyName} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
@@ -171,7 +186,10 @@ public final class GitHubEnterpriseAdminCustomPropertiesApi extends GitHubResour
     @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
     public void customPropertiesForReposDeleteEnterpriseDefinition(
             final String enterprise, final String customPropertyName) throws IOException {
-        requireFlavor(GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor(
+                "enterprise-admin/custom-properties-for-repos-delete-enterprise-definition",
+                GitHubFlavor.GHEC,
+                GitHubFlavor.GHES);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNotBlank(customPropertyName, PARAM_CUSTOMPROPERTYNAME);
         caller.send(delete(CUSTOM_PROPERTIES_FOR_REPOS_GET_ENTERP_2, enterprise, customPropertyName));

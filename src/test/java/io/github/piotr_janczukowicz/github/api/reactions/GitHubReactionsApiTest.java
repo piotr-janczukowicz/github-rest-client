@@ -60,7 +60,7 @@ class GitHubReactionsApiTest {
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]"));
 
         final GitHubPage<GitHubReaction> page = api().listForCommitComment(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.listForCommitCommentFilter());
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.listReactionsFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -100,7 +100,7 @@ class GitHubReactionsApiTest {
                         "owner",
                         "repo",
                         3_000_000_000L,
-                        ReactionsCatalogFixtures.listForCommitCommentFilter(),
+                        ReactionsCatalogFixtures.listReactionsFilter(),
                         GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
@@ -118,8 +118,8 @@ class GitHubReactionsApiTest {
     void listForCommitComment_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubReactionsApi api = api();
 
-        final Throwable thrown = catchThrowable(() ->
-                api.listForCommitComment("owner", "repo", 3_000_000_000L, (GitHubListForCommitCommentFilter) null));
+        final Throwable thrown = catchThrowable(
+                () -> api.listForCommitComment("owner", "repo", 3_000_000_000L, (GitHubListReactionsFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -146,7 +146,7 @@ class GitHubReactionsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -167,7 +167,7 @@ class GitHubReactionsApiTest {
                 .thenReturn(response(200, FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
         final GitHubReaction result = api().createForCommitComment(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -184,7 +184,7 @@ class GitHubReactionsApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(() -> api().createForCommitComment(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -204,7 +204,7 @@ class GitHubReactionsApiTest {
     @ValueSource(strings = {"", " "})
     void createForCommitComment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubReactionsApi api = api();
-        final GitHubCreateForCommitCommentPayload payload = ReactionsCatalogFixtures.createForCommitCommentPayload();
+        final GitHubCreateReactionPayload payload = ReactionsCatalogFixtures.createReactionPayload();
 
         final Throwable thrown =
                 catchThrowable(() -> api.createForCommitComment(value, "repo", 3_000_000_000L, payload));
@@ -272,7 +272,7 @@ class GitHubReactionsApiTest {
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]"));
 
         final GitHubPage<GitHubReaction> page = api().listForIssueComment(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.listForCommitCommentFilter());
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.listReactionsFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -312,7 +312,7 @@ class GitHubReactionsApiTest {
                         "owner",
                         "repo",
                         3_000_000_000L,
-                        ReactionsCatalogFixtures.listForCommitCommentFilter(),
+                        ReactionsCatalogFixtures.listReactionsFilter(),
                         GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
@@ -330,8 +330,8 @@ class GitHubReactionsApiTest {
     void listForIssueComment_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubReactionsApi api = api();
 
-        final Throwable thrown = catchThrowable(() ->
-                api.listForIssueComment("owner", "repo", 3_000_000_000L, (GitHubListForCommitCommentFilter) null));
+        final Throwable thrown = catchThrowable(
+                () -> api.listForIssueComment("owner", "repo", 3_000_000_000L, (GitHubListReactionsFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -358,7 +358,7 @@ class GitHubReactionsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -379,7 +379,7 @@ class GitHubReactionsApiTest {
                 .thenReturn(response(200, FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
         final GitHubReaction result = api().createForIssueComment(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -396,7 +396,7 @@ class GitHubReactionsApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(() -> api().createForIssueComment(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -415,7 +415,7 @@ class GitHubReactionsApiTest {
     @ValueSource(strings = {"", " "})
     void createForIssueComment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubReactionsApi api = api();
-        final GitHubCreateForCommitCommentPayload payload = ReactionsCatalogFixtures.createForCommitCommentPayload();
+        final GitHubCreateReactionPayload payload = ReactionsCatalogFixtures.createReactionPayload();
 
         final Throwable thrown =
                 catchThrowable(() -> api.createForIssueComment(value, "repo", 3_000_000_000L, payload));
@@ -482,8 +482,8 @@ class GitHubReactionsApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]"));
 
-        final GitHubPage<GitHubReaction> page = api().listForIssue(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.listForCommitCommentFilter());
+        final GitHubPage<GitHubReaction> page =
+                api().listForIssue("owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.listReactionsFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -523,7 +523,7 @@ class GitHubReactionsApiTest {
                         "owner",
                         "repo",
                         3_000_000_000L,
-                        ReactionsCatalogFixtures.listForCommitCommentFilter(),
+                        ReactionsCatalogFixtures.listReactionsFilter(),
                         GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
@@ -542,7 +542,7 @@ class GitHubReactionsApiTest {
         final GitHubReactionsApi api = api();
 
         final Throwable thrown = catchThrowable(
-                () -> api.listForIssue("owner", "repo", 3_000_000_000L, (GitHubListForCommitCommentFilter) null));
+                () -> api.listForIssue("owner", "repo", 3_000_000_000L, (GitHubListReactionsFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -568,7 +568,7 @@ class GitHubReactionsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -588,8 +588,8 @@ class GitHubReactionsApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
-        final GitHubReaction result = api().createForIssue(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+        final GitHubReaction result =
+                api().createForIssue("owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -606,7 +606,7 @@ class GitHubReactionsApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(() -> api().createForIssue(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -625,7 +625,7 @@ class GitHubReactionsApiTest {
     @ValueSource(strings = {"", " "})
     void createForIssue_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubReactionsApi api = api();
-        final GitHubCreateForCommitCommentPayload payload = ReactionsCatalogFixtures.createForCommitCommentPayload();
+        final GitHubCreateReactionPayload payload = ReactionsCatalogFixtures.createReactionPayload();
 
         final Throwable thrown = catchThrowable(() -> api.createForIssue(value, "repo", 3_000_000_000L, payload));
 
@@ -692,7 +692,7 @@ class GitHubReactionsApiTest {
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]"));
 
         final GitHubPage<GitHubReaction> page = api().listForPullRequestReviewComment(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.listForCommitCommentFilter());
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.listReactionsFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -733,7 +733,7 @@ class GitHubReactionsApiTest {
                         "owner",
                         "repo",
                         3_000_000_000L,
-                        ReactionsCatalogFixtures.listForCommitCommentFilter(),
+                        ReactionsCatalogFixtures.listReactionsFilter(),
                         GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
@@ -751,8 +751,8 @@ class GitHubReactionsApiTest {
     void listForPullRequestReviewComment_shouldRefuseNull_whenFilterIsNull() throws Exception {
         final GitHubReactionsApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.listForPullRequestReviewComment(
-                "owner", "repo", 3_000_000_000L, (GitHubListForCommitCommentFilter) null));
+        final Throwable thrown = catchThrowable(() ->
+                api.listForPullRequestReviewComment("owner", "repo", 3_000_000_000L, (GitHubListReactionsFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -779,7 +779,7 @@ class GitHubReactionsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -801,7 +801,7 @@ class GitHubReactionsApiTest {
                 .thenReturn(response(200, FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
         final GitHubReaction result = api().createForPullRequestReviewComment(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload());
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -818,7 +818,7 @@ class GitHubReactionsApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(() -> api().createForPullRequestReviewComment(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForCommitCommentPayload()));
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionPayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -838,7 +838,7 @@ class GitHubReactionsApiTest {
     @ValueSource(strings = {"", " "})
     void createForPullRequestReviewComment_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubReactionsApi api = api();
-        final GitHubCreateForCommitCommentPayload payload = ReactionsCatalogFixtures.createForCommitCommentPayload();
+        final GitHubCreateReactionPayload payload = ReactionsCatalogFixtures.createReactionPayload();
 
         final Throwable thrown =
                 catchThrowable(() -> api.createForPullRequestReviewComment(value, "repo", 3_000_000_000L, payload));
@@ -905,8 +905,8 @@ class GitHubReactionsApiTest {
         when(transport.execute(any()))
                 .thenReturn(response(200, "[" + FileUtils.readString(GitHubReaction.class, "reaction.json") + "]"));
 
-        final GitHubPage<GitHubReaction> page =
-                api().listForRelease("owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.listForReleaseFilter());
+        final GitHubPage<GitHubReaction> page = api().listForRelease(
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.listReactionsForReleaseFilter());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -946,7 +946,7 @@ class GitHubReactionsApiTest {
                         "owner",
                         "repo",
                         3_000_000_000L,
-                        ReactionsCatalogFixtures.listForReleaseFilter(),
+                        ReactionsCatalogFixtures.listReactionsForReleaseFilter(),
                         GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
@@ -965,7 +965,7 @@ class GitHubReactionsApiTest {
         final GitHubReactionsApi api = api();
 
         final Throwable thrown = catchThrowable(
-                () -> api.listForRelease("owner", "repo", 3_000_000_000L, (GitHubListForReleaseFilter) null));
+                () -> api.listForRelease("owner", "repo", 3_000_000_000L, (GitHubListReactionsForReleaseFilter) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -991,7 +991,7 @@ class GitHubReactionsApiTest {
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("unsupported pagination request");
+                .hasMessageContaining("does not accept a CURSOR page request");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -1012,7 +1012,7 @@ class GitHubReactionsApiTest {
                 .thenReturn(response(200, FileUtils.readString(GitHubReaction.class, "reaction.json")));
 
         final GitHubReaction result = api().createForRelease(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForReleasePayload());
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionForReleasePayload());
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
@@ -1029,7 +1029,7 @@ class GitHubReactionsApiTest {
         when(transport.execute(any())).thenReturn(response(404, null));
 
         final Throwable thrown = catchThrowable(() -> api().createForRelease(
-                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createForReleasePayload()));
+                        "owner", "repo", 3_000_000_000L, ReactionsCatalogFixtures.createReactionForReleasePayload()));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
@@ -1048,7 +1048,8 @@ class GitHubReactionsApiTest {
     @ValueSource(strings = {"", " "})
     void createForRelease_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
         final GitHubReactionsApi api = api();
-        final GitHubCreateForReleasePayload payload = ReactionsCatalogFixtures.createForReleasePayload();
+        final GitHubCreateReactionForReleasePayload payload =
+                ReactionsCatalogFixtures.createReactionForReleasePayload();
 
         final Throwable thrown = catchThrowable(() -> api.createForRelease(value, "repo", 3_000_000_000L, payload));
 

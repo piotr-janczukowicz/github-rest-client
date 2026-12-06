@@ -8,21 +8,22 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubAttestation;
 import io.github.piotr_janczukowicz.github.api.common.GitHubAttestations;
 import io.github.piotr_janczukowicz.github.client.GitHubCaller;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
+import io.github.piotr_janczukowicz.github.client.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.client.GitHubResourceApi;
 import io.github.piotr_janczukowicz.github.client.exception.GitHubApiException;
-import io.github.piotr_janczukowicz.github.client.pagination.GitHubListSpec;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPage;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
-import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKindValidators;
+import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
+import java.util.Set;
 
 public final class GitHubRepositoriesAttestationsApi extends GitHubResourceApi {
     private static final PathTemplate CREATE_ATTESTATION = PathTemplate.of("/repos/{owner}/{repo}/attestations");
     private static final PathTemplate LIST_ATTESTATIONS =
             PathTemplate.of("/repos/{owner}/{repo}/attestations/{+subject_digest}");
     private static final GitHubListSpec<GitHubAttestation> ATTESTATIONS_CURSOR_SPEC = GitHubListSpec.wrapped(
-            GitHubPageRequestKindValidators.CURSOR, GitHubAttestations.class, GitHubAttestations::attestations, null);
+            Set.of(GitHubPageRequestKind.CURSOR), GitHubAttestations.class, GitHubAttestations::attestations, null);
 
     public GitHubRepositoriesAttestationsApi(final GitHubCaller caller) {
         super(caller);
@@ -45,7 +46,7 @@ public final class GitHubRepositoriesAttestationsApi extends GitHubResourceApi {
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
     public GitHubCreatedAttestation createAttestation(
             final String owner, final String repo, final GitHubCreateAttestationPayload payload) throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/create-attestation", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         requireNonNull(payload, "payload");
@@ -58,7 +59,7 @@ public final class GitHubRepositoriesAttestationsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code subjectDigest} is blank
      * @throws IOException if the transport fails
@@ -78,7 +79,7 @@ public final class GitHubRepositoriesAttestationsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code subjectDigest} is blank
@@ -100,7 +101,7 @@ public final class GitHubRepositoriesAttestationsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @param filter the optional query parameters
      * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner}, {@code repo} or {@code subjectDigest} is blank
@@ -125,7 +126,7 @@ public final class GitHubRepositoriesAttestationsApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @param subjectDigest the subject_digest
+     * @param subjectDigest the subject digest
      * @param filter the optional query parameters
      * @param request the page to start at
      * @return the first page; the others are requested when they are asked for
@@ -144,13 +145,13 @@ public final class GitHubRepositoriesAttestationsApi extends GitHubResourceApi {
             final GitHubListAttestationsFilter filter,
             final GitHubPageRequest request)
             throws IOException {
-        requireFlavor(GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireFlavor("repos/list-attestations", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
         requireNotBlank(subjectDigest, "subjectDigest");
         requireNonNull(filter, "filter");
         requireNonNull(request, "request");
-        return pageList(
+        return list(
                 LIST_ATTESTATIONS,
                 filter.toQueryParameters(),
                 request,

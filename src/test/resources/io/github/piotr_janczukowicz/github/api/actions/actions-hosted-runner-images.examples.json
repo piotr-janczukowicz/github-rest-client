@@ -9,7 +9,7 @@
         "display_name": "20.04",
         "source": "github"
       },
-      "refused": "required missing at /images"
+      "refused": "required missing at /total_count"
     }
   ]
 }
