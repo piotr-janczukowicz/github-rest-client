@@ -6,6 +6,7 @@ import io.github.piotr_janczukowicz.github.api.actions.GitHubActionsDefaultWorkf
 import io.github.piotr_janczukowicz.github.api.actions.GitHubActionsPolicySourceType;
 import io.github.piotr_janczukowicz.github.api.actions.GitHubActionsPolicyTarget;
 import io.github.piotr_janczukowicz.github.api.actions.GitHubActionsRuleParamsActorType;
+import io.github.piotr_janczukowicz.github.api.actions.GitHubActionsRuleRequireLockfileType;
 import io.github.piotr_janczukowicz.github.api.actions.GitHubActionsRuleRestrictActionEventsAllowedEvent;
 import io.github.piotr_janczukowicz.github.api.actions.GitHubActionsRuleRestrictActionEventsType;
 import io.github.piotr_janczukowicz.github.api.actions.GitHubActionsRuleRestrictActionsActorsType;
@@ -172,6 +173,7 @@ import io.github.piotr_janczukowicz.github.api.common.GitHubOrganizationActionsV
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestCreationPolicy;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentCopilotCodeReviewSeverity;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentCopilotCodeReviewSourceKind;
+import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentCopilotCodeReviewSourceScope;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentSide;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentSubjectType;
 import io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestUpdateState;
@@ -393,6 +395,7 @@ import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPullRequestSta
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubPutAgentMergeEnrollmentResponseAllowedAction;
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubReviewCommentCopilotCodeReviewSeverity;
 import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubReviewCommentCopilotCodeReviewSourceKind;
+import io.github.piotr_janczukowicz.github.api.pullrequests.GitHubReviewCommentCopilotCodeReviewSourceScope;
 import io.github.piotr_janczukowicz.github.api.reactions.GitHubReactionContent;
 import io.github.piotr_janczukowicz.github.api.repositories.GitHubContentDirectoryEntryType;
 import io.github.piotr_janczukowicz.github.api.repositories.GitHubContentFileType;
@@ -468,6 +471,11 @@ class GitHubEnumDecodeTest extends BaseMappingTest {
                         GitHubActionsRuleParamsActorType.class,
                         "\"__unknown__\"",
                         GitHubActionsRuleParamsActorType.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.actions.GitHubActionsRuleRequireLockfileType",
+                        GitHubActionsRuleRequireLockfileType.class,
+                        "\"__unknown__\"",
+                        GitHubActionsRuleRequireLockfileType.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.actions.GitHubActionsRuleRestrictActionEventsAllowedEvent",
                         GitHubActionsRuleRestrictActionEventsAllowedEvent.class,
@@ -1303,6 +1311,11 @@ class GitHubEnumDecodeTest extends BaseMappingTest {
                         GitHubPullRequestReviewCommentCopilotCodeReviewSourceKind.class,
                         "\"__unknown__\"",
                         GitHubPullRequestReviewCommentCopilotCodeReviewSourceKind.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentCopilotCodeReviewSourceScope",
+                        GitHubPullRequestReviewCommentCopilotCodeReviewSourceScope.class,
+                        "\"__unknown__\"",
+                        GitHubPullRequestReviewCommentCopilotCodeReviewSourceScope.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.common.GitHubPullRequestReviewCommentSide",
                         GitHubPullRequestReviewCommentSide.class,
@@ -2413,6 +2426,11 @@ class GitHubEnumDecodeTest extends BaseMappingTest {
                         GitHubReviewCommentCopilotCodeReviewSourceKind.class,
                         "\"__unknown__\"",
                         GitHubReviewCommentCopilotCodeReviewSourceKind.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.pullrequests.GitHubReviewCommentCopilotCodeReviewSourceScope",
+                        GitHubReviewCommentCopilotCodeReviewSourceScope.class,
+                        "\"__unknown__\"",
+                        GitHubReviewCommentCopilotCodeReviewSourceScope.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.reactions.GitHubReactionContent",
                         GitHubReactionContent.class,

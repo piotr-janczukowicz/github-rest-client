@@ -6,7 +6,8 @@ import io.github.piotr_janczukowicz.github.api.GhesVersions;
 
 @JsonSubTypes({
     @JsonSubTypes.Type(value = GitHubActionsRuleRestrictActionsActors.class, name = "restrict_actions_actors"),
-    @JsonSubTypes.Type(value = GitHubActionsRuleRestrictActionEvents.class, name = "restrict_action_events")
+    @JsonSubTypes.Type(value = GitHubActionsRuleRestrictActionEvents.class, name = "restrict_action_events"),
+    @JsonSubTypes.Type(value = GitHubActionsRuleRequireLockfile.class, name = "require_lockfile")
 })
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
@@ -18,4 +19,5 @@ import io.github.piotr_janczukowicz.github.api.GhesVersions;
 public sealed interface GitHubActionsRule
         permits GitHubActionsRuleRestrictActionsActors,
                 GitHubActionsRuleRestrictActionEvents,
+                GitHubActionsRuleRequireLockfile,
                 GitHubActionsRuleUnknown {}

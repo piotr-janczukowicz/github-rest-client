@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
+import java.util.List;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -34,5 +36,47 @@ class GitHubGetRepoAutomationResponseTest {
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining(component);
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenTagIdsHasDuplicates() {
+        final GitHubGetRepoAutomationResponseBuilder builder = GitHubGetRepoAutomationResponseBuilder.builder(
+                        AgentAutomationsCatalogFixtures.getRepoAutomationResponse())
+                .tagIds(List.of("item-0", "item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldLeaveTagIdsNull_whenTagIdsIsNull() {
+        final GitHubGetRepoAutomationResponse value = GitHubGetRepoAutomationResponseBuilder.builder(
+                        AgentAutomationsCatalogFixtures.getRepoAutomationResponse())
+                .tagIds(null)
+                .build();
+
+        assertThat(value.tagIds()).isNull();
+    }
+
+    @Test
+    void constructor_shouldRefuse_whenUnavailableTagIdsHasDuplicates() {
+        final GitHubGetRepoAutomationResponseBuilder builder = GitHubGetRepoAutomationResponseBuilder.builder(
+                        AgentAutomationsCatalogFixtures.getRepoAutomationResponse())
+                .unavailableTagIds(List.of("item-0", "item-0"));
+
+        final Throwable thrown = catchThrowable(builder::build);
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_shouldLeaveUnavailableTagIdsNull_whenUnavailableTagIdsIsNull() {
+        final GitHubGetRepoAutomationResponse value = GitHubGetRepoAutomationResponseBuilder.builder(
+                        AgentAutomationsCatalogFixtures.getRepoAutomationResponse())
+                .unavailableTagIds(null)
+                .build();
+
+        assertThat(value.unavailableTagIds()).isNull();
     }
 }

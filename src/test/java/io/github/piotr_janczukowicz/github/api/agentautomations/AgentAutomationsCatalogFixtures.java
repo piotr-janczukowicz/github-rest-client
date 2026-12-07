@@ -9,6 +9,12 @@ public final class AgentAutomationsCatalogFixtures {
         throw new UnsupportedOperationException("Utility class");
     }
 
+    public static GitHubAttachAutomationTagPayload attachAutomationTagPayload() {
+        return GitHubAttachAutomationTagPayloadBuilder.builder()
+                .expectedTagMembershipVersion("expected_tag_membership_version")
+                .build();
+    }
+
     public static GitHubAutomationAlertTrigger automationAlertTrigger() {
         return GitHubAutomationAlertTriggerBuilder.builder()
                 .writeScope(GitHubAutomationWriteScope.TRIGGER)
@@ -288,6 +294,26 @@ public final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
+    public static GitHubAutomationTag automationTag() {
+        return GitHubAutomationTagBuilder.builder()
+                .id("id")
+                .name("name")
+                .description("description")
+                .version("version")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubAutomationTagMembership automationTagMembership() {
+        return GitHubAutomationTagMembershipBuilder.builder()
+                .automationId("automation_id")
+                .tagIds(List.of("tag_id"))
+                .unavailableTagIds(List.of("unavailable_tag_id"))
+                .version("version")
+                .build();
+    }
+
     public static GitHubAutomationTriggerPayload automationTriggerPayload() {
         return GitHubAutomationTriggerPayloadBuilder.builder()
                 .interval(automationIntervalTriggerPayload())
@@ -402,6 +428,9 @@ public final class AgentAutomationsCatalogFixtures {
     public static GitHubCreateRepoAutomationResponse createRepoAutomationResponse() {
         return GitHubCreateRepoAutomationResponseBuilder.builder()
                 .id("id")
+                .tagIds(List.of("tag_id"))
+                .unavailableTagIds(List.of("unavailable_tag_id"))
+                .tagMembershipVersion("tag_membership_version")
                 .name("name")
                 .enabled(true)
                 .type(GitHubAutomationType.PERSONAL)
@@ -424,6 +453,14 @@ public final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
+    public static GitHubCreateRepoAutomationTagPayload createRepoAutomationTagPayload() {
+        return GitHubCreateRepoAutomationTagPayloadBuilder.builder()
+                .name("name")
+                .description("description")
+                .idempotencyKey("idempotency_key")
+                .build();
+    }
+
     public static GitHubCreateRepoAutomationTaskPayload createRepoAutomationTaskPayload() {
         return GitHubCreateRepoAutomationTaskPayloadBuilder.builder()
                 .event(GitHubCreateRepoAutomationTaskEvent.MANUAL)
@@ -436,6 +473,18 @@ public final class AgentAutomationsCatalogFixtures {
                 .taskId("task_id")
                 .automationId("automation_id")
                 .event(GitHubCreateRepoAutomationTaskResponseEvent.MANUAL)
+                .build();
+    }
+
+    public static GitHubDeleteRepoAutomationTagFilter deleteRepoAutomationTagFilter() {
+        return GitHubDeleteRepoAutomationTagFilterBuilder.builder()
+                .expectedTagVersion("expected_tag_version")
+                .build();
+    }
+
+    public static GitHubDetachAutomationTagFilter detachAutomationTagFilter() {
+        return GitHubDetachAutomationTagFilterBuilder.builder()
+                .expectedTagMembershipVersion("expected_tag_membership_version")
                 .build();
     }
 
@@ -456,6 +505,9 @@ public final class AgentAutomationsCatalogFixtures {
     public static GitHubEditRepoAutomationResponse editRepoAutomationResponse() {
         return GitHubEditRepoAutomationResponseBuilder.builder()
                 .id("id")
+                .tagIds(List.of("tag_id"))
+                .unavailableTagIds(List.of("unavailable_tag_id"))
+                .tagMembershipVersion("tag_membership_version")
                 .name("name")
                 .enabled(true)
                 .type(GitHubAutomationType.PERSONAL)
@@ -530,9 +582,18 @@ public final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
+    public static GitHubGetRepoAutomationFilter getRepoAutomationFilter() {
+        return GitHubGetRepoAutomationFilterBuilder.builder()
+                .isTagMembershipIncluded(true)
+                .build();
+    }
+
     public static GitHubGetRepoAutomationResponse getRepoAutomationResponse() {
         return GitHubGetRepoAutomationResponseBuilder.builder()
                 .id("id")
+                .tagIds(List.of("tag_id"))
+                .unavailableTagIds(List.of("unavailable_tag_id"))
+                .tagMembershipVersion("tag_membership_version")
                 .name("name")
                 .enabled(true)
                 .type(GitHubAutomationType.PERSONAL)
@@ -751,6 +812,13 @@ public final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
+    public static GitHubListRepoAutomationTagsResponse listRepoAutomationTagsResponse() {
+        return GitHubListRepoAutomationTagsResponseBuilder.builder()
+                .tags(List.of(automationTag()))
+                .totalCount(1)
+                .build();
+    }
+
     public static GitHubListRepoAutomationTasksFilter listRepoAutomationTasksFilter() {
         return GitHubListRepoAutomationTasksFilterBuilder.builder()
                 .sort(GitHubListRepoAutomationTasksSort.UPDATED_AT)
@@ -852,6 +920,9 @@ public final class AgentAutomationsCatalogFixtures {
         return GitHubListRepoAutomationsAutomationBuilder.builder()
                 .tools(List.of("tool"))
                 .id("id")
+                .tagIds(List.of("tag_id"))
+                .unavailableTagIds(List.of("unavailable_tag_id"))
+                .tagMembershipVersion("tag_membership_version")
                 .name("name")
                 .enabled(true)
                 .type(GitHubAutomationType.PERSONAL)
@@ -874,6 +945,8 @@ public final class AgentAutomationsCatalogFixtures {
     public static GitHubListRepoAutomationsFilter listRepoAutomationsFilter() {
         return GitHubListRepoAutomationsFilterBuilder.builder()
                 .type(GitHubAutomationListType.PERSONAL)
+                .tagId("tag_id")
+                .isTagMembershipIncluded(true)
                 .build();
     }
 
@@ -881,6 +954,14 @@ public final class AgentAutomationsCatalogFixtures {
         return GitHubListRepoAutomationsResponseBuilder.builder()
                 .automations(List.of(listRepoAutomationsAutomation()))
                 .totalCount(1)
+                .build();
+    }
+
+    public static GitHubUpdateRepoAutomationTagPayload updateRepoAutomationTagPayload() {
+        return GitHubUpdateRepoAutomationTagPayloadBuilder.builder()
+                .name("name")
+                .description("description")
+                .expectedTagVersion("expected_tag_version")
                 .build();
     }
 }

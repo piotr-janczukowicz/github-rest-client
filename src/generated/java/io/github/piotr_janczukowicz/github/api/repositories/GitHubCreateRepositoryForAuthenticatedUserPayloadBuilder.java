@@ -32,6 +32,7 @@ public final class GitHubCreateRepositoryForAuthenticatedUserPayloadBuilder {
     private GitHubMergeCommitMessage mergeCommitMessage;
     private Boolean hasDownloads;
     private Boolean isTemplate;
+    private GitHubCreateRepositoryForAuthenticatedUserHashAlgorithm hashAlgorithm;
 
     private GitHubCreateRepositoryForAuthenticatedUserPayloadBuilder() {}
 
@@ -63,7 +64,8 @@ public final class GitHubCreateRepositoryForAuthenticatedUserPayloadBuilder {
                 .mergeCommitTitle(from.mergeCommitTitle())
                 .mergeCommitMessage(from.mergeCommitMessage())
                 .hasDownloads(from.hasDownloads())
-                .isTemplate(from.isTemplate());
+                .isTemplate(from.isTemplate())
+                .hashAlgorithm(from.hashAlgorithm());
     }
 
     public GitHubCreateRepositoryForAuthenticatedUserPayloadBuilder name(final String name) {
@@ -181,7 +183,12 @@ public final class GitHubCreateRepositoryForAuthenticatedUserPayloadBuilder {
         return this;
     }
 
+    public GitHubCreateRepositoryForAuthenticatedUserPayloadBuilder hashAlgorithm(final GitHubCreateRepositoryForAuthenticatedUserHashAlgorithm hashAlgorithm) {
+        this.hashAlgorithm = hashAlgorithm;
+        return this;
+    }
+
     public GitHubCreateRepositoryForAuthenticatedUserPayload build() {
-        return new GitHubCreateRepositoryForAuthenticatedUserPayload(name, description, homepage, isPrivate, hasIssues, hasProjects, hasWiki, hasDiscussions, teamId, autoInit, gitignoreTemplate, licenseTemplate, allowSquashMerge, allowMergeCommit, allowRebaseMerge, allowAutoMerge, deleteBranchOnMerge, squashMergeCommitTitle, squashMergeCommitMessage, mergeCommitTitle, mergeCommitMessage, hasDownloads, isTemplate);
+        return new GitHubCreateRepositoryForAuthenticatedUserPayload(name, description, homepage, isPrivate, hasIssues, hasProjects, hasWiki, hasDiscussions, teamId, autoInit, gitignoreTemplate, licenseTemplate, allowSquashMerge, allowMergeCommit, allowRebaseMerge, allowAutoMerge, deleteBranchOnMerge, squashMergeCommitTitle, squashMergeCommitMessage, mergeCommitTitle, mergeCommitMessage, hasDownloads, isTemplate, hashAlgorithm);
     }
 }

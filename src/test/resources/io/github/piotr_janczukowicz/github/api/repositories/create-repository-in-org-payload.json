@@ -23,6 +23,7 @@
   "squash_merge_commit_message": "PR_BODY",
   "merge_commit_title": "PR_TITLE",
   "merge_commit_message": "PR_BODY",
+  "hash_algorithm": "sha1",
   "custom_properties": {
     "key": "value"
   }

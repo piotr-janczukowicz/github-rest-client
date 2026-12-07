@@ -21,5 +21,6 @@
   "merge_commit_title": "PR_TITLE",
   "merge_commit_message": "PR_BODY",
   "has_downloads": true,
-  "is_template": true
+  "is_template": true,
+  "hash_algorithm": "sha1"
 }

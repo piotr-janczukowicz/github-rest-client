@@ -13,20 +13,41 @@ import org.junit.jupiter.params.provider.ValueSource;
 class GitHubSecretScanningFirstDetectedLocationShapesMappingTest extends BaseMappingTest {
 
     private static final GitHubSecretScanningLocationActionsLog ACTIONS_LOG =
-            new GitHubSecretScanningLocationActionsLog(".github/workflows/build.yml", 1, 1, 1, 1);
+            new GitHubSecretScanningLocationActionsLog(
+                    ".github/workflows/build.yml", 1, 1, 1, 1, null, null, null, null);
+
+    private static final GitHubSecretScanningLocationActionsLog ACTIONS_LOG_WITH_HTML_URL =
+            new GitHubSecretScanningLocationActionsLog(
+                    ".github/workflows/build.yml",
+                    1,
+                    1,
+                    1,
+                    1,
+                    null,
+                    null,
+                    null,
+                    "https://github.com/octocat/Hello-World/actions/runs/1");
+
+    @Test
+    void decode_shouldReturnActionsLog_whenTheObjectHasEveryActionsLogName() {
+        final GitHubSecretScanningFirstDetectedLocation decoded = decode(
+                "secret-scanning-location-actions-log-details.json", GitHubSecretScanningFirstDetectedLocation.class);
+
+        assertThat(decoded).isEqualTo(ACTIONS_LOG);
+    }
 
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "secret-scanning-location-actions-log-details.json",
                 "secret-scanning-first-detected-location-actions-log-with-html-url.json",
                 "secret-scanning-first-detected-location-html-url-then-actions-log.json"
             })
-    void decode_shouldReturnActionsLog_whenTheObjectHasEveryActionsLogName(final String fixture) {
+    void decode_shouldReturnActionsLogWithItsHtmlUrl_whenTheObjectHasEveryActionsLogNameAndHtmlUrl(
+            final String fixture) {
         final GitHubSecretScanningFirstDetectedLocation decoded =
                 decode(fixture, GitHubSecretScanningFirstDetectedLocation.class);
 
-        assertThat(decoded).isEqualTo(ACTIONS_LOG);
+        assertThat(decoded).isEqualTo(ACTIONS_LOG_WITH_HTML_URL);
     }
 
     @Test

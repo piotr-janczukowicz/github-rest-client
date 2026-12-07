@@ -35,6 +35,7 @@ public final class GitHubCreateRepositoryInOrgPayloadBuilder {
     private GitHubSquashMergeCommitMessage squashMergeCommitMessage;
     private GitHubMergeCommitTitle mergeCommitTitle;
     private GitHubMergeCommitMessage mergeCommitMessage;
+    private GitHubCreateRepositoryInOrgHashAlgorithm hashAlgorithm;
     private Map<String, Object> customProperties;
 
     private GitHubCreateRepositoryInOrgPayloadBuilder() {}
@@ -69,6 +70,7 @@ public final class GitHubCreateRepositoryInOrgPayloadBuilder {
                 .squashMergeCommitMessage(from.squashMergeCommitMessage())
                 .mergeCommitTitle(from.mergeCommitTitle())
                 .mergeCommitMessage(from.mergeCommitMessage())
+                .hashAlgorithm(from.hashAlgorithm())
                 .customProperties(from.customProperties());
     }
 
@@ -192,12 +194,17 @@ public final class GitHubCreateRepositoryInOrgPayloadBuilder {
         return this;
     }
 
+    public GitHubCreateRepositoryInOrgPayloadBuilder hashAlgorithm(final GitHubCreateRepositoryInOrgHashAlgorithm hashAlgorithm) {
+        this.hashAlgorithm = hashAlgorithm;
+        return this;
+    }
+
     public GitHubCreateRepositoryInOrgPayloadBuilder customProperties(final Map<String, Object> customProperties) {
         this.customProperties = customProperties;
         return this;
     }
 
     public GitHubCreateRepositoryInOrgPayload build() {
-        return new GitHubCreateRepositoryInOrgPayload(name, description, homepage, isPrivate, visibility, hasIssues, hasProjects, hasWiki, hasDownloads, isTemplate, teamId, autoInit, gitignoreTemplate, licenseTemplate, allowSquashMerge, allowMergeCommit, allowRebaseMerge, allowAutoMerge, deleteBranchOnMerge, useSquashPrTitleAsDefault, squashMergeCommitTitle, squashMergeCommitMessage, mergeCommitTitle, mergeCommitMessage, customProperties);
+        return new GitHubCreateRepositoryInOrgPayload(name, description, homepage, isPrivate, visibility, hasIssues, hasProjects, hasWiki, hasDownloads, isTemplate, teamId, autoInit, gitignoreTemplate, licenseTemplate, allowSquashMerge, allowMergeCommit, allowRebaseMerge, allowAutoMerge, deleteBranchOnMerge, useSquashPrTitleAsDefault, squashMergeCommitTitle, squashMergeCommitMessage, mergeCommitTitle, mergeCommitMessage, hashAlgorithm, customProperties);
     }
 }

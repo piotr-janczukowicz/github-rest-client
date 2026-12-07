@@ -1,5 +1,8 @@
 {
   "kind": "SKILL",
   "name": "name",
-  "path": "path"
+  "path": "path",
+  "contributor_id": "contributor_id",
+  "scope": "REPOSITORY",
+  "plugin_name": "plugin_name"
 }

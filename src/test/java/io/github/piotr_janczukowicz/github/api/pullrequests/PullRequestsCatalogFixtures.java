@@ -458,6 +458,9 @@ public final class PullRequestsCatalogFixtures {
                 .kind(GitHubReviewCommentCopilotCodeReviewSourceKind.SKILL)
                 .name("name")
                 .path("path")
+                .contributorId("contributor_id")
+                .scope(GitHubReviewCommentCopilotCodeReviewSourceScope.REPOSITORY)
+                .pluginName("plugin_name")
                 .build();
     }
 

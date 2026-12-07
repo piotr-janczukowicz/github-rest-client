@@ -4,7 +4,7 @@
       "from": "ghec#/components/examples/billing-ai-credit-usage-report-ghe/value",
       "json": {
         "timePeriod": {
-          "year": 2025
+          "year": 2026
         },
         "enterprise": "GitHub",
         "usageItems": [
@@ -19,7 +19,13 @@
             "discountQuantity": 0,
             "discountAmount": 0.0,
             "netQuantity": 100,
-            "netAmount": 1.0
+            "netAmount": 1.0,
+            "tokenInput": 300,
+            "tokenOutput": 120,
+            "tokenImageInput": 0,
+            "tokenImageOutput": 0,
+            "tokenCacheRead": 80,
+            "tokenCacheWrite": 20
           }
         ]
       }

@@ -34,7 +34,8 @@ public record GitHubCreateRepositoryForAuthenticatedUserPayload(
         @Nullable GitHubMergeCommitTitle mergeCommitTitle,
         @Nullable GitHubMergeCommitMessage mergeCommitMessage,
         @Nullable Boolean hasDownloads,
-        @Nullable Boolean isTemplate) {
+        @Nullable Boolean isTemplate,
+        @Nullable GitHubCreateRepositoryForAuthenticatedUserHashAlgorithm hashAlgorithm) {
     public GitHubCreateRepositoryForAuthenticatedUserPayload {
         requireNonNull(name, "name");
         if (squashMergeCommitMessage != null && squashMergeCommitTitle == null) {

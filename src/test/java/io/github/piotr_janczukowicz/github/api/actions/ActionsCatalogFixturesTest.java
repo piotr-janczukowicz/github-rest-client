@@ -498,6 +498,14 @@ class ActionsCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenActionsRuleRequireLockfileIsCopied() {
+        final GitHubActionsRuleRequireLockfile fixture = ActionsCatalogFixtures.actionsRuleRequireLockfile();
+
+        assertThat(GitHubActionsRuleRequireLockfileBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenActionsRuleRestrictActionEventsIsCopied() {
         final GitHubActionsRuleRestrictActionEvents fixture = ActionsCatalogFixtures.actionsRuleRestrictActionEvents();
 

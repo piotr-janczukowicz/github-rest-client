@@ -319,12 +319,11 @@ public final class GitHubAppApi extends GitHubResourceApi {
      * @throws IllegalArgumentException if {@code enterprise} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
-     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC} or
-     *     {@code GHES}
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
      */
-    @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
+    @Flavors(GitHubFlavor.GHEC)
     public GitHubInstallation getEnterpriseInstallation(final String enterprise) throws IOException {
-        requireFlavor("apps/get-enterprise-installation", GitHubFlavor.GHEC, GitHubFlavor.GHES);
+        requireFlavor("apps/get-enterprise-installation", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, "enterprise");
         return caller.fetch(get(GET_ENTERPRISE_INSTALLATION, enterprise), GitHubInstallation.class);
     }

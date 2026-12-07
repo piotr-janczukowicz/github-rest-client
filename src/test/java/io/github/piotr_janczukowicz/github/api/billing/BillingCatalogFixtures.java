@@ -74,6 +74,12 @@ public final class BillingCatalogFixtures {
                 .discountAmount(1.5)
                 .netQuantity(1.5)
                 .netAmount(1.5)
+                .tokenInput(3_000_000_000L)
+                .tokenOutput(3_000_000_000L)
+                .tokenImageInput(3_000_000_000L)
+                .tokenImageOutput(3_000_000_000L)
+                .tokenCacheRead(3_000_000_000L)
+                .tokenCacheWrite(3_000_000_000L)
                 .build();
     }
 
@@ -109,6 +115,12 @@ public final class BillingCatalogFixtures {
                 .discountAmount(1.5)
                 .netQuantity(1.5)
                 .netAmount(1.5)
+                .tokenInput(3_000_000_000L)
+                .tokenOutput(3_000_000_000L)
+                .tokenImageInput(3_000_000_000L)
+                .tokenImageOutput(3_000_000_000L)
+                .tokenCacheRead(3_000_000_000L)
+                .tokenCacheWrite(3_000_000_000L)
                 .build();
     }
 
@@ -143,6 +155,12 @@ public final class BillingCatalogFixtures {
                 .discountAmount(1.5)
                 .netQuantity(1.5)
                 .netAmount(1.5)
+                .tokenInput(3_000_000_000L)
+                .tokenOutput(3_000_000_000L)
+                .tokenImageInput(3_000_000_000L)
+                .tokenImageOutput(3_000_000_000L)
+                .tokenCacheRead(3_000_000_000L)
+                .tokenCacheWrite(3_000_000_000L)
                 .build();
     }
 

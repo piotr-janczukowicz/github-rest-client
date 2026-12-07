@@ -1,0 +1,10 @@
+{
+  "automation_id": "automation_id",
+  "tag_ids": [
+    "tag_id"
+  ],
+  "unavailable_tag_ids": [
+    "unavailable_tag_id"
+  ],
+  "version": "version"
+}

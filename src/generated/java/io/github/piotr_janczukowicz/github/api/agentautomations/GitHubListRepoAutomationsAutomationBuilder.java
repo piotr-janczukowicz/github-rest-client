@@ -9,6 +9,9 @@ public final class GitHubListRepoAutomationsAutomationBuilder {
 
     private List<String> tools;
     private String id;
+    private List<String> tagIds;
+    private List<String> unavailableTagIds;
+    private String tagMembershipVersion;
     private String name;
     private Boolean enabled;
     private GitHubAutomationType type;
@@ -30,6 +33,9 @@ public final class GitHubListRepoAutomationsAutomationBuilder {
         return new GitHubListRepoAutomationsAutomationBuilder()
                 .tools(from.tools())
                 .id(from.id())
+                .tagIds(from.tagIds())
+                .unavailableTagIds(from.unavailableTagIds())
+                .tagMembershipVersion(from.tagMembershipVersion())
                 .name(from.name())
                 .enabled(from.enabled())
                 .type(from.type())
@@ -49,6 +55,21 @@ public final class GitHubListRepoAutomationsAutomationBuilder {
 
     public GitHubListRepoAutomationsAutomationBuilder id(final String id) {
         this.id = id;
+        return this;
+    }
+
+    public GitHubListRepoAutomationsAutomationBuilder tagIds(final List<String> tagIds) {
+        this.tagIds = tagIds;
+        return this;
+    }
+
+    public GitHubListRepoAutomationsAutomationBuilder unavailableTagIds(final List<String> unavailableTagIds) {
+        this.unavailableTagIds = unavailableTagIds;
+        return this;
+    }
+
+    public GitHubListRepoAutomationsAutomationBuilder tagMembershipVersion(final String tagMembershipVersion) {
+        this.tagMembershipVersion = tagMembershipVersion;
         return this;
     }
 
@@ -103,6 +124,6 @@ public final class GitHubListRepoAutomationsAutomationBuilder {
     }
 
     public GitHubListRepoAutomationsAutomation build() {
-        return new GitHubListRepoAutomationsAutomation(tools, id, name, enabled, type, requireActorWritePermission, model, reasoningEffort, triggers, createdAt, updatedAt, createdBy);
+        return new GitHubListRepoAutomationsAutomation(tools, id, tagIds, unavailableTagIds, tagMembershipVersion, name, enabled, type, requireActorWritePermission, model, reasoningEffort, triggers, createdAt, updatedAt, createdBy);
     }
 }

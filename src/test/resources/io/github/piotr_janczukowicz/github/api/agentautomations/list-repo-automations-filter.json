@@ -1,3 +1,5 @@
 {
-  "type": "personal"
+  "type": "personal",
+  "tag_id": "tag_id",
+  "is_tag_membership_included": true
 }
