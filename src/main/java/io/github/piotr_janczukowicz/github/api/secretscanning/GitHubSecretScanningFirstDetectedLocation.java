@@ -45,7 +45,9 @@ import io.github.piotr_janczukowicz.json.PresenceUnion;
                     type = GitHubSecretScanningLocationPullRequestReview.class),
             @PresenceUnion.Key(
                     name = "pull_request_review_comment_url",
-                    type = GitHubSecretScanningLocationPullRequestReviewComment.class)
+                    type = GitHubSecretScanningLocationPullRequestReviewComment.class),
+            @PresenceUnion.Key(name = "workflow_run_id", type = GitHubSecretScanningLocationActionsLog.class),
+            @PresenceUnion.Key(name = "job_id", type = GitHubSecretScanningLocationActionsLog.class)
         },
         fallback = GitHubSecretScanningLocationActionsLog.class,
         fallbackRequires = {"end_column", "end_line", "path", "start_column", "start_line"},

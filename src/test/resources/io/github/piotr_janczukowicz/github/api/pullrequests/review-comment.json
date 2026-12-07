@@ -5,7 +5,10 @@
     {
       "kind": "SKILL",
       "name": "name",
-      "path": "path"
+      "path": "path",
+      "contributor_id": "contributor_id",
+      "scope": "REPOSITORY",
+      "plugin_name": "plugin_name"
     }
   ],
   "url": "https://api.github.com/repos/octocat/Hello-World/pulls/comments/1",

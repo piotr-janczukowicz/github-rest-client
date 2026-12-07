@@ -1,0 +1,24 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations~1{automation_id}~1tags~1{tag_id}/put/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "automation_id": "automation-1",
+        "tag_ids": [
+          "tag-1"
+        ],
+        "unavailable_tag_ids": [],
+        "version": "1"
+      }
+    },
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations~1{automation_id}~1tags~1{tag_id}/delete/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "automation_id": "automation-1",
+        "tag_ids": [],
+        "unavailable_tag_ids": [],
+        "version": "1"
+      }
+    }
+  ]
+}

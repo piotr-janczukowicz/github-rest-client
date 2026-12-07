@@ -10,6 +10,10 @@ public final class GitHubSecretScanningLocationActionsLogBuilder {
     private int endLine;
     private int startColumn;
     private int endColumn;
+    private String commitSha;
+    private Long workflowRunId;
+    private Long jobId;
+    private String htmlUrl;
 
     private GitHubSecretScanningLocationActionsLogBuilder() {}
 
@@ -23,7 +27,11 @@ public final class GitHubSecretScanningLocationActionsLogBuilder {
                 .startLine(from.startLine())
                 .endLine(from.endLine())
                 .startColumn(from.startColumn())
-                .endColumn(from.endColumn());
+                .endColumn(from.endColumn())
+                .commitSha(from.commitSha())
+                .workflowRunId(from.workflowRunId())
+                .jobId(from.jobId())
+                .htmlUrl(from.htmlUrl());
     }
 
     public GitHubSecretScanningLocationActionsLogBuilder path(final String path) {
@@ -51,7 +59,27 @@ public final class GitHubSecretScanningLocationActionsLogBuilder {
         return this;
     }
 
+    public GitHubSecretScanningLocationActionsLogBuilder commitSha(final String commitSha) {
+        this.commitSha = commitSha;
+        return this;
+    }
+
+    public GitHubSecretScanningLocationActionsLogBuilder workflowRunId(final Long workflowRunId) {
+        this.workflowRunId = workflowRunId;
+        return this;
+    }
+
+    public GitHubSecretScanningLocationActionsLogBuilder jobId(final Long jobId) {
+        this.jobId = jobId;
+        return this;
+    }
+
+    public GitHubSecretScanningLocationActionsLogBuilder htmlUrl(final String htmlUrl) {
+        this.htmlUrl = htmlUrl;
+        return this;
+    }
+
     public GitHubSecretScanningLocationActionsLog build() {
-        return new GitHubSecretScanningLocationActionsLog(path, startLine, endLine, startColumn, endColumn);
+        return new GitHubSecretScanningLocationActionsLog(path, startLine, endLine, startColumn, endColumn, commitSha, workflowRunId, jobId, htmlUrl);
     }
 }

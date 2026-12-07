@@ -1,0 +1,12 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automation-tags/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "name": "Maintenance",
+        "description": "Repository maintenance automations.",
+        "idempotency_key": "3f0c9b52-4d1e-4b8a-9c57-0d6f2a1e8b90"
+      }
+    }
+  ]
+}

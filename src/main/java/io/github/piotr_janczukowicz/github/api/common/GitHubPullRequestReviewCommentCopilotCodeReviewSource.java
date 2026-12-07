@@ -9,7 +9,10 @@ import org.jspecify.annotations.Nullable;
 public record GitHubPullRequestReviewCommentCopilotCodeReviewSource(
         GitHubPullRequestReviewCommentCopilotCodeReviewSourceKind kind,
         String name,
-        @Nullable String path) {
+        @Nullable String path,
+        @Nullable String contributorId,
+        @Nullable GitHubPullRequestReviewCommentCopilotCodeReviewSourceScope scope,
+        @Nullable String pluginName) {
     public GitHubPullRequestReviewCommentCopilotCodeReviewSource {
         requireNonNull(kind, "kind");
         requireNonNull(name, "name");

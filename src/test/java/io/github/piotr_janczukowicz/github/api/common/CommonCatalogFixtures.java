@@ -1407,6 +1407,9 @@ public final class CommonCatalogFixtures {
                 .kind(GitHubPullRequestReviewCommentCopilotCodeReviewSourceKind.SKILL)
                 .name("name")
                 .path("path")
+                .contributorId("contributor_id")
+                .scope(GitHubPullRequestReviewCommentCopilotCodeReviewSourceScope.REPOSITORY)
+                .pluginName("plugin_name")
                 .build();
     }
 

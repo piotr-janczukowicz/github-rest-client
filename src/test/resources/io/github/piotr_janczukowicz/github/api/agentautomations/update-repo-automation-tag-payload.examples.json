@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automation-tags~1{tag_id}/patch/requestBody/content/application~1json/examples/rename/value",
+      "json": {
+        "name": "Repository maintenance",
+        "expected_tag_version": "catalog-version-1"
+      }
+    }
+  ]
+}

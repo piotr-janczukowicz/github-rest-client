@@ -39,6 +39,7 @@ public record GitHubCreateRepositoryInOrgPayload(
         @Nullable GitHubSquashMergeCommitMessage squashMergeCommitMessage,
         @Nullable GitHubMergeCommitTitle mergeCommitTitle,
         @Nullable GitHubMergeCommitMessage mergeCommitMessage,
+        @Nullable GitHubCreateRepositoryInOrgHashAlgorithm hashAlgorithm,
         @Nullable Map<String, Object> customProperties) {
     public GitHubCreateRepositoryInOrgPayload {
         requireNonNull(name, "name");

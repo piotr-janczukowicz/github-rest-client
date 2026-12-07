@@ -16,6 +16,12 @@ public final class GitHubBillingAiCreditUsageReportOrgUsageItemBuilder {
     private double discountAmount;
     private double netQuantity;
     private double netAmount;
+    private Long tokenInput;
+    private Long tokenOutput;
+    private Long tokenImageInput;
+    private Long tokenImageOutput;
+    private Long tokenCacheRead;
+    private Long tokenCacheWrite;
 
     private GitHubBillingAiCreditUsageReportOrgUsageItemBuilder() {}
 
@@ -35,7 +41,13 @@ public final class GitHubBillingAiCreditUsageReportOrgUsageItemBuilder {
                 .discountQuantity(from.discountQuantity())
                 .discountAmount(from.discountAmount())
                 .netQuantity(from.netQuantity())
-                .netAmount(from.netAmount());
+                .netAmount(from.netAmount())
+                .tokenInput(from.tokenInput())
+                .tokenOutput(from.tokenOutput())
+                .tokenImageInput(from.tokenImageInput())
+                .tokenImageOutput(from.tokenImageOutput())
+                .tokenCacheRead(from.tokenCacheRead())
+                .tokenCacheWrite(from.tokenCacheWrite());
     }
 
     public GitHubBillingAiCreditUsageReportOrgUsageItemBuilder product(final String product) {
@@ -93,7 +105,37 @@ public final class GitHubBillingAiCreditUsageReportOrgUsageItemBuilder {
         return this;
     }
 
+    public GitHubBillingAiCreditUsageReportOrgUsageItemBuilder tokenInput(final Long tokenInput) {
+        this.tokenInput = tokenInput;
+        return this;
+    }
+
+    public GitHubBillingAiCreditUsageReportOrgUsageItemBuilder tokenOutput(final Long tokenOutput) {
+        this.tokenOutput = tokenOutput;
+        return this;
+    }
+
+    public GitHubBillingAiCreditUsageReportOrgUsageItemBuilder tokenImageInput(final Long tokenImageInput) {
+        this.tokenImageInput = tokenImageInput;
+        return this;
+    }
+
+    public GitHubBillingAiCreditUsageReportOrgUsageItemBuilder tokenImageOutput(final Long tokenImageOutput) {
+        this.tokenImageOutput = tokenImageOutput;
+        return this;
+    }
+
+    public GitHubBillingAiCreditUsageReportOrgUsageItemBuilder tokenCacheRead(final Long tokenCacheRead) {
+        this.tokenCacheRead = tokenCacheRead;
+        return this;
+    }
+
+    public GitHubBillingAiCreditUsageReportOrgUsageItemBuilder tokenCacheWrite(final Long tokenCacheWrite) {
+        this.tokenCacheWrite = tokenCacheWrite;
+        return this;
+    }
+
     public GitHubBillingAiCreditUsageReportOrgUsageItem build() {
-        return new GitHubBillingAiCreditUsageReportOrgUsageItem(product, sku, model, unitType, pricePerUnit, grossQuantity, grossAmount, discountQuantity, discountAmount, netQuantity, netAmount);
+        return new GitHubBillingAiCreditUsageReportOrgUsageItem(product, sku, model, unitType, pricePerUnit, grossQuantity, grossAmount, discountQuantity, discountAmount, netQuantity, netAmount, tokenInput, tokenOutput, tokenImageInput, tokenImageOutput, tokenCacheRead, tokenCacheWrite);
     }
 }

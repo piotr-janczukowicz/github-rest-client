@@ -9,7 +9,10 @@ import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-public record GitHubListRepoAutomationsFilter(@Nullable GitHubAutomationListType type) {
+public record GitHubListRepoAutomationsFilter(
+        @Nullable GitHubAutomationListType type,
+        @Nullable String tagId,
+        @Nullable Boolean isTagMembershipIncluded) {
     public static GitHubListRepoAutomationsFilter empty() {
         return GitHubListRepoAutomationsFilterBuilder.builder().build();
     }
@@ -17,6 +20,8 @@ public record GitHubListRepoAutomationsFilter(@Nullable GitHubAutomationListType
     public Map<String, String> toQueryParameters() {
         return QueryParameters.builder()
                 .value("type", type, GitHubAutomationListType::value)
+                .text("tag_id", tagId)
+                .value("is_tag_membership_included", isTagMembershipIncluded)
                 .build();
     }
 }

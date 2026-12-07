@@ -5,6 +5,13 @@
         "tool"
       ],
       "id": "id",
+      "tag_ids": [
+        "tag_id"
+      ],
+      "unavailable_tag_ids": [
+        "unavailable_tag_id"
+      ],
+      "tag_membership_version": "tag_membership_version",
       "name": "name",
       "enabled": true,
       "type": "personal",

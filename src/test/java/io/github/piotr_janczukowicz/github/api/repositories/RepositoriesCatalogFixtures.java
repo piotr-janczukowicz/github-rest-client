@@ -274,6 +274,7 @@ public final class RepositoriesCatalogFixtures {
                 .mergeCommitMessage(GitHubMergeCommitMessage.PR_BODY)
                 .hasDownloads(true)
                 .isTemplate(true)
+                .hashAlgorithm(GitHubCreateRepositoryForAuthenticatedUserHashAlgorithm.SHA1)
                 .build();
     }
 
@@ -303,6 +304,7 @@ public final class RepositoriesCatalogFixtures {
                 .squashMergeCommitMessage(GitHubSquashMergeCommitMessage.PR_BODY)
                 .mergeCommitTitle(GitHubMergeCommitTitle.PR_TITLE)
                 .mergeCommitMessage(GitHubMergeCommitMessage.PR_BODY)
+                .hashAlgorithm(GitHubCreateRepositoryInOrgHashAlgorithm.SHA1)
                 .customProperties(Map.of("key", "value"))
                 .build();
     }

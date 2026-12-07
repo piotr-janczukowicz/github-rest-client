@@ -598,6 +598,10 @@ public final class SecretScanningCatalogFixtures {
                 .endLine(1)
                 .startColumn(1)
                 .endColumn(1)
+                .commitSha("commit_sha")
+                .workflowRunId(3_000_000_000L)
+                .jobId(3_000_000_000L)
+                .htmlUrl("https://github.com/octocat/Hello-World/actions/runs/31745613608/job/94599319428#step:4:12")
                 .build();
     }
 

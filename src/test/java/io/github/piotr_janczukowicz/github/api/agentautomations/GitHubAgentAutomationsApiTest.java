@@ -176,6 +176,396 @@ class GitHubAgentAutomationsApiTest {
     }
 
     @Test
+    void listRepoAutomationTags_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listRepoAutomationTags("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void listRepoAutomationTags_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.listRepoAutomationTags("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void listRepoAutomationTags_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubListRepoAutomationTagsResponse.class,
+                                "list-repo-automation-tags-response.json")));
+
+        final GitHubPage<GitHubAutomationTag> page = api().listRepoAutomationTags("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(AgentAutomationsCatalogFixtures.listRepoAutomationTagsResponse()
+                            .tags());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /agents/repos/owner/repo/automation-tags");
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+        });
+    }
+
+    @Test
+    void listRepoAutomationTags_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubListRepoAutomationTagsResponse.class,
+                                "list-repo-automation-tags-response.json")));
+
+        final GitHubPage<GitHubAutomationTag> page =
+                api().listRepoAutomationTags("owner", "repo", GitHubPageNumberRequest.of(2));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(AgentAutomationsCatalogFixtures.listRepoAutomationTagsResponse()
+                            .tags());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /agents/repos/owner/repo/automation-tags");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
+    }
+
+    @Test
+    void listRepoAutomationTags_shouldRefuseNull_whenRequestIsNull() throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoAutomationTags("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void listRepoAutomationTags_shouldRefuse_whenThePageRequestKindIsUnsupported() throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+        final GitHubPageRequest request = GitHubPageRequest.byCursor();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoAutomationTags("owner", "repo", request));
+
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("does not accept a CURSOR page request");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void listRepoAutomationTags_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.listRepoAutomationTags(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createRepoAutomationTag_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createRepoAutomationTag(
+                "owner", "repo", AgentAutomationsCatalogFixtures.createRepoAutomationTagPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createRepoAutomationTag_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createRepoAutomationTag(
+                "owner", "repo", AgentAutomationsCatalogFixtures.createRepoAutomationTagPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createRepoAutomationTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAutomationTag.class, "automation-tag.json")));
+
+        final GitHubAutomationTag result = api().createRepoAutomationTag(
+                        "owner", "repo", AgentAutomationsCatalogFixtures.createRepoAutomationTagPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.automationTag());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /agents/repos/owner/repo/automation-tags");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createRepoAutomationTag_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().createRepoAutomationTag(
+                        "owner", "repo", AgentAutomationsCatalogFixtures.createRepoAutomationTagPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createRepoAutomationTag_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createRepoAutomationTag("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createRepoAutomationTag_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+        final GitHubCreateRepoAutomationTagPayload payload =
+                AgentAutomationsCatalogFixtures.createRepoAutomationTagPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createRepoAutomationTag(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getRepoAutomationTag_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoAutomationTag("owner", "repo", "tag_id"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getRepoAutomationTag_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoAutomationTag("owner", "repo", "tag_id"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getRepoAutomationTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAutomationTag.class, "automation-tag.json")));
+
+        final Optional<GitHubAutomationTag> result = api().getRepoAutomationTag("owner", "repo", "tag_id");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).contains(AgentAutomationsCatalogFixtures.automationTag());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /agents/repos/owner/repo/automation-tags/tag_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getRepoAutomationTag_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubAutomationTag> result = api().getRepoAutomationTag("owner", "repo", "tag_id");
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRepoAutomationTag_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getRepoAutomationTag(value, "repo", "tag_id"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void updateRepoAutomationTag_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateRepoAutomationTag(
+                "owner", "repo", "tag_id", AgentAutomationsCatalogFixtures.updateRepoAutomationTagPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void updateRepoAutomationTag_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.updateRepoAutomationTag(
+                "owner", "repo", "tag_id", AgentAutomationsCatalogFixtures.updateRepoAutomationTagPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void updateRepoAutomationTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubAutomationTag.class, "automation-tag.json")));
+
+        final GitHubAutomationTag result = api().updateRepoAutomationTag(
+                        "owner", "repo", "tag_id", AgentAutomationsCatalogFixtures.updateRepoAutomationTagPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.automationTag());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PATCH /agents/repos/owner/repo/automation-tags/tag_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"name\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void updateRepoAutomationTag_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().updateRepoAutomationTag(
+                        "owner", "repo", "tag_id", AgentAutomationsCatalogFixtures.updateRepoAutomationTagPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void updateRepoAutomationTag_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.updateRepoAutomationTag("owner", "repo", "tag_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void updateRepoAutomationTag_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+        final GitHubUpdateRepoAutomationTagPayload payload =
+                AgentAutomationsCatalogFixtures.updateRepoAutomationTagPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.updateRepoAutomationTag(value, "repo", "tag_id", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void deleteRepoAutomationTag_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteRepoAutomationTag(
+                "owner", "repo", "tag_id", GitHubDeleteRepoAutomationTagFilter.of("expected_tag_version")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void deleteRepoAutomationTag_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.deleteRepoAutomationTag(
+                "owner", "repo", "tag_id", GitHubDeleteRepoAutomationTagFilter.of("expected_tag_version")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void deleteRepoAutomationTag_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteRepoAutomationTag(
+                        "owner", "repo", "tag_id", GitHubDeleteRepoAutomationTagFilter.of("expected_tag_version"));
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /agents/repos/owner/repo/automation-tags/tag_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+            softly.assertThat(request.uri()).hasParameter("expected_tag_version", "expected_tag_version");
+        });
+    }
+
+    @Test
+    void deleteRepoAutomationTag_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().deleteRepoAutomationTag(
+                        "owner", "repo", "tag_id", GitHubDeleteRepoAutomationTagFilter.of("expected_tag_version")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void deleteRepoAutomationTag_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().deleteRepoAutomationTag(
+                        "owner", "repo", "tag_id", AgentAutomationsCatalogFixtures.deleteRepoAutomationTagFilter());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertThat(request.uri()).hasParameter("expected_tag_version", "expected_tag_version");
+    }
+
+    @Test
+    void deleteRepoAutomationTag_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.deleteRepoAutomationTag("owner", "repo", "tag_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void deleteRepoAutomationTag_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+        final GitHubDeleteRepoAutomationTagFilter filter =
+                GitHubDeleteRepoAutomationTagFilter.of("expected_tag_version");
+
+        final Throwable thrown = catchThrowable(() -> api.deleteRepoAutomationTag(value, "repo", "tag_id", filter));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
     void listRepoAutomations_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
         final GitHubAgentAutomationsApi otherFlavor =
                 new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
@@ -580,6 +970,31 @@ class GitHubAgentAutomationsApiTest {
         assertThat(result).isEmpty();
     }
 
+    @Test
+    void getRepoAutomation_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubGetRepoAutomationResponse.class, "get-repo-automation-response.json")));
+
+        api().getRepoAutomation(
+                        "owner", "repo", "automation_id", AgentAutomationsCatalogFixtures.getRepoAutomationFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("is_tag_membership_included", "true");
+    }
+
+    @Test
+    void getRepoAutomation_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getRepoAutomation("owner", "repo", "automation_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", " "})
     void getRepoAutomation_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
@@ -888,6 +1303,212 @@ class GitHubAgentAutomationsApiTest {
 
         final Throwable thrown =
                 catchThrowable(() -> api.getAutomationRevision(value, "repo", "automation_id", "revision_id"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void attachAutomationTag_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.attachAutomationTag(
+                "owner",
+                "repo",
+                "automation_id",
+                "tag_id",
+                AgentAutomationsCatalogFixtures.attachAutomationTagPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void attachAutomationTag_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.attachAutomationTag(
+                "owner",
+                "repo",
+                "automation_id",
+                "tag_id",
+                AgentAutomationsCatalogFixtures.attachAutomationTagPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void attachAutomationTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubAutomationTagMembership.class, "automation-tag-membership.json")));
+
+        final GitHubAutomationTagMembership result = api().attachAutomationTag(
+                        "owner",
+                        "repo",
+                        "automation_id",
+                        "tag_id",
+                        AgentAutomationsCatalogFixtures.attachAutomationTagPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.automationTagMembership());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /agents/repos/owner/repo/automations/automation_id/tags/tag_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"expected_tag_membership_version\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void attachAutomationTag_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().attachAutomationTag(
+                        "owner",
+                        "repo",
+                        "automation_id",
+                        "tag_id",
+                        AgentAutomationsCatalogFixtures.attachAutomationTagPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void attachAutomationTag_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.attachAutomationTag("owner", "repo", "automation_id", "tag_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void attachAutomationTag_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+        final GitHubAttachAutomationTagPayload payload = AgentAutomationsCatalogFixtures.attachAutomationTagPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.attachAutomationTag(value, "repo", "automation_id", "tag_id", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void detachAutomationTag_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.detachAutomationTag(
+                "owner",
+                "repo",
+                "automation_id",
+                "tag_id",
+                GitHubDetachAutomationTagFilter.of("expected_tag_membership_version")));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void detachAutomationTag_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.detachAutomationTag(
+                "owner",
+                "repo",
+                "automation_id",
+                "tag_id",
+                GitHubDetachAutomationTagFilter.of("expected_tag_membership_version")));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void detachAutomationTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubAutomationTagMembership.class, "automation-tag-membership.json")));
+
+        final GitHubAutomationTagMembership result = api().detachAutomationTag(
+                        "owner",
+                        "repo",
+                        "automation_id",
+                        "tag_id",
+                        GitHubDetachAutomationTagFilter.of("expected_tag_membership_version"));
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.automationTagMembership());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /agents/repos/owner/repo/automations/automation_id/tags/tag_id");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+            softly.assertThat(request.uri())
+                    .hasParameter("expected_tag_membership_version", "expected_tag_membership_version");
+        });
+    }
+
+    @Test
+    void detachAutomationTag_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().detachAutomationTag(
+                        "owner",
+                        "repo",
+                        "automation_id",
+                        "tag_id",
+                        GitHubDetachAutomationTagFilter.of("expected_tag_membership_version")));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void detachAutomationTag_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubAutomationTagMembership.class, "automation-tag-membership.json")));
+
+        api().detachAutomationTag(
+                        "owner",
+                        "repo",
+                        "automation_id",
+                        "tag_id",
+                        AgentAutomationsCatalogFixtures.detachAutomationTagFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("expected_tag_membership_version", "expected_tag_membership_version");
+    }
+
+    @Test
+    void detachAutomationTag_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.detachAutomationTag("owner", "repo", "automation_id", "tag_id", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void detachAutomationTag_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+        final GitHubDetachAutomationTagFilter filter =
+                GitHubDetachAutomationTagFilter.of("expected_tag_membership_version");
+
+        final Throwable thrown =
+                catchThrowable(() -> api.detachAutomationTag(value, "repo", "automation_id", "tag_id", filter));
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
         GitHubApiTestClients.verifyNoRequest(transport);

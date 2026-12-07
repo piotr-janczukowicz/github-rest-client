@@ -19,7 +19,13 @@
       "discountQuantity": 1.5,
       "discountAmount": 1.5,
       "netQuantity": 1.5,
-      "netAmount": 1.5
+      "netAmount": 1.5,
+      "tokenInput": 3000000000,
+      "tokenOutput": 3000000000,
+      "tokenImageInput": 3000000000,
+      "tokenImageOutput": 3000000000,
+      "tokenCacheRead": 3000000000,
+      "tokenCacheWrite": 3000000000
     }
   ]
 }

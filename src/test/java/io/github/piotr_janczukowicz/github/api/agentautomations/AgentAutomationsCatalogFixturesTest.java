@@ -9,6 +9,14 @@ import org.junit.jupiter.api.Test;
 class AgentAutomationsCatalogFixturesTest {
 
     @Test
+    void builder_shouldEqualTheFixture_whenAttachAutomationTagPayloadIsCopied() {
+        final GitHubAttachAutomationTagPayload fixture = AgentAutomationsCatalogFixtures.attachAutomationTagPayload();
+
+        assertThat(GitHubAttachAutomationTagPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenAutomationAlertTriggerIsCopied() {
         final GitHubAutomationAlertTrigger fixture = AgentAutomationsCatalogFixtures.automationAlertTrigger();
 
@@ -288,6 +296,21 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenAutomationTagIsCopied() {
+        final GitHubAutomationTag fixture = AgentAutomationsCatalogFixtures.automationTag();
+
+        assertThat(GitHubAutomationTagBuilder.builder(fixture).build()).isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenAutomationTagMembershipIsCopied() {
+        final GitHubAutomationTagMembership fixture = AgentAutomationsCatalogFixtures.automationTagMembership();
+
+        assertThat(GitHubAutomationTagMembershipBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenAutomationTriggerPayloadIsCopied() {
         final GitHubAutomationTriggerPayload fixture = AgentAutomationsCatalogFixtures.automationTriggerPayload();
 
@@ -349,6 +372,15 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenCreateRepoAutomationTagPayloadIsCopied() {
+        final GitHubCreateRepoAutomationTagPayload fixture =
+                AgentAutomationsCatalogFixtures.createRepoAutomationTagPayload();
+
+        assertThat(GitHubCreateRepoAutomationTagPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenCreateRepoAutomationTaskPayloadIsCopied() {
         final GitHubCreateRepoAutomationTaskPayload fixture =
                 AgentAutomationsCatalogFixtures.createRepoAutomationTaskPayload();
@@ -364,6 +396,23 @@ class AgentAutomationsCatalogFixturesTest {
 
         assertThat(GitHubCreateRepoAutomationTaskResponseBuilder.builder(fixture)
                         .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenDeleteRepoAutomationTagFilterIsCopied() {
+        final GitHubDeleteRepoAutomationTagFilter fixture =
+                AgentAutomationsCatalogFixtures.deleteRepoAutomationTagFilter();
+
+        assertThat(GitHubDeleteRepoAutomationTagFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenDetachAutomationTagFilterIsCopied() {
+        final GitHubDetachAutomationTagFilter fixture = AgentAutomationsCatalogFixtures.detachAutomationTagFilter();
+
+        assertThat(GitHubDetachAutomationTagFilterBuilder.builder(fixture).build())
                 .isEqualTo(fixture);
     }
 
@@ -439,6 +488,14 @@ class AgentAutomationsCatalogFixturesTest {
 
         assertThat(GitHubGetAutomationRevisionResponseSnapshotCreatedByBuilder.builder(fixture)
                         .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenGetRepoAutomationFilterIsCopied() {
+        final GitHubGetRepoAutomationFilter fixture = AgentAutomationsCatalogFixtures.getRepoAutomationFilter();
+
+        assertThat(GitHubGetRepoAutomationFilterBuilder.builder(fixture).build())
                 .isEqualTo(fixture);
     }
 
@@ -661,6 +718,15 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenListRepoAutomationTagsResponseIsCopied() {
+        final GitHubListRepoAutomationTagsResponse fixture =
+                AgentAutomationsCatalogFixtures.listRepoAutomationTagsResponse();
+
+        assertThat(GitHubListRepoAutomationTagsResponseBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenListRepoAutomationTasksFilterIsCopied() {
         final GitHubListRepoAutomationTasksFilter fixture =
                 AgentAutomationsCatalogFixtures.listRepoAutomationTasksFilter();
@@ -808,6 +874,15 @@ class AgentAutomationsCatalogFixturesTest {
         final GitHubListRepoAutomationsResponse fixture = AgentAutomationsCatalogFixtures.listRepoAutomationsResponse();
 
         assertThat(GitHubListRepoAutomationsResponseBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenUpdateRepoAutomationTagPayloadIsCopied() {
+        final GitHubUpdateRepoAutomationTagPayload fixture =
+                AgentAutomationsCatalogFixtures.updateRepoAutomationTagPayload();
+
+        assertThat(GitHubUpdateRepoAutomationTagPayloadBuilder.builder(fixture).build())
                 .isEqualTo(fixture);
     }
 }

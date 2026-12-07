@@ -4,6 +4,7 @@ import static io.github.piotr_janczukowicz.http.HttpMethod.DELETE;
 import static io.github.piotr_janczukowicz.http.HttpMethod.GET;
 import static io.github.piotr_janczukowicz.http.HttpMethod.PATCH;
 import static io.github.piotr_janczukowicz.http.HttpMethod.POST;
+import static io.github.piotr_janczukowicz.http.HttpMethod.PUT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -62,6 +63,143 @@ class GitHubAgentAutomationsApiIntegrationTest {
                         AgentAutomationsCatalogFixtures.listAutomationsItem(),
                         AgentAutomationsCatalogFixtures.listAutomationsItem());
         HTTP.verifyRequested(GET, "/agents/automations", 2);
+    }
+
+    @Test
+    void listRepoAutomationTags_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
+        HTTP.stub(
+                GET,
+                "/agents/repos/owner/repo/automation-tags",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                                GitHubListRepoAutomationTagsResponse.class, "list-repo-automation-tags-response.json"))
+                        .header("Link", "<" + base + "/agents/repos/owner/repo/automation-tags?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubListRepoAutomationTagsResponse.class, "list-repo-automation-tags-response.json")));
+
+        final List<GitHubAutomationTag> items =
+                call(api -> api.listRepoAutomationTags("owner", "repo").all());
+
+        final List<GitHubAutomationTag> once =
+                AgentAutomationsCatalogFixtures.listRepoAutomationTagsResponse().tags();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automation-tags", 2);
+    }
+
+    @Test
+    void createRepoAutomationTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/agents/repos/owner/repo/automation-tags",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubAutomationTag.class, "automation-tag.json")));
+
+        final GitHubAutomationTag result = call(api -> api.createRepoAutomationTag(
+                "owner", "repo", AgentAutomationsCatalogFixtures.createRepoAutomationTagPayload()));
+
+        assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.automationTag());
+        HTTP.verifyRequested(POST, "/agents/repos/owner/repo/automation-tags");
+        HTTP.verifyBody(
+                POST,
+                "/agents/repos/owner/repo/automation-tags",
+                GitHubApiStubSupport.json(AgentAutomationsCatalogFixtures.createRepoAutomationTagPayload()));
+        HTTP.verifyHeader(POST, "/agents/repos/owner/repo/automation-tags", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createRepoAutomationTag_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/agents/repos/owner/repo/automation-tags", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentAutomationsApi, Object> request = api -> api.createRepoAutomationTag(
+                "owner", "repo", AgentAutomationsCatalogFixtures.createRepoAutomationTagPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/agents/repos/owner/repo/automation-tags");
+    }
+
+    @Test
+    void getRepoAutomationTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/agents/repos/owner/repo/automation-tags/tag_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubAutomationTag.class, "automation-tag.json")));
+
+        final Optional<GitHubAutomationTag> result = call(api -> api.getRepoAutomationTag("owner", "repo", "tag_id"));
+
+        assertThat(result).contains(AgentAutomationsCatalogFixtures.automationTag());
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automation-tags/tag_id");
+        HTTP.verifyAbsentBody(GET, "/agents/repos/owner/repo/automation-tags/tag_id");
+    }
+
+    @Test
+    void getRepoAutomationTag_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(GET, "/agents/repos/owner/repo/automation-tags/tag_id", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubAutomationTag> result = call(api -> api.getRepoAutomationTag("owner", "repo", "tag_id"));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automation-tags/tag_id");
+    }
+
+    @Test
+    void updateRepoAutomationTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PATCH,
+                "/agents/repos/owner/repo/automation-tags/tag_id",
+                GitHubApiStubSupport.okJson(FileUtils.readString(GitHubAutomationTag.class, "automation-tag.json")));
+
+        final GitHubAutomationTag result = call(api -> api.updateRepoAutomationTag(
+                "owner", "repo", "tag_id", AgentAutomationsCatalogFixtures.updateRepoAutomationTagPayload()));
+
+        assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.automationTag());
+        HTTP.verifyRequested(PATCH, "/agents/repos/owner/repo/automation-tags/tag_id");
+        HTTP.verifyBody(
+                PATCH,
+                "/agents/repos/owner/repo/automation-tags/tag_id",
+                GitHubApiStubSupport.json(AgentAutomationsCatalogFixtures.updateRepoAutomationTagPayload()));
+        HTTP.verifyHeader(PATCH, "/agents/repos/owner/repo/automation-tags/tag_id", "Content-Type", "application/json");
+    }
+
+    @Test
+    void updateRepoAutomationTag_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(PATCH, "/agents/repos/owner/repo/automation-tags/tag_id", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentAutomationsApi, Object> request = api -> api.updateRepoAutomationTag(
+                "owner", "repo", "tag_id", AgentAutomationsCatalogFixtures.updateRepoAutomationTagPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PATCH, "/agents/repos/owner/repo/automation-tags/tag_id");
+    }
+
+    @Test
+    void deleteRepoAutomationTag_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(DELETE, "/agents/repos/owner/repo/automation-tags/tag_id", GitHubApiStubSupport.noContent());
+
+        run(api -> api.deleteRepoAutomationTag(
+                "owner", "repo", "tag_id", GitHubDeleteRepoAutomationTagFilter.of("expected_tag_version")));
+
+        HTTP.verifyRequested(DELETE, "/agents/repos/owner/repo/automation-tags/tag_id");
+        HTTP.verifyQueryParam(
+                DELETE,
+                "/agents/repos/owner/repo/automation-tags/tag_id",
+                "expected_tag_version",
+                "expected_tag_version");
+        HTTP.verifyAbsentBody(DELETE, "/agents/repos/owner/repo/automation-tags/tag_id");
+    }
+
+    @Test
+    void deleteRepoAutomationTag_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(DELETE, "/agents/repos/owner/repo/automation-tags/tag_id", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubAgentAutomationsApi> request = api -> api.deleteRepoAutomationTag(
+                "owner", "repo", "tag_id", GitHubDeleteRepoAutomationTagFilter.of("expected_tag_version"));
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/agents/repos/owner/repo/automation-tags/tag_id");
     }
 
     @Test
@@ -180,6 +318,8 @@ class GitHubAgentAutomationsApiIntegrationTest {
 
         assertThat(result).contains(AgentAutomationsCatalogFixtures.getRepoAutomationResponse());
         HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/automation_id");
+        HTTP.verifyNoQueryParam(
+                GET, "/agents/repos/owner/repo/automations/automation_id", "is_tag_membership_included");
         HTTP.verifyAbsentBody(GET, "/agents/repos/owner/repo/automations/automation_id");
     }
 
@@ -304,6 +444,95 @@ class GitHubAgentAutomationsApiIntegrationTest {
 
         assertThat(result).isEmpty();
         HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/automation_id/revisions/revision_id");
+    }
+
+    @Test
+    void attachAutomationTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                PUT,
+                "/agents/repos/owner/repo/automations/automation_id/tags/tag_id",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubAutomationTagMembership.class, "automation-tag-membership.json")));
+
+        final GitHubAutomationTagMembership result = call(api -> api.attachAutomationTag(
+                "owner",
+                "repo",
+                "automation_id",
+                "tag_id",
+                AgentAutomationsCatalogFixtures.attachAutomationTagPayload()));
+
+        assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.automationTagMembership());
+        HTTP.verifyRequested(PUT, "/agents/repos/owner/repo/automations/automation_id/tags/tag_id");
+        HTTP.verifyBody(
+                PUT,
+                "/agents/repos/owner/repo/automations/automation_id/tags/tag_id",
+                GitHubApiStubSupport.json(AgentAutomationsCatalogFixtures.attachAutomationTagPayload()));
+        HTTP.verifyHeader(
+                PUT,
+                "/agents/repos/owner/repo/automations/automation_id/tags/tag_id",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void attachAutomationTag_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PUT, "/agents/repos/owner/repo/automations/automation_id/tags/tag_id", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentAutomationsApi, Object> request = api -> api.attachAutomationTag(
+                "owner",
+                "repo",
+                "automation_id",
+                "tag_id",
+                AgentAutomationsCatalogFixtures.attachAutomationTagPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/agents/repos/owner/repo/automations/automation_id/tags/tag_id");
+    }
+
+    @Test
+    void detachAutomationTag_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/agents/repos/owner/repo/automations/automation_id/tags/tag_id",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubAutomationTagMembership.class, "automation-tag-membership.json")));
+
+        final GitHubAutomationTagMembership result = call(api -> api.detachAutomationTag(
+                "owner",
+                "repo",
+                "automation_id",
+                "tag_id",
+                GitHubDetachAutomationTagFilter.of("expected_tag_membership_version")));
+
+        assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.automationTagMembership());
+        HTTP.verifyRequested(DELETE, "/agents/repos/owner/repo/automations/automation_id/tags/tag_id");
+        HTTP.verifyQueryParam(
+                DELETE,
+                "/agents/repos/owner/repo/automations/automation_id/tags/tag_id",
+                "expected_tag_membership_version",
+                "expected_tag_membership_version");
+        HTTP.verifyAbsentBody(DELETE, "/agents/repos/owner/repo/automations/automation_id/tags/tag_id");
+    }
+
+    @Test
+    void detachAutomationTag_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/agents/repos/owner/repo/automations/automation_id/tags/tag_id",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentAutomationsApi, Object> request = api -> api.detachAutomationTag(
+                "owner",
+                "repo",
+                "automation_id",
+                "tag_id",
+                GitHubDetachAutomationTagFilter.of("expected_tag_membership_version"));
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/agents/repos/owner/repo/automations/automation_id/tags/tag_id");
     }
 
     @Test

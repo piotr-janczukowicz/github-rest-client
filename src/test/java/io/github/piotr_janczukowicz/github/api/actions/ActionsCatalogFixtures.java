@@ -448,6 +448,12 @@ public final class ActionsCatalogFixtures {
                 .build();
     }
 
+    public static GitHubActionsRuleRequireLockfile actionsRuleRequireLockfile() {
+        return GitHubActionsRuleRequireLockfileBuilder.builder()
+                .type(GitHubActionsRuleRequireLockfileType.REQUIRE_LOCKFILE)
+                .build();
+    }
+
     public static GitHubActionsRuleRestrictActionEvents actionsRuleRestrictActionEvents() {
         return GitHubActionsRuleRestrictActionEventsBuilder.builder()
                 .type(GitHubActionsRuleRestrictActionEventsType.RESTRICT_ACTION_EVENTS)

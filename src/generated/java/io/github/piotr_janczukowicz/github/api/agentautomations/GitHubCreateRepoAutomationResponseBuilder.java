@@ -8,6 +8,9 @@ import java.util.List;
 public final class GitHubCreateRepoAutomationResponseBuilder {
 
     private String id;
+    private List<String> tagIds;
+    private List<String> unavailableTagIds;
+    private String tagMembershipVersion;
     private String name;
     private Boolean enabled;
     private GitHubAutomationType type;
@@ -31,6 +34,9 @@ public final class GitHubCreateRepoAutomationResponseBuilder {
     public static GitHubCreateRepoAutomationResponseBuilder builder(final GitHubCreateRepoAutomationResponse from) {
         return new GitHubCreateRepoAutomationResponseBuilder()
                 .id(from.id())
+                .tagIds(from.tagIds())
+                .unavailableTagIds(from.unavailableTagIds())
+                .tagMembershipVersion(from.tagMembershipVersion())
                 .name(from.name())
                 .enabled(from.enabled())
                 .type(from.type())
@@ -48,6 +54,21 @@ public final class GitHubCreateRepoAutomationResponseBuilder {
 
     public GitHubCreateRepoAutomationResponseBuilder id(final String id) {
         this.id = id;
+        return this;
+    }
+
+    public GitHubCreateRepoAutomationResponseBuilder tagIds(final List<String> tagIds) {
+        this.tagIds = tagIds;
+        return this;
+    }
+
+    public GitHubCreateRepoAutomationResponseBuilder unavailableTagIds(final List<String> unavailableTagIds) {
+        this.unavailableTagIds = unavailableTagIds;
+        return this;
+    }
+
+    public GitHubCreateRepoAutomationResponseBuilder tagMembershipVersion(final String tagMembershipVersion) {
+        this.tagMembershipVersion = tagMembershipVersion;
         return this;
     }
 
@@ -117,6 +138,6 @@ public final class GitHubCreateRepoAutomationResponseBuilder {
     }
 
     public GitHubCreateRepoAutomationResponse build() {
-        return new GitHubCreateRepoAutomationResponse(id, name, enabled, type, requireActorWritePermission, continuousHistory, triggers, prompt, tools, model, reasoningEffort, createdAt, updatedAt, createdBy);
+        return new GitHubCreateRepoAutomationResponse(id, tagIds, unavailableTagIds, tagMembershipVersion, name, enabled, type, requireActorWritePermission, continuousHistory, triggers, prompt, tools, model, reasoningEffort, createdAt, updatedAt, createdBy);
     }
 }

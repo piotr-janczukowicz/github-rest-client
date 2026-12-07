@@ -8,6 +8,7 @@ public enum GitHubPullRequestReviewCommentCopilotCodeReviewSourceKind {
     SKILL("SKILL"),
     MCP("MCP"),
     CUSTOM_INSTRUCTIONS("CUSTOM_INSTRUCTIONS"),
+    CUSTOM_AGENT("CUSTOM_AGENT"),
     UNRECOGNIZED("unrecognized");
 
     private static final EnumUtils.ValueIndex<GitHubPullRequestReviewCommentCopilotCodeReviewSourceKind> VALUE_INDEX =
