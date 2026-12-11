@@ -19,6 +19,7 @@ import io.github.piotr_janczukowicz.http.transport.HttpTransport;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -348,6 +349,215 @@ class GitHubSecretScanningCustomPatternsApiTest {
                 SecretScanningCatalogFixtures.bulkDeleteSecretScanningCustomPatternsPayload();
 
         final Throwable thrown = catchThrowable(() -> api.bulkDeleteOrgCustomPatterns(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void bulkDryRunOrgCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkDryRunOrgCustomPatterns(
+                "org", SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void bulkDryRunOrgCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkDryRunOrgCustomPatterns(
+                "org", SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void bulkDryRunOrgCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubBulkDryRunOrgCustomPatternsResponse.class,
+                                "bulk-dry-run-org-custom-patterns-response.json")));
+
+        final GitHubBulkDryRunOrgCustomPatternsResponse result = api().bulkDryRunOrgCustomPatterns(
+                        "org", SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /orgs/org/secret-scanning/custom-patterns/dry-runs");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"patterns\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void bulkDryRunOrgCustomPatterns_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().bulkDryRunOrgCustomPatterns(
+                        "org", SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void bulkDryRunOrgCustomPatterns_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.bulkDryRunOrgCustomPatterns("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void bulkDryRunOrgCustomPatterns_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+        final GitHubBulkDryRunOrgCustomPatternsPayload payload =
+                SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.bulkDryRunOrgCustomPatterns(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getBulkDryRunOrgCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getBulkDryRunOrgCustomPatterns("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getBulkDryRunOrgCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getBulkDryRunOrgCustomPatterns("org", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getBulkDryRunOrgCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSecretScanningCustomPatternBulkDryRunStatus.class,
+                                "secret-scanning-custom-pattern-bulk-dry-run-status.json")));
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                api().getBulkDryRunOrgCustomPatterns("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .contains(SecretScanningCatalogFixtures.secretScanningCustomPatternBulkDryRunStatus());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getBulkDryRunOrgCustomPatterns_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                api().getBulkDryRunOrgCustomPatterns("org", 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getBulkDryRunOrgCustomPatterns_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getBulkDryRunOrgCustomPatterns(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void cancelBulkDryRunOrgCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.cancelBulkDryRunOrgCustomPatterns("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void cancelBulkDryRunOrgCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.cancelBulkDryRunOrgCustomPatterns("org", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void cancelBulkDryRunOrgCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCancelBulkDryRunOrgCustomPatternsResponse.class,
+                                "cancel-bulk-dry-run-org-custom-patterns-response.json")));
+
+        final GitHubCancelBulkDryRunOrgCustomPatternsResponse result =
+                api().cancelBulkDryRunOrgCustomPatterns("org", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(SecretScanningCatalogFixtures.cancelBulkDryRunOrgCustomPatternsResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void cancelBulkDryRunOrgCustomPatterns_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().cancelBulkDryRunOrgCustomPatterns("org", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void cancelBulkDryRunOrgCustomPatterns_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.cancelBulkDryRunOrgCustomPatterns(value, 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("org");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -750,6 +960,218 @@ class GitHubSecretScanningCustomPatternsApiTest {
                 SecretScanningCatalogFixtures.bulkDeleteSecretScanningCustomPatternsPayload();
 
         final Throwable thrown = catchThrowable(() -> api.bulkDeleteRepoCustomPatterns(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void bulkDryRunRepoCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkDryRunRepoCustomPatterns(
+                "owner", "repo", SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void bulkDryRunRepoCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkDryRunRepoCustomPatterns(
+                "owner", "repo", SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void bulkDryRunRepoCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubBulkDryRunRepoCustomPatternsResponse.class,
+                                "bulk-dry-run-repo-custom-patterns-response.json")));
+
+        final GitHubBulkDryRunRepoCustomPatternsResponse result = api().bulkDryRunRepoCustomPatterns(
+                        "owner", "repo", SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/secret-scanning/custom-patterns/dry-runs");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"patterns\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void bulkDryRunRepoCustomPatterns_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().bulkDryRunRepoCustomPatterns(
+                        "owner", "repo", SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void bulkDryRunRepoCustomPatterns_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.bulkDryRunRepoCustomPatterns("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void bulkDryRunRepoCustomPatterns_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+        final GitHubBulkDryRunRepoCustomPatternsPayload payload =
+                SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.bulkDryRunRepoCustomPatterns(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getBulkDryRunRepoCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getBulkDryRunRepoCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getBulkDryRunRepoCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSecretScanningCustomPatternBulkDryRunStatus.class,
+                                "secret-scanning-custom-pattern-bulk-dry-run-status.json")));
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                api().getBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .contains(SecretScanningCatalogFixtures.secretScanningCustomPatternBulkDryRunStatus());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getBulkDryRunRepoCustomPatterns_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                api().getBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getBulkDryRunRepoCustomPatterns_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.getBulkDryRunRepoCustomPatterns(value, "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void cancelBulkDryRunRepoCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.cancelBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void cancelBulkDryRunRepoCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.cancelBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void cancelBulkDryRunRepoCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCancelBulkDryRunRepoCustomPatternsResponse.class,
+                                "cancel-bulk-dry-run-repo-custom-patterns-response.json")));
+
+        final GitHubCancelBulkDryRunRepoCustomPatternsResponse result =
+                api().cancelBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(SecretScanningCatalogFixtures.cancelBulkDryRunRepoCustomPatternsResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void cancelBulkDryRunRepoCustomPatterns_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().cancelBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void cancelBulkDryRunRepoCustomPatterns_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.cancelBulkDryRunRepoCustomPatterns(value, "repo", 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
         GitHubApiTestClients.verifyNoRequest(transport);
@@ -1224,6 +1646,221 @@ class GitHubSecretScanningCustomPatternsApiTest {
                 SecretScanningCatalogFixtures.bulkDeleteEnterpriseCustomPatternsPayload();
 
         final Throwable thrown = catchThrowable(() -> api.bulkDeleteEnterpriseCustomPatterns(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void bulkDryRunEnterpriseCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkDryRunEnterpriseCustomPatterns(
+                "enterprise", SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void bulkDryRunEnterpriseCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.bulkDryRunEnterpriseCustomPatterns(
+                "enterprise", SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void bulkDryRunEnterpriseCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubBulkDryRunEnterpriseCustomPatternsResponse.class,
+                                "bulk-dry-run-enterprise-custom-patterns-response.json")));
+
+        final GitHubBulkDryRunEnterpriseCustomPatternsResponse result = api().bulkDryRunEnterpriseCustomPatterns(
+                        "enterprise", SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsPayload());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /enterprises/enterprise/secret-scanning/custom-patterns/dry-runs");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"patterns\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void bulkDryRunEnterpriseCustomPatterns_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().bulkDryRunEnterpriseCustomPatterns(
+                        "enterprise", SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void bulkDryRunEnterpriseCustomPatterns_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.bulkDryRunEnterpriseCustomPatterns("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void bulkDryRunEnterpriseCustomPatterns_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+        final GitHubBulkDryRunEnterpriseCustomPatternsPayload payload =
+                SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.bulkDryRunEnterpriseCustomPatterns(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void getBulkDryRunEnterpriseCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getBulkDryRunEnterpriseCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.getBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getBulkDryRunEnterpriseCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubSecretScanningCustomPatternBulkDryRunStatus.class,
+                                "secret-scanning-custom-pattern-bulk-dry-run-status.json")));
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                api().getBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .contains(SecretScanningCatalogFixtures.secretScanningCustomPatternBulkDryRunStatus());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getBulkDryRunEnterpriseCustomPatterns_shouldReturnEmpty_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                api().getBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getBulkDryRunEnterpriseCustomPatterns_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getBulkDryRunEnterpriseCustomPatterns(value, 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void cancelBulkDryRunEnterpriseCustomPatterns_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.cancelBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void cancelBulkDryRunEnterpriseCustomPatterns_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubSecretScanningCustomPatternsApi otherFlavor =
+                new GitHubSecretScanningCustomPatternsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown = catchThrowable(
+                () -> otherFlavor.cancelBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void cancelBulkDryRunEnterpriseCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(
+                                GitHubCancelBulkDryRunEnterpriseCustomPatternsResponse.class,
+                                "cancel-bulk-dry-run-enterprise-custom-patterns-response.json")));
+
+        final GitHubCancelBulkDryRunEnterpriseCustomPatternsResponse result =
+                api().cancelBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L);
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result)
+                    .isEqualTo(SecretScanningCatalogFixtures.cancelBulkDryRunEnterpriseCustomPatternsResponse());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void cancelBulkDryRunEnterpriseCustomPatterns_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown =
+                catchThrowable(() -> api().cancelBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void cancelBulkDryRunEnterpriseCustomPatterns_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubSecretScanningCustomPatternsApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.cancelBulkDryRunEnterpriseCustomPatterns(value, 3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
         GitHubApiTestClients.verifyNoRequest(transport);

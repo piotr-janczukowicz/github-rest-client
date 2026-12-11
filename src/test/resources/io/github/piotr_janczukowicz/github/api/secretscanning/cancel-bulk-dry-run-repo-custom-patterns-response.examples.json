@@ -1,0 +1,11 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/secret-scanning-custom-pattern-bulk-dry-run-cancel-response/value",
+      "json": {
+        "dry_run_id": 42,
+        "status": "cancelling"
+      }
+    }
+  ]
+}

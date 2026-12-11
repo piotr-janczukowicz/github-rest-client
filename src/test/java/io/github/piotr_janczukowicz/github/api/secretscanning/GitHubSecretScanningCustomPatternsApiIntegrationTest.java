@@ -18,6 +18,7 @@ import io.github.piotr_janczukowicz.testsupport.IoFunction;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -128,6 +129,102 @@ class GitHubSecretScanningCustomPatternsApiIntegrationTest {
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
         HTTP.verifyRequested(DELETE, "/orgs/org/secret-scanning/custom-patterns");
+    }
+
+    @Test
+    void bulkDryRunOrgCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/orgs/org/secret-scanning/custom-patterns/dry-runs",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubBulkDryRunOrgCustomPatternsResponse.class,
+                        "bulk-dry-run-org-custom-patterns-response.json")));
+
+        final GitHubBulkDryRunOrgCustomPatternsResponse result = call(api -> api.bulkDryRunOrgCustomPatterns(
+                "org", SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsPayload()));
+
+        assertThat(result).isEqualTo(SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsResponse());
+        HTTP.verifyRequested(POST, "/orgs/org/secret-scanning/custom-patterns/dry-runs");
+        HTTP.verifyBody(
+                POST,
+                "/orgs/org/secret-scanning/custom-patterns/dry-runs",
+                GitHubApiStubSupport.json(SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsPayload()));
+        HTTP.verifyHeader(
+                POST, "/orgs/org/secret-scanning/custom-patterns/dry-runs", "Content-Type", "application/json");
+    }
+
+    @Test
+    void bulkDryRunOrgCustomPatterns_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/orgs/org/secret-scanning/custom-patterns/dry-runs", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubSecretScanningCustomPatternsApi, Object> request =
+                api -> api.bulkDryRunOrgCustomPatterns(
+                        "org", SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/orgs/org/secret-scanning/custom-patterns/dry-runs");
+    }
+
+    @Test
+    void getBulkDryRunOrgCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubSecretScanningCustomPatternBulkDryRunStatus.class,
+                        "secret-scanning-custom-pattern-bulk-dry-run-status.json")));
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                call(api -> api.getBulkDryRunOrgCustomPatterns("org", 3_000_000_000L));
+
+        assertThat(result).contains(SecretScanningCatalogFixtures.secretScanningCustomPatternBulkDryRunStatus());
+        HTTP.verifyRequested(GET, "/orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000");
+        HTTP.verifyAbsentBody(GET, "/orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000");
+    }
+
+    @Test
+    void getBulkDryRunOrgCustomPatterns_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET, "/orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000", GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                call(api -> api.getBulkDryRunOrgCustomPatterns("org", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000");
+    }
+
+    @Test
+    void cancelBulkDryRunOrgCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCancelBulkDryRunOrgCustomPatternsResponse.class,
+                        "cancel-bulk-dry-run-org-custom-patterns-response.json")));
+
+        final GitHubCancelBulkDryRunOrgCustomPatternsResponse result =
+                call(api -> api.cancelBulkDryRunOrgCustomPatterns("org", 3_000_000_000L));
+
+        assertThat(result).isEqualTo(SecretScanningCatalogFixtures.cancelBulkDryRunOrgCustomPatternsResponse());
+        HTTP.verifyRequested(DELETE, "/orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000");
+    }
+
+    @Test
+    void cancelBulkDryRunOrgCustomPatterns_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubSecretScanningCustomPatternsApi, Object> request =
+                api -> api.cancelBulkDryRunOrgCustomPatterns("org", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/orgs/org/secret-scanning/custom-patterns/dry-runs/3000000000");
     }
 
     @Test
@@ -256,6 +353,104 @@ class GitHubSecretScanningCustomPatternsApiIntegrationTest {
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
         HTTP.verifyRequested(DELETE, "/repos/owner/repo/secret-scanning/custom-patterns");
+    }
+
+    @Test
+    void bulkDryRunRepoCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubBulkDryRunRepoCustomPatternsResponse.class,
+                        "bulk-dry-run-repo-custom-patterns-response.json")));
+
+        final GitHubBulkDryRunRepoCustomPatternsResponse result = call(api -> api.bulkDryRunRepoCustomPatterns(
+                "owner", "repo", SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsPayload()));
+
+        assertThat(result).isEqualTo(SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsResponse());
+        HTTP.verifyRequested(POST, "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs",
+                GitHubApiStubSupport.json(SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsPayload()));
+        HTTP.verifyHeader(
+                POST, "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs", "Content-Type", "application/json");
+    }
+
+    @Test
+    void bulkDryRunRepoCustomPatterns_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubSecretScanningCustomPatternsApi, Object> request =
+                api -> api.bulkDryRunRepoCustomPatterns(
+                        "owner", "repo", SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs");
+    }
+
+    @Test
+    void getBulkDryRunRepoCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubSecretScanningCustomPatternBulkDryRunStatus.class,
+                        "secret-scanning-custom-pattern-bulk-dry-run-status.json")));
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                call(api -> api.getBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).contains(SecretScanningCatalogFixtures.secretScanningCustomPatternBulkDryRunStatus());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000");
+    }
+
+    @Test
+    void getBulkDryRunRepoCustomPatterns_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET,
+                "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                call(api -> api.getBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000");
+    }
+
+    @Test
+    void cancelBulkDryRunRepoCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCancelBulkDryRunRepoCustomPatternsResponse.class,
+                        "cancel-bulk-dry-run-repo-custom-patterns-response.json")));
+
+        final GitHubCancelBulkDryRunRepoCustomPatternsResponse result =
+                call(api -> api.cancelBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L));
+
+        assertThat(result).isEqualTo(SecretScanningCatalogFixtures.cancelBulkDryRunRepoCustomPatternsResponse());
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000");
+    }
+
+    @Test
+    void cancelBulkDryRunRepoCustomPatterns_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubSecretScanningCustomPatternsApi, Object> request =
+                api -> api.cancelBulkDryRunRepoCustomPatterns("owner", "repo", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/repos/owner/repo/secret-scanning/custom-patterns/dry-runs/3000000000");
     }
 
     @Test
@@ -394,6 +589,111 @@ class GitHubSecretScanningCustomPatternsApiIntegrationTest {
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
         HTTP.verifyRequested(DELETE, "/enterprises/enterprise/secret-scanning/custom-patterns");
+    }
+
+    @Test
+    void bulkDryRunEnterpriseCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubBulkDryRunEnterpriseCustomPatternsResponse.class,
+                        "bulk-dry-run-enterprise-custom-patterns-response.json")));
+
+        final GitHubBulkDryRunEnterpriseCustomPatternsResponse result =
+                call(api -> api.bulkDryRunEnterpriseCustomPatterns(
+                        "enterprise", SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsPayload()));
+
+        assertThat(result).isEqualTo(SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsResponse());
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs");
+        HTTP.verifyBody(
+                POST,
+                "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs",
+                GitHubApiStubSupport.json(SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void bulkDryRunEnterpriseCustomPatterns_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubSecretScanningCustomPatternsApi, Object> request =
+                api -> api.bulkDryRunEnterpriseCustomPatterns(
+                        "enterprise", SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsPayload());
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs");
+    }
+
+    @Test
+    void getBulkDryRunEnterpriseCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubSecretScanningCustomPatternBulkDryRunStatus.class,
+                        "secret-scanning-custom-pattern-bulk-dry-run-status.json")));
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                call(api -> api.getBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L));
+
+        assertThat(result).contains(SecretScanningCatalogFixtures.secretScanningCustomPatternBulkDryRunStatus());
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000");
+    }
+
+    @Test
+    void getBulkDryRunEnterpriseCustomPatterns_shouldAnswerNotFound_whenResponseIsNotFound() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.notFound());
+
+        final Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> result =
+                call(api -> api.getBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L));
+
+        assertThat(result).isEmpty();
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000");
+    }
+
+    @Test
+    void cancelBulkDryRunEnterpriseCustomPatterns_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.okJson(FileUtils.readString(
+                        GitHubCancelBulkDryRunEnterpriseCustomPatternsResponse.class,
+                        "cancel-bulk-dry-run-enterprise-custom-patterns-response.json")));
+
+        final GitHubCancelBulkDryRunEnterpriseCustomPatternsResponse result =
+                call(api -> api.cancelBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L));
+
+        assertThat(result).isEqualTo(SecretScanningCatalogFixtures.cancelBulkDryRunEnterpriseCustomPatternsResponse());
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000");
+        HTTP.verifyAbsentBody(DELETE, "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000");
+    }
+
+    @Test
+    void cancelBulkDryRunEnterpriseCustomPatterns_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000",
+                GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubSecretScanningCustomPatternsApi, Object> request =
+                api -> api.cancelBulkDryRunEnterpriseCustomPatterns("enterprise", 3_000_000_000L);
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/secret-scanning/custom-patterns/dry-runs/3000000000");
     }
 
     @Test

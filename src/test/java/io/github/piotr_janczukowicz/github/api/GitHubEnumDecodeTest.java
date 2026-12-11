@@ -408,6 +408,9 @@ import io.github.piotr_janczukowicz.github.api.repositories.GitHubRepositoryRule
 import io.github.piotr_janczukowicz.github.api.scim.GitHubScimUserOperationOp;
 import io.github.piotr_janczukowicz.github.api.search.GitHubIssueSearchResultsLexicalFallbackReason;
 import io.github.piotr_janczukowicz.github.api.search.GitHubIssueSearchResultsSearchType;
+import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubCancelBulkDryRunEnterpriseCustomPatternsResponseStatus;
+import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubCancelBulkDryRunOrgCustomPatternsResponseStatus;
+import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubCancelBulkDryRunRepoCustomPatternsResponseStatus;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubPublicMonitoringAlertAttributionMethod;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubPublicMonitoringAlertResolution;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubPublicMonitoringAlertValidity;
@@ -416,9 +419,12 @@ import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanni
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningAlertValidity;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningBypassRequestBypassReason;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningBypassRequestStatus;
+import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternBulkDryRunStatusStatus;
+import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternDryRunResultStatus;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternPushProtectionSetting;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternState;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternValidationErrorCode;
+import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternWithDryRunDryRunStatus;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternWithDryRunState;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningDismissalRequestReason;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningDismissalRequestStatus;
@@ -2492,6 +2498,21 @@ class GitHubEnumDecodeTest extends BaseMappingTest {
                         "\"__unknown__\"",
                         GitHubIssueSearchResultsSearchType.UNRECOGNIZED),
                 Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubCancelBulkDryRunEnterpriseCustomPatternsResponseStatus",
+                        GitHubCancelBulkDryRunEnterpriseCustomPatternsResponseStatus.class,
+                        "\"__unknown__\"",
+                        GitHubCancelBulkDryRunEnterpriseCustomPatternsResponseStatus.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubCancelBulkDryRunOrgCustomPatternsResponseStatus",
+                        GitHubCancelBulkDryRunOrgCustomPatternsResponseStatus.class,
+                        "\"__unknown__\"",
+                        GitHubCancelBulkDryRunOrgCustomPatternsResponseStatus.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubCancelBulkDryRunRepoCustomPatternsResponseStatus",
+                        GitHubCancelBulkDryRunRepoCustomPatternsResponseStatus.class,
+                        "\"__unknown__\"",
+                        GitHubCancelBulkDryRunRepoCustomPatternsResponseStatus.UNRECOGNIZED),
+                Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubPublicMonitoringAlertAttributionMethod",
                         GitHubPublicMonitoringAlertAttributionMethod.class,
                         "\"__unknown__\"",
@@ -2532,6 +2553,16 @@ class GitHubEnumDecodeTest extends BaseMappingTest {
                         "\"__unknown__\"",
                         GitHubSecretScanningBypassRequestStatus.UNRECOGNIZED),
                 Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternBulkDryRunStatusStatus",
+                        GitHubSecretScanningCustomPatternBulkDryRunStatusStatus.class,
+                        "\"__unknown__\"",
+                        GitHubSecretScanningCustomPatternBulkDryRunStatusStatus.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternDryRunResultStatus",
+                        GitHubSecretScanningCustomPatternDryRunResultStatus.class,
+                        "\"__unknown__\"",
+                        GitHubSecretScanningCustomPatternDryRunResultStatus.UNRECOGNIZED),
+                Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternPushProtectionSetting",
                         GitHubSecretScanningCustomPatternPushProtectionSetting.class,
                         "\"__unknown__\"",
@@ -2546,6 +2577,11 @@ class GitHubEnumDecodeTest extends BaseMappingTest {
                         GitHubSecretScanningCustomPatternValidationErrorCode.class,
                         "\"__unknown__\"",
                         GitHubSecretScanningCustomPatternValidationErrorCode.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternWithDryRunDryRunStatus",
+                        GitHubSecretScanningCustomPatternWithDryRunDryRunStatus.class,
+                        "\"__unknown__\"",
+                        GitHubSecretScanningCustomPatternWithDryRunDryRunStatus.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternWithDryRunState",
                         GitHubSecretScanningCustomPatternWithDryRunState.class,

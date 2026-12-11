@@ -20,6 +20,7 @@ public final class GitHubSecretScanningCustomPatternWithDryRunBuilder {
     private String customPatternVersion;
     private Instant createdAt;
     private Instant updatedAt;
+    private GitHubSecretScanningCustomPatternWithDryRunDryRun dryRun;
 
     private GitHubSecretScanningCustomPatternWithDryRunBuilder() {}
 
@@ -41,7 +42,8 @@ public final class GitHubSecretScanningCustomPatternWithDryRunBuilder {
                 .mustNotMatch(from.mustNotMatch())
                 .customPatternVersion(from.customPatternVersion())
                 .createdAt(from.createdAt())
-                .updatedAt(from.updatedAt());
+                .updatedAt(from.updatedAt())
+                .dryRun(from.dryRun());
     }
 
     public GitHubSecretScanningCustomPatternWithDryRunBuilder id(final long id) {
@@ -109,7 +111,12 @@ public final class GitHubSecretScanningCustomPatternWithDryRunBuilder {
         return this;
     }
 
+    public GitHubSecretScanningCustomPatternWithDryRunBuilder dryRun(final GitHubSecretScanningCustomPatternWithDryRunDryRun dryRun) {
+        this.dryRun = dryRun;
+        return this;
+    }
+
     public GitHubSecretScanningCustomPatternWithDryRun build() {
-        return new GitHubSecretScanningCustomPatternWithDryRun(id, name, pattern, slug, state, pushProtectionEnabled, startDelimiter, endDelimiter, mustMatch, mustNotMatch, customPatternVersion, createdAt, updatedAt);
+        return new GitHubSecretScanningCustomPatternWithDryRun(id, name, pattern, slug, state, pushProtectionEnabled, startDelimiter, endDelimiter, mustMatch, mustNotMatch, customPatternVersion, createdAt, updatedAt, dryRun);
     }
 }

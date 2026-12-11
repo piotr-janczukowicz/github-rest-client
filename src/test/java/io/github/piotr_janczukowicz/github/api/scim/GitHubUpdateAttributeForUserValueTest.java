@@ -48,7 +48,9 @@ class GitHubUpdateAttributeForUserValueTest {
         final Throwable thrown = catchThrowable(() -> new GitHubUpdateAttributeForUserValue.Items(
                 Arrays.asList(ScimCatalogFixtures.updateAttributeForUserValueEmail(), null)));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("must not contain null elements");
     }
 
     @Test

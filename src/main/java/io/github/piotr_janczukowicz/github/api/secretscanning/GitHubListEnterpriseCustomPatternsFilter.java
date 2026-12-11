@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 public record GitHubListEnterpriseCustomPatternsFilter(
         @Nullable GitHubSecretScanningCustomPatternState state,
         @Nullable GitHubSecretScanningCustomPatternPushProtection pushProtection,
+        @Nullable GitHubListEnterpriseCustomPatternsDryRunStatus dryRunStatus,
         @Nullable GitHubSecretScanningCustomPatternSort sort,
         @Nullable GitHubDirection direction) {
     public static GitHubListEnterpriseCustomPatternsFilter empty() {
@@ -25,6 +26,7 @@ public record GitHubListEnterpriseCustomPatternsFilter(
         return QueryParameters.builder()
                 .value("state", state, GitHubSecretScanningCustomPatternState::value)
                 .value("push_protection", pushProtection, GitHubSecretScanningCustomPatternPushProtection::value)
+                .value("dry_run_status", dryRunStatus, GitHubListEnterpriseCustomPatternsDryRunStatus::value)
                 .value("sort", sort, GitHubSecretScanningCustomPatternSort::value)
                 .value("direction", direction, GitHubDirection::value)
                 .build();
