@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/components/examples/secret-scanning-custom-pattern-bulk-dry-run-response/value",
+      "json": {
+        "dry_run_id": 42
+      }
+    }
+  ]
+}

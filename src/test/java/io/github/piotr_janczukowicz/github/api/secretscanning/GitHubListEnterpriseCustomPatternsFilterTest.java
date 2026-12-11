@@ -16,6 +16,7 @@ class GitHubListEnterpriseCustomPatternsFilterTest {
                 GitHubListEnterpriseCustomPatternsFilterBuilder.builder()
                         .state(GitHubSecretScanningCustomPatternState.PUBLISHED)
                         .pushProtection(GitHubSecretScanningCustomPatternPushProtection.ENABLED)
+                        .dryRunStatus(GitHubListEnterpriseCustomPatternsDryRunStatus.PENDING)
                         .sort(GitHubSecretScanningCustomPatternSort.CREATED)
                         .direction(GitHubDirection.ASC)
                         .build();
@@ -26,6 +27,7 @@ class GitHubListEnterpriseCustomPatternsFilterTest {
                 .containsExactly(
                         Map.entry("state", "published"),
                         Map.entry("push_protection", "enabled"),
+                        Map.entry("dry_run_status", "pending"),
                         Map.entry("sort", "created"),
                         Map.entry("direction", "asc"));
     }

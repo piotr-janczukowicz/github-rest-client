@@ -34,7 +34,9 @@ class GitHubContentResultTest {
         final Throwable thrown = catchThrowable(() -> new GitHubContentResult.Items(
                 Arrays.asList(RepositoriesCatalogFixtures.contentDirectoryEntry(), null)));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("must not contain null elements");
     }
 
     @Test

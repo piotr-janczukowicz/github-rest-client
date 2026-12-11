@@ -19,6 +19,7 @@ public enum GitHubDependabotAlertWithRepositoryReachabilityReason {
     REACHABLE_VULNERABLE_FUNCTION_CALLED("reachable_vulnerable_function_called"),
     UNREACHABLE_VULNERABLE_FUNCTION_NOT_CALLED("unreachable_vulnerable_function_not_called"),
     POTENTIALLY_REACHABLE_UNRESOLVED_DYNAMIC_CALL("potentially_reachable_unresolved_dynamic_call"),
+    POTENTIALLY_REACHABLE_VULNERABILITY_NOT_REVIEWABLE("potentially_reachable_vulnerability_not_reviewable"),
     UNRECOGNIZED("unrecognized");
 
     private static final EnumUtils.ValueIndex<GitHubDependabotAlertWithRepositoryReachabilityReason> VALUE_INDEX =

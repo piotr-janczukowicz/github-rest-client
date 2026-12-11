@@ -62,7 +62,9 @@ class GitHubIssueUpdateFieldSuggestionValueTest {
         final Throwable thrown =
                 catchThrowable(() -> new GitHubIssueUpdateFieldSuggestionValue.Texts(Arrays.asList("a", null)));
 
-        assertThat(thrown).isInstanceOf(NullPointerException.class);
+        assertThat(thrown)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("must not contain null elements");
     }
 
     @Test

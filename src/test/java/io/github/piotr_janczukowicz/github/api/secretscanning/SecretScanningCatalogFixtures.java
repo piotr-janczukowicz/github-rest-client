@@ -51,6 +51,66 @@ public final class SecretScanningCatalogFixtures {
                 .build();
     }
 
+    public static GitHubBulkDryRunEnterpriseCustomPatternsPayload bulkDryRunEnterpriseCustomPatternsPayload() {
+        return GitHubBulkDryRunEnterpriseCustomPatternsPayloadBuilder.builder()
+                .patterns(List.of(secretScanningCustomPatternToDryRun()))
+                .selectedRepositoryIds(List.of(3_000_000_000L))
+                .build();
+    }
+
+    public static GitHubBulkDryRunEnterpriseCustomPatternsResponse bulkDryRunEnterpriseCustomPatternsResponse() {
+        return GitHubBulkDryRunEnterpriseCustomPatternsResponseBuilder.builder()
+                .dryRunId(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubBulkDryRunOrgCustomPatternsPayload bulkDryRunOrgCustomPatternsPayload() {
+        return GitHubBulkDryRunOrgCustomPatternsPayloadBuilder.builder()
+                .patterns(List.of(secretScanningCustomPatternToDryRun()))
+                .selectedRepositoryIds(List.of(3_000_000_000L))
+                .build();
+    }
+
+    public static GitHubBulkDryRunOrgCustomPatternsResponse bulkDryRunOrgCustomPatternsResponse() {
+        return GitHubBulkDryRunOrgCustomPatternsResponseBuilder.builder()
+                .dryRunId(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubBulkDryRunRepoCustomPatternsPayload bulkDryRunRepoCustomPatternsPayload() {
+        return GitHubBulkDryRunRepoCustomPatternsPayloadBuilder.builder()
+                .patterns(List.of(secretScanningCustomPatternToDryRun()))
+                .build();
+    }
+
+    public static GitHubBulkDryRunRepoCustomPatternsResponse bulkDryRunRepoCustomPatternsResponse() {
+        return GitHubBulkDryRunRepoCustomPatternsResponseBuilder.builder()
+                .dryRunId(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubCancelBulkDryRunEnterpriseCustomPatternsResponse
+            cancelBulkDryRunEnterpriseCustomPatternsResponse() {
+        return GitHubCancelBulkDryRunEnterpriseCustomPatternsResponseBuilder.builder()
+                .dryRunId(3_000_000_000L)
+                .status(GitHubCancelBulkDryRunEnterpriseCustomPatternsResponseStatus.CANCELLING)
+                .build();
+    }
+
+    public static GitHubCancelBulkDryRunOrgCustomPatternsResponse cancelBulkDryRunOrgCustomPatternsResponse() {
+        return GitHubCancelBulkDryRunOrgCustomPatternsResponseBuilder.builder()
+                .dryRunId(3_000_000_000L)
+                .status(GitHubCancelBulkDryRunOrgCustomPatternsResponseStatus.CANCELLING)
+                .build();
+    }
+
+    public static GitHubCancelBulkDryRunRepoCustomPatternsResponse cancelBulkDryRunRepoCustomPatternsResponse() {
+        return GitHubCancelBulkDryRunRepoCustomPatternsResponseBuilder.builder()
+                .dryRunId(3_000_000_000L)
+                .status(GitHubCancelBulkDryRunRepoCustomPatternsResponseStatus.CANCELLING)
+                .build();
+    }
+
     public static GitHubCreatePushProtectionBypassPayload createPushProtectionBypassPayload() {
         return GitHubCreatePushProtectionBypassPayloadBuilder.builder()
                 .reason(GitHubSecretScanningPushProtectionBypassReason.FALSE_POSITIVE)
@@ -99,6 +159,7 @@ public final class SecretScanningCatalogFixtures {
         return GitHubListEnterpriseCustomPatternsFilterBuilder.builder()
                 .state(GitHubSecretScanningCustomPatternState.PUBLISHED)
                 .pushProtection(GitHubSecretScanningCustomPatternPushProtection.ENABLED)
+                .dryRunStatus(GitHubListEnterpriseCustomPatternsDryRunStatus.PENDING)
                 .sort(GitHubSecretScanningCustomPatternSort.CREATED)
                 .direction(GitHubDirection.ASC)
                 .build();
@@ -188,6 +249,7 @@ public final class SecretScanningCatalogFixtures {
         return GitHubListSecretScanningCustomPatternsFilterBuilder.builder()
                 .state(GitHubSecretScanningCustomPatternState.PUBLISHED)
                 .pushProtection(GitHubSecretScanningCustomPatternPushProtection.ENABLED)
+                .dryRunStatus(GitHubListSecretScanningCustomPatternsDryRunStatus.PENDING)
                 .sort(GitHubSecretScanningCustomPatternSort.CREATED)
                 .direction(GitHubDirection.ASC)
                 .build();
@@ -483,6 +545,28 @@ public final class SecretScanningCatalogFixtures {
                 .build();
     }
 
+    public static GitHubSecretScanningCustomPatternBulkDryRunStatus secretScanningCustomPatternBulkDryRunStatus() {
+        return GitHubSecretScanningCustomPatternBulkDryRunStatusBuilder.builder()
+                .dryRunId(3_000_000_000L)
+                .status(GitHubSecretScanningCustomPatternBulkDryRunStatusStatus.PENDING)
+                .totalRepos(1)
+                .startedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .finishedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .patterns(List.of(secretScanningCustomPatternDryRunResult()))
+                .build();
+    }
+
+    public static GitHubSecretScanningCustomPatternDryRunResult secretScanningCustomPatternDryRunResult() {
+        return GitHubSecretScanningCustomPatternDryRunResultBuilder.builder()
+                .id(3_000_000_000L)
+                .name("name")
+                .customPatternVersion("custom_pattern_version")
+                .status(GitHubSecretScanningCustomPatternDryRunResultStatus.PENDING)
+                .matchCount(1)
+                .reason("reason")
+                .build();
+    }
+
     public static GitHubSecretScanningCustomPatternSetting secretScanningCustomPatternSetting() {
         return GitHubSecretScanningCustomPatternSettingBuilder.builder()
                 .tokenType("token_type")
@@ -504,6 +588,13 @@ public final class SecretScanningCatalogFixtures {
 
     public static GitHubSecretScanningCustomPatternToDelete secretScanningCustomPatternToDelete() {
         return GitHubSecretScanningCustomPatternToDeleteBuilder.builder()
+                .patternId(3_000_000_000L)
+                .customPatternVersion(OptionalNull.of("custom_pattern_version"))
+                .build();
+    }
+
+    public static GitHubSecretScanningCustomPatternToDryRun secretScanningCustomPatternToDryRun() {
+        return GitHubSecretScanningCustomPatternToDryRunBuilder.builder()
                 .patternId(3_000_000_000L)
                 .customPatternVersion(OptionalNull.of("custom_pattern_version"))
                 .build();
@@ -531,6 +622,17 @@ public final class SecretScanningCatalogFixtures {
                 .customPatternVersion("custom_pattern_version")
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .dryRun(secretScanningCustomPatternWithDryRunDryRun())
+                .build();
+    }
+
+    public static GitHubSecretScanningCustomPatternWithDryRunDryRun secretScanningCustomPatternWithDryRunDryRun() {
+        return GitHubSecretScanningCustomPatternWithDryRunDryRunBuilder.builder()
+                .dryRunId(3_000_000_000L)
+                .status(GitHubSecretScanningCustomPatternWithDryRunDryRunStatus.PENDING)
+                .matchCount(1)
+                .startedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .finishedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .build();
     }
 

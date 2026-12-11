@@ -69,6 +69,96 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenBulkDryRunEnterpriseCustomPatternsPayloadIsCopied() {
+        final GitHubBulkDryRunEnterpriseCustomPatternsPayload fixture =
+                SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsPayload();
+
+        assertThat(GitHubBulkDryRunEnterpriseCustomPatternsPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenBulkDryRunEnterpriseCustomPatternsResponseIsCopied() {
+        final GitHubBulkDryRunEnterpriseCustomPatternsResponse fixture =
+                SecretScanningCatalogFixtures.bulkDryRunEnterpriseCustomPatternsResponse();
+
+        assertThat(GitHubBulkDryRunEnterpriseCustomPatternsResponseBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenBulkDryRunOrgCustomPatternsPayloadIsCopied() {
+        final GitHubBulkDryRunOrgCustomPatternsPayload fixture =
+                SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsPayload();
+
+        assertThat(GitHubBulkDryRunOrgCustomPatternsPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenBulkDryRunOrgCustomPatternsResponseIsCopied() {
+        final GitHubBulkDryRunOrgCustomPatternsResponse fixture =
+                SecretScanningCatalogFixtures.bulkDryRunOrgCustomPatternsResponse();
+
+        assertThat(GitHubBulkDryRunOrgCustomPatternsResponseBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenBulkDryRunRepoCustomPatternsPayloadIsCopied() {
+        final GitHubBulkDryRunRepoCustomPatternsPayload fixture =
+                SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsPayload();
+
+        assertThat(GitHubBulkDryRunRepoCustomPatternsPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenBulkDryRunRepoCustomPatternsResponseIsCopied() {
+        final GitHubBulkDryRunRepoCustomPatternsResponse fixture =
+                SecretScanningCatalogFixtures.bulkDryRunRepoCustomPatternsResponse();
+
+        assertThat(GitHubBulkDryRunRepoCustomPatternsResponseBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenCancelBulkDryRunEnterpriseCustomPatternsResponseIsCopied() {
+        final GitHubCancelBulkDryRunEnterpriseCustomPatternsResponse fixture =
+                SecretScanningCatalogFixtures.cancelBulkDryRunEnterpriseCustomPatternsResponse();
+
+        assertThat(GitHubCancelBulkDryRunEnterpriseCustomPatternsResponseBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenCancelBulkDryRunOrgCustomPatternsResponseIsCopied() {
+        final GitHubCancelBulkDryRunOrgCustomPatternsResponse fixture =
+                SecretScanningCatalogFixtures.cancelBulkDryRunOrgCustomPatternsResponse();
+
+        assertThat(GitHubCancelBulkDryRunOrgCustomPatternsResponseBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenCancelBulkDryRunRepoCustomPatternsResponseIsCopied() {
+        final GitHubCancelBulkDryRunRepoCustomPatternsResponse fixture =
+                SecretScanningCatalogFixtures.cancelBulkDryRunRepoCustomPatternsResponse();
+
+        assertThat(GitHubCancelBulkDryRunRepoCustomPatternsResponseBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenCreatePushProtectionBypassPayloadIsCopied() {
         final GitHubCreatePushProtectionBypassPayload fixture =
                 SecretScanningCatalogFixtures.createPushProtectionBypassPayload();
@@ -346,6 +436,26 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternBulkDryRunStatusIsCopied() {
+        final GitHubSecretScanningCustomPatternBulkDryRunStatus fixture =
+                SecretScanningCatalogFixtures.secretScanningCustomPatternBulkDryRunStatus();
+
+        assertThat(GitHubSecretScanningCustomPatternBulkDryRunStatusBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternDryRunResultIsCopied() {
+        final GitHubSecretScanningCustomPatternDryRunResult fixture =
+                SecretScanningCatalogFixtures.secretScanningCustomPatternDryRunResult();
+
+        assertThat(GitHubSecretScanningCustomPatternDryRunResultBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternSettingIsCopied() {
         final GitHubSecretScanningCustomPatternSetting fixture =
                 SecretScanningCatalogFixtures.secretScanningCustomPatternSetting();
@@ -376,6 +486,16 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternToDryRunIsCopied() {
+        final GitHubSecretScanningCustomPatternToDryRun fixture =
+                SecretScanningCatalogFixtures.secretScanningCustomPatternToDryRun();
+
+        assertThat(GitHubSecretScanningCustomPatternToDryRunBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternValidationErrorIsCopied() {
         final GitHubSecretScanningCustomPatternValidationError fixture =
                 SecretScanningCatalogFixtures.secretScanningCustomPatternValidationError();
@@ -391,6 +511,16 @@ class SecretScanningCatalogFixturesTest {
                 SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRun();
 
         assertThat(GitHubSecretScanningCustomPatternWithDryRunBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenSecretScanningCustomPatternWithDryRunDryRunIsCopied() {
+        final GitHubSecretScanningCustomPatternWithDryRunDryRun fixture =
+                SecretScanningCatalogFixtures.secretScanningCustomPatternWithDryRunDryRun();
+
+        assertThat(GitHubSecretScanningCustomPatternWithDryRunDryRunBuilder.builder(fixture)
                         .build())
                 .isEqualTo(fixture);
     }

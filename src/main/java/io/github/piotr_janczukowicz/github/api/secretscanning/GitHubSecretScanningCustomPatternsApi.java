@@ -18,6 +18,7 @@ import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceApi {
@@ -31,14 +32,26 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
     private static final String PARAM_REQUEST = "request";
     private static final PathTemplate LIST_ORG_CUSTOM_PATTERNS =
             PathTemplate.of("/orgs/{org}/secret-scanning/custom-patterns");
+    private static final PathTemplate BULK_DRY_RUN_ORG_CUSTOM_PATTERNS =
+            PathTemplate.of("/orgs/{org}/secret-scanning/custom-patterns/dry-runs");
+    private static final PathTemplate GET_BULK_DRY_RUN_ORG_CUSTOM_PATTERNS =
+            PathTemplate.of("/orgs/{org}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}");
     private static final PathTemplate UPDATE_ORG_CUSTOM_PATTERN =
             PathTemplate.of("/orgs/{org}/secret-scanning/custom-patterns/{pattern_id}");
     private static final PathTemplate LIST_REPO_CUSTOM_PATTERNS =
             PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/custom-patterns");
+    private static final PathTemplate BULK_DRY_RUN_REPO_CUSTOM_PATTERNS =
+            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs");
+    private static final PathTemplate GET_BULK_DRY_RUN_REPO_CUSTOM_PATTERNS =
+            PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}");
     private static final PathTemplate UPDATE_REPO_CUSTOM_PATTERN =
             PathTemplate.of("/repos/{owner}/{repo}/secret-scanning/custom-patterns/{pattern_id}");
     private static final PathTemplate LIST_ENTERPRISE_CUSTOM_PATTERNS =
             PathTemplate.of("/enterprises/{enterprise}/secret-scanning/custom-patterns");
+    private static final PathTemplate BULK_DRY_RUN_ENTERPRISE_CUSTOM_PATTERNS =
+            PathTemplate.of("/enterprises/{enterprise}/secret-scanning/custom-patterns/dry-runs");
+    private static final PathTemplate GET_BULK_DRY_RUN_ENTERPRISE_CUSTOM_PATTE =
+            PathTemplate.of("/enterprises/{enterprise}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}");
     private static final PathTemplate UPDATE_ENTERPRISE_CUSTOM_PATTERN =
             PathTemplate.of("/enterprises/{enterprise}/secret-scanning/custom-patterns/{pattern_id}");
     private static final JsonType<List<GitHubSecretScanningCustomPatternWithDryRun>>
@@ -172,6 +185,76 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(delete(LIST_ORG_CUSTOM_PATTERNS, org), payload));
+    }
+
+    /**
+     * Bulk dry run org custom patterns ({@code POST /orgs/{org}/secret-scanning/custom-patterns/dry-runs}).
+     *
+     * @param org the org
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubBulkDryRunOrgCustomPatternsResponse bulkDryRunOrgCustomPatterns(
+            final String org, final GitHubBulkDryRunOrgCustomPatternsPayload payload) throws IOException {
+        requireFlavor("secret-scanning/bulk-dry-run-org-custom-patterns", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(post(BULK_DRY_RUN_ORG_CUSTOM_PATTERNS, org), payload),
+                GitHubBulkDryRunOrgCustomPatternsResponse.class);
+    }
+
+    /**
+     * Get bulk dry run org custom patterns ({@code GET
+     * /orgs/{org}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}}).
+     *
+     * @param org the org
+     * @param dryRunId the dry run id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> getBulkDryRunOrgCustomPatterns(
+            final String org, final long dryRunId) throws IOException {
+        requireFlavor("secret-scanning/get-bulk-dry-run-org-custom-patterns", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.find(
+                get(GET_BULK_DRY_RUN_ORG_CUSTOM_PATTERNS, org, dryRunId),
+                GitHubSecretScanningCustomPatternBulkDryRunStatus.class);
+    }
+
+    /**
+     * Cancel bulk dry run org custom patterns ({@code DELETE
+     * /orgs/{org}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}}).
+     *
+     * @param org the org
+     * @param dryRunId the dry run id
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubCancelBulkDryRunOrgCustomPatternsResponse cancelBulkDryRunOrgCustomPatterns(
+            final String org, final long dryRunId) throws IOException {
+        requireFlavor("secret-scanning/cancel-bulk-dry-run-org-custom-patterns", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(org, PARAM_ORG);
+        return caller.fetch(
+                delete(GET_BULK_DRY_RUN_ORG_CUSTOM_PATTERNS, org, dryRunId),
+                GitHubCancelBulkDryRunOrgCustomPatternsResponse.class);
     }
 
     /**
@@ -331,6 +414,84 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(delete(LIST_REPO_CUSTOM_PATTERNS, owner, repo), payload));
+    }
+
+    /**
+     * Bulk dry run repo custom patterns ({@code POST /repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubBulkDryRunRepoCustomPatternsResponse bulkDryRunRepoCustomPatterns(
+            final String owner, final String repo, final GitHubBulkDryRunRepoCustomPatternsPayload payload)
+            throws IOException {
+        requireFlavor("secret-scanning/bulk-dry-run-repo-custom-patterns", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(post(BULK_DRY_RUN_REPO_CUSTOM_PATTERNS, owner, repo), payload),
+                GitHubBulkDryRunRepoCustomPatternsResponse.class);
+    }
+
+    /**
+     * Get bulk dry run repo custom patterns ({@code GET
+     * /repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param dryRunId the dry run id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> getBulkDryRunRepoCustomPatterns(
+            final String owner, final String repo, final long dryRunId) throws IOException {
+        requireFlavor("secret-scanning/get-bulk-dry-run-repo-custom-patterns", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.find(
+                get(GET_BULK_DRY_RUN_REPO_CUSTOM_PATTERNS, owner, repo, dryRunId),
+                GitHubSecretScanningCustomPatternBulkDryRunStatus.class);
+    }
+
+    /**
+     * Cancel bulk dry run repo custom patterns ({@code DELETE
+     * /repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param dryRunId the dry run id
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubCancelBulkDryRunRepoCustomPatternsResponse cancelBulkDryRunRepoCustomPatterns(
+            final String owner, final String repo, final long dryRunId) throws IOException {
+        requireFlavor(
+                "secret-scanning/cancel-bulk-dry-run-repo-custom-patterns", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(
+                delete(GET_BULK_DRY_RUN_REPO_CUSTOM_PATTERNS, owner, repo, dryRunId),
+                GitHubCancelBulkDryRunRepoCustomPatternsResponse.class);
     }
 
     /**
@@ -503,6 +664,74 @@ public final class GitHubSecretScanningCustomPatternsApi extends GitHubResourceA
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(delete(LIST_ENTERPRISE_CUSTOM_PATTERNS, enterprise), payload));
+    }
+
+    /**
+     * Bulk dry run enterprise custom patterns ({@code POST
+     * /enterprises/{enterprise}/secret-scanning/custom-patterns/dry-runs}).
+     *
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public GitHubBulkDryRunEnterpriseCustomPatternsResponse bulkDryRunEnterpriseCustomPatterns(
+            final String enterprise, final GitHubBulkDryRunEnterpriseCustomPatternsPayload payload) throws IOException {
+        requireFlavor("secret-scanning/bulk-dry-run-enterprise-custom-patterns", GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        return caller.fetch(
+                caller.json(post(BULK_DRY_RUN_ENTERPRISE_CUSTOM_PATTERNS, enterprise), payload),
+                GitHubBulkDryRunEnterpriseCustomPatternsResponse.class);
+    }
+
+    /**
+     * Get bulk dry run enterprise custom patterns ({@code GET
+     * /enterprises/{enterprise}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}}).
+     *
+     * @param enterprise the enterprise
+     * @param dryRunId the dry run id
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public Optional<GitHubSecretScanningCustomPatternBulkDryRunStatus> getBulkDryRunEnterpriseCustomPatterns(
+            final String enterprise, final long dryRunId) throws IOException {
+        requireFlavor("secret-scanning/get-bulk-dry-run-enterprise-custom-patterns", GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.find(
+                get(GET_BULK_DRY_RUN_ENTERPRISE_CUSTOM_PATTE, enterprise, dryRunId),
+                GitHubSecretScanningCustomPatternBulkDryRunStatus.class);
+    }
+
+    /**
+     * Cancel bulk dry run enterprise custom patterns ({@code DELETE
+     * /enterprises/{enterprise}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}}).
+     *
+     * @param enterprise the enterprise
+     * @param dryRunId the dry run id
+     * @return the resource
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public GitHubCancelBulkDryRunEnterpriseCustomPatternsResponse cancelBulkDryRunEnterpriseCustomPatterns(
+            final String enterprise, final long dryRunId) throws IOException {
+        requireFlavor("secret-scanning/cancel-bulk-dry-run-enterprise-custom-patterns", GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        return caller.fetch(
+                delete(GET_BULK_DRY_RUN_ENTERPRISE_CUSTOM_PATTE, enterprise, dryRunId),
+                GitHubCancelBulkDryRunEnterpriseCustomPatternsResponse.class);
     }
 
     /**

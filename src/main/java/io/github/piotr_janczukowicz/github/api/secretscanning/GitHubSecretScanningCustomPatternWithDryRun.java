@@ -23,7 +23,8 @@ public record GitHubSecretScanningCustomPatternWithDryRun(
         @Nullable List<String> mustNotMatch,
         @Nullable String customPatternVersion,
         @Nullable Instant createdAt,
-        @Nullable Instant updatedAt) {
+        @Nullable Instant updatedAt,
+        @Nullable GitHubSecretScanningCustomPatternWithDryRunDryRun dryRun) {
     public GitHubSecretScanningCustomPatternWithDryRun {
         requireNonNull(name, "name");
         requireNonNull(pattern, "pattern");

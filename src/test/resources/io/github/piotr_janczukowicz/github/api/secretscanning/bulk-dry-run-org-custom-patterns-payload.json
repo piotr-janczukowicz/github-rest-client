@@ -1,0 +1,11 @@
+{
+  "patterns": [
+    {
+      "pattern_id": 3000000000,
+      "custom_pattern_version": "custom_pattern_version"
+    }
+  ],
+  "selected_repository_ids": [
+    3000000000
+  ]
+}

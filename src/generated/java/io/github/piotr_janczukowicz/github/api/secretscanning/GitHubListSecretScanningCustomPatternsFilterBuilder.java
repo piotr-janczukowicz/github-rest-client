@@ -8,6 +8,7 @@ public final class GitHubListSecretScanningCustomPatternsFilterBuilder {
 
     private GitHubSecretScanningCustomPatternState state;
     private GitHubSecretScanningCustomPatternPushProtection pushProtection;
+    private GitHubListSecretScanningCustomPatternsDryRunStatus dryRunStatus;
     private GitHubSecretScanningCustomPatternSort sort;
     private GitHubDirection direction;
 
@@ -21,6 +22,7 @@ public final class GitHubListSecretScanningCustomPatternsFilterBuilder {
         return new GitHubListSecretScanningCustomPatternsFilterBuilder()
                 .state(from.state())
                 .pushProtection(from.pushProtection())
+                .dryRunStatus(from.dryRunStatus())
                 .sort(from.sort())
                 .direction(from.direction());
     }
@@ -35,6 +37,11 @@ public final class GitHubListSecretScanningCustomPatternsFilterBuilder {
         return this;
     }
 
+    public GitHubListSecretScanningCustomPatternsFilterBuilder dryRunStatus(final GitHubListSecretScanningCustomPatternsDryRunStatus dryRunStatus) {
+        this.dryRunStatus = dryRunStatus;
+        return this;
+    }
+
     public GitHubListSecretScanningCustomPatternsFilterBuilder sort(final GitHubSecretScanningCustomPatternSort sort) {
         this.sort = sort;
         return this;
@@ -46,6 +53,6 @@ public final class GitHubListSecretScanningCustomPatternsFilterBuilder {
     }
 
     public GitHubListSecretScanningCustomPatternsFilter build() {
-        return new GitHubListSecretScanningCustomPatternsFilter(state, pushProtection, sort, direction);
+        return new GitHubListSecretScanningCustomPatternsFilter(state, pushProtection, dryRunStatus, sort, direction);
     }
 }
