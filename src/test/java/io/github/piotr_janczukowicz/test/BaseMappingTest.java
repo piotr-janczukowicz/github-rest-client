@@ -2,7 +2,7 @@ package io.github.piotr_janczukowicz.test;
 
 import io.github.piotr_janczukowicz.github.json.GitHubJsonCodecs;
 import io.github.piotr_janczukowicz.json.JsonCodec;
-import io.github.piotr_janczukowicz.testsupport.mapping.AbstractMappingTest;
+import io.github.piotr_janczukowicz.json.testsupport.AbstractMappingTest;
 
 public abstract class BaseMappingTest extends AbstractMappingTest {
 
