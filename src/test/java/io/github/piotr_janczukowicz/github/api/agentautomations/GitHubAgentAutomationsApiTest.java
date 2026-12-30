@@ -920,6 +920,65 @@ class GitHubAgentAutomationsApiTest {
     }
 
     @Test
+    void getRepoAutomationConfiguration_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoAutomationConfiguration("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void getRepoAutomationConfiguration_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubAgentAutomationsApi otherFlavor =
+                new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.getRepoAutomationConfiguration("owner", "repo"));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void getRepoAutomationConfiguration_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(
+                        200,
+                        FileUtils.readString(GitHubAutomationConfiguration.class, "automation-configuration.json")));
+
+        final GitHubAutomationConfiguration result = api().getRepoAutomationConfiguration("owner", "repo");
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertSoftly(softly -> {
+            softly.assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.automationConfiguration());
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("GET /agents/repos/owner/repo/automations/configuration");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+        });
+    }
+
+    @Test
+    void getRepoAutomationConfiguration_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().getRepoAutomationConfiguration("owner", "repo"));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void getRepoAutomationConfiguration_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubAgentAutomationsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getRepoAutomationConfiguration(value, "repo"));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
     void getRepoAutomation_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
         final GitHubAgentAutomationsApi otherFlavor =
                 new GitHubAgentAutomationsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));

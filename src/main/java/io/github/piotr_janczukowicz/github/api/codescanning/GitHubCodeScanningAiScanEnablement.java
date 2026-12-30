@@ -10,7 +10,9 @@ import org.jspecify.annotations.Nullable;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public record GitHubCodeScanningAiScanEnablement(
-        GitHubCodeScanningAiScanPrScan prScan, @Nullable GitHubCodeScanningAiScanPrScan repositoryScan) {
+        GitHubCodeScanningAiScanPrScan prScan,
+        @Nullable GitHubCodeScanningAiScanPrScan repositoryScan,
+        @Nullable GitHubCodeScanningAiScanEnablementScheduledRepositoryScan scheduledRepositoryScan) {
     public GitHubCodeScanningAiScanEnablement {
         requireNonNull(prScan, "prScan");
     }

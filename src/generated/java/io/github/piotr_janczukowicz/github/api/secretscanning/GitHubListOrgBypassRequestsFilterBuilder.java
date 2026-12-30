@@ -1,7 +1,6 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import io.github.piotr_janczukowicz.annotation.Generated;
-import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
 
 @Generated
 public final class GitHubListOrgBypassRequestsFilterBuilder {
@@ -9,7 +8,7 @@ public final class GitHubListOrgBypassRequestsFilterBuilder {
     private String repositoryName;
     private String reviewer;
     private String requester;
-    private GitHubRuleSuiteTimePeriod timePeriod;
+    private GitHubListOrgBypassRequestsTimePeriod timePeriod;
     private GitHubListOrgBypassRequestStatus requestStatus;
 
     private GitHubListOrgBypassRequestsFilterBuilder() {}
@@ -42,7 +41,7 @@ public final class GitHubListOrgBypassRequestsFilterBuilder {
         return this;
     }
 
-    public GitHubListOrgBypassRequestsFilterBuilder timePeriod(final GitHubRuleSuiteTimePeriod timePeriod) {
+    public GitHubListOrgBypassRequestsFilterBuilder timePeriod(final GitHubListOrgBypassRequestsTimePeriod timePeriod) {
         this.timePeriod = timePeriod;
         return this;
     }

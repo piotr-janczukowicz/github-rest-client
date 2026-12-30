@@ -1,6 +1,8 @@
 package io.github.piotr_janczukowicz.github.api.billing;
 
 import io.github.piotr_janczukowicz.annotation.Generated;
+import java.util.List;
+import java.util.Map;
 
 @Generated
 public final class GitHubGetBudgetBuilder {
@@ -8,6 +10,7 @@ public final class GitHubGetBudgetBuilder {
     private String id;
     private GitHubGetBudgetBudgetScope budgetScope;
     private String budgetEntityName;
+    private String budgetEntityId;
     private String user;
     private int budgetAmount;
     private boolean preventFurtherUsage;
@@ -15,6 +18,8 @@ public final class GitHubGetBudgetBuilder {
     private GitHubGetBudgetBudgetType budgetType;
     private GitHubGetBudgetBudgetAlerting budgetAlerting;
     private Double consumedAmount;
+    private Map<String, List<String>> budgetThresholds;
+    private Boolean hasNextPage;
 
     private GitHubGetBudgetBuilder() {}
 
@@ -27,13 +32,16 @@ public final class GitHubGetBudgetBuilder {
                 .id(from.id())
                 .budgetScope(from.budgetScope())
                 .budgetEntityName(from.budgetEntityName())
+                .budgetEntityId(from.budgetEntityId())
                 .user(from.user())
                 .budgetAmount(from.budgetAmount())
                 .preventFurtherUsage(from.preventFurtherUsage())
                 .budgetProductSku(from.budgetProductSku())
                 .budgetType(from.budgetType())
                 .budgetAlerting(from.budgetAlerting())
-                .consumedAmount(from.consumedAmount());
+                .consumedAmount(from.consumedAmount())
+                .budgetThresholds(from.budgetThresholds())
+                .hasNextPage(from.hasNextPage());
     }
 
     public GitHubGetBudgetBuilder id(final String id) {
@@ -48,6 +56,11 @@ public final class GitHubGetBudgetBuilder {
 
     public GitHubGetBudgetBuilder budgetEntityName(final String budgetEntityName) {
         this.budgetEntityName = budgetEntityName;
+        return this;
+    }
+
+    public GitHubGetBudgetBuilder budgetEntityId(final String budgetEntityId) {
+        this.budgetEntityId = budgetEntityId;
         return this;
     }
 
@@ -86,7 +99,17 @@ public final class GitHubGetBudgetBuilder {
         return this;
     }
 
+    public GitHubGetBudgetBuilder budgetThresholds(final Map<String, List<String>> budgetThresholds) {
+        this.budgetThresholds = budgetThresholds;
+        return this;
+    }
+
+    public GitHubGetBudgetBuilder hasNextPage(final Boolean hasNextPage) {
+        this.hasNextPage = hasNextPage;
+        return this;
+    }
+
     public GitHubGetBudget build() {
-        return new GitHubGetBudget(id, budgetScope, budgetEntityName, user, budgetAmount, preventFurtherUsage, budgetProductSku, budgetType, budgetAlerting, consumedAmount);
+        return new GitHubGetBudget(id, budgetScope, budgetEntityName, budgetEntityId, user, budgetAmount, preventFurtherUsage, budgetProductSku, budgetType, budgetAlerting, consumedAmount, budgetThresholds, hasNextPage);
     }
 }

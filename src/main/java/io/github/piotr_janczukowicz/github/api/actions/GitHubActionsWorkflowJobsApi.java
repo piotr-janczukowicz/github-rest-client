@@ -22,6 +22,8 @@ import java.util.Set;
 
 public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
     private static final String GHES_VERSIONS_SINCE_3_23 = "3.23";
+    private static final String ACCEPT_ANY = "*/*";
+    private static final String PARAM_ACCEPT = "Accept";
     private static final String OPERATION_ACTIONS_DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB =
             "actions/download-step-logs-for-workflow-run-job";
     private static final String PARAM_OWNER = "owner";
@@ -97,7 +99,8 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(out, "out");
-        return caller.download(get(DOWNLOAD_JOB_LOGS_FOR_WORKFLOW_RUN, owner, repo, jobId), out);
+        return caller.download(
+                get(DOWNLOAD_JOB_LOGS_FOR_WORKFLOW_RUN, owner, repo, jobId).withHeader(PARAM_ACCEPT, ACCEPT_ANY), out);
     }
 
     /**
@@ -118,7 +121,9 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(target, "target");
-        return caller.download(get(DOWNLOAD_JOB_LOGS_FOR_WORKFLOW_RUN, owner, repo, jobId), target);
+        return caller.download(
+                get(DOWNLOAD_JOB_LOGS_FOR_WORKFLOW_RUN, owner, repo, jobId).withHeader(PARAM_ACCEPT, ACCEPT_ANY),
+                target);
     }
 
     /**
@@ -166,7 +171,10 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(out, "out");
-        return caller.download(get(DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, owner, repo, jobId, stepNumber), out);
+        return caller.download(
+                get(DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, owner, repo, jobId, stepNumber)
+                        .withHeader(PARAM_ACCEPT, ACCEPT_ANY),
+                out);
     }
 
     /**
@@ -192,7 +200,10 @@ public final class GitHubActionsWorkflowJobsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(target, "target");
-        return caller.download(get(DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, owner, repo, jobId, stepNumber), target);
+        return caller.download(
+                get(DOWNLOAD_STEP_LOGS_FOR_WORKFLOW_RUN_JOB, owner, repo, jobId, stepNumber)
+                        .withHeader(PARAM_ACCEPT, ACCEPT_ANY),
+                target);
     }
 
     /**

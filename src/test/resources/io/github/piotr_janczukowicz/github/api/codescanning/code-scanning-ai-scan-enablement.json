@@ -1,4 +1,5 @@
 {
   "pr_scan": "enabled",
-  "repository_scan": "enabled"
+  "repository_scan": "enabled",
+  "scheduled_repository_scan": "enabled"
 }

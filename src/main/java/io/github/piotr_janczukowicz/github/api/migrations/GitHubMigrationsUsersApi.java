@@ -145,7 +145,8 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
      */
     public long getArchiveForAuthenticatedUser(final long migrationId, final OutputStream out) throws IOException {
         requireNonNull(out, "out");
-        return caller.download(get(GET_ARCHIVE_FOR_AUTHENTICATED_USER, migrationId), out);
+        return caller.download(
+                get(GET_ARCHIVE_FOR_AUTHENTICATED_USER, migrationId).withHeader("Accept", "*/*"), out);
     }
 
     /**
@@ -160,7 +161,8 @@ public final class GitHubMigrationsUsersApi extends GitHubResourceApi {
      */
     public Path getArchiveForAuthenticatedUser(final long migrationId, final Path target) throws IOException {
         requireNonNull(target, "target");
-        return caller.download(get(GET_ARCHIVE_FOR_AUTHENTICATED_USER, migrationId), target);
+        return caller.download(
+                get(GET_ARCHIVE_FOR_AUTHENTICATED_USER, migrationId).withHeader("Accept", "*/*"), target);
     }
 
     /**

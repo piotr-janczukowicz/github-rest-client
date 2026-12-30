@@ -42,6 +42,7 @@ class GitHubMarkdownApiTest {
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /markdown");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"text\":");
             softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+            softly.assertThat(request.headers().get("Accept")).contains("text/html, */*;q=0.1");
         });
     }
 
@@ -67,6 +68,7 @@ class GitHubMarkdownApiTest {
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("POST /markdown/raw");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEqualTo("text");
             softly.assertThat(request.headers().get("Content-Type")).contains("text/plain");
+            softly.assertThat(request.headers().get("Accept")).contains("text/html, */*;q=0.1");
         });
     }
 

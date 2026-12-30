@@ -36,6 +36,8 @@ public final class GitHubCodeScanningAlertsApi extends GitHubResourceApi {
     private static final PathTemplate GET_AI_SCAN_ENABLEMENT_FOR_ORG =
             PathTemplate.of("/orgs/{org}/code-scanning/ai-scan");
     private static final PathTemplate LIST_ALERTS_FOR_ORG = PathTemplate.of("/orgs/{org}/code-scanning/alerts");
+    private static final PathTemplate CREATE_AGENTIC_AUTOFIX =
+            PathTemplate.of("/repos/{owner}/{repo}/code-scanning/agentic-autofixes");
     private static final PathTemplate GET_AI_SCAN_ENABLEMENT =
             PathTemplate.of("/repos/{owner}/{repo}/code-scanning/ai-scan");
     private static final PathTemplate LIST_ALERTS_FOR_REPO =
@@ -205,6 +207,29 @@ public final class GitHubCodeScanningAlertsApi extends GitHubResourceApi {
                 request,
                 CODE_SCANNING_ORGANIZATION_ALERT_ITEMS_CURSOR_SPEC,
                 org);
+    }
+
+    /**
+     * Create agentic autofix ({@code POST /repos/{owner}/{repo}/code-scanning/agentic-autofixes}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public void createAgenticAutofix(
+            final String owner, final String repo, final GitHubCreateAgenticAutofixPayload payload) throws IOException {
+        requireFlavor("code-scanning/create-agentic-autofix", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(post(CREATE_AGENTIC_AUTOFIX, owner, repo), payload));
     }
 
     /**

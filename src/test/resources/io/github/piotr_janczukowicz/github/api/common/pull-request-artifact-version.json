@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "test-results",
+  "body": "## Results\n\nAll tests passed.",
+  "commit_oid": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+  "actor": {
+    "login": "login",
+    "id": 3000000000
+  },
+  "created_at": "2026-01-01T00:00:00Z"
+}

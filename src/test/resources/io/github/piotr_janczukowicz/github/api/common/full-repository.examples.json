@@ -511,7 +511,7 @@
           "watchers": 1
         }
       },
-      "refused": "required missing at /has_discussions"
+      "mismatch": "the example has a property no schema of the type declares (also network_count and subscribers_count of the parent, source and template repository)"
     },
     {
       "from": "cloud#/components/examples/full-repository-default-response/value",

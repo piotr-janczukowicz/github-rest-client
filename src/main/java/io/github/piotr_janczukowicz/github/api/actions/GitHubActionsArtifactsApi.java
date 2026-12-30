@@ -198,7 +198,10 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(archiveFormat, PARAM_ARCHIVEFORMAT);
         requireNonNull(out, "out");
-        return caller.download(get(DOWNLOAD_ARTIFACT, owner, repo, artifactId, archiveFormat.value()), out);
+        return caller.download(
+                get(DOWNLOAD_ARTIFACT, owner, repo, artifactId, archiveFormat.value())
+                        .withHeader("Accept", "*/*"),
+                out);
     }
 
     /**
@@ -226,7 +229,10 @@ public final class GitHubActionsArtifactsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(archiveFormat, PARAM_ARCHIVEFORMAT);
         requireNonNull(target, "target");
-        return caller.download(get(DOWNLOAD_ARTIFACT, owner, repo, artifactId, archiveFormat.value()), target);
+        return caller.download(
+                get(DOWNLOAD_ARTIFACT, owner, repo, artifactId, archiveFormat.value())
+                        .withHeader("Accept", "*/*"),
+                target);
     }
 
     /**

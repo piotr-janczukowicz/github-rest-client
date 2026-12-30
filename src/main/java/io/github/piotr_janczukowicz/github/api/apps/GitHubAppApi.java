@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class GitHubAppApi extends GitHubResourceApi {
+    private static final String PARAM_FILTER = "filter";
     private static final PathTemplate GET_AUTHENTICATED = PathTemplate.of("/app");
     private static final PathTemplate CREATE_FROM_MANIFEST = PathTemplate.of("/app-manifests/{code}/conversions");
     private static final PathTemplate LIST_INSTALLATION_REQUESTS_FOR_AUTHENTIC =
@@ -61,7 +62,21 @@ public final class GitHubAppApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubIntegration getAuthenticated() throws IOException {
-        return caller.fetch(get(GET_AUTHENTICATED), GitHubIntegration.class);
+        return getAuthenticated(GitHubGetAuthenticatedFilter.empty());
+    }
+
+    /**
+     * Get authenticated ({@code GET /app}).
+     *
+     * @param filter the optional query parameters
+     * @return the resource
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubIntegration getAuthenticated(final GitHubGetAuthenticatedFilter filter) throws IOException {
+        requireNonNull(filter, PARAM_FILTER);
+        return caller.fetch(get(GET_AUTHENTICATED).withQuery(filter.toQueryParameters()), GitHubIntegration.class);
     }
 
     /**
@@ -155,7 +170,7 @@ public final class GitHubAppApi extends GitHubResourceApi {
      */
     public GitHubPage<GitHubInstallation> listInstallations(
             final GitHubListInstallationsFilter filter, final GitHubPageRequest request) throws IOException {
-        requireNonNull(filter, "filter");
+        requireNonNull(filter, PARAM_FILTER);
         requireNonNull(request, "request");
         return list(LIST_INSTALLATIONS, filter.toQueryParameters(), request, INSTALLATION_SPEC);
     }
@@ -195,9 +210,32 @@ public final class GitHubAppApi extends GitHubResourceApi {
      */
     public GitHubInstallationToken createInstallationAccessToken(
             final long installationId, final GitHubCreateInstallationAccessTokenPayload payload) throws IOException {
+        return createInstallationAccessToken(
+                installationId, payload, GitHubCreateInstallationAccessTokenFilter.empty());
+    }
+
+    /**
+     * Create installation access token ({@code POST /app/installations/{installation_id}/access_tokens}).
+     *
+     * @param installationId the installation id
+     * @param payload the request body
+     * @param filter the optional query parameters
+     * @return the resource
+     * @throws NullPointerException if {@code payload} or {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubInstallationToken createInstallationAccessToken(
+            final long installationId,
+            final GitHubCreateInstallationAccessTokenPayload payload,
+            final GitHubCreateInstallationAccessTokenFilter filter)
+            throws IOException {
         requireNonNull(payload, "payload");
+        requireNonNull(filter, PARAM_FILTER);
         return caller.fetch(
-                caller.json(post(CREATE_INSTALLATION_ACCESS_TOKEN, installationId), payload),
+                caller.json(
+                        post(CREATE_INSTALLATION_ACCESS_TOKEN, installationId).withQuery(filter.toQueryParameters()),
+                        payload),
                 GitHubInstallationToken.class);
     }
 
@@ -210,7 +248,25 @@ public final class GitHubAppApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubInstallationToken createInstallationAccessToken(final long installationId) throws IOException {
-        return caller.fetch(post(CREATE_INSTALLATION_ACCESS_TOKEN, installationId), GitHubInstallationToken.class);
+        return createInstallationAccessToken(installationId, GitHubCreateInstallationAccessTokenFilter.empty());
+    }
+
+    /**
+     * Create installation access token ({@code POST /app/installations/{installation_id}/access_tokens}).
+     *
+     * @param installationId the installation id
+     * @param filter the optional query parameters
+     * @return the resource
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubInstallationToken createInstallationAccessToken(
+            final long installationId, final GitHubCreateInstallationAccessTokenFilter filter) throws IOException {
+        requireNonNull(filter, PARAM_FILTER);
+        return caller.fetch(
+                post(CREATE_INSTALLATION_ACCESS_TOKEN, installationId).withQuery(filter.toQueryParameters()),
+                GitHubInstallationToken.class);
     }
 
     /**
@@ -277,8 +333,26 @@ public final class GitHubAppApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubInstallation getOrgInstallation(final String org) throws IOException {
+        return getOrgInstallation(org, GitHubGetOrgInstallationFilter.empty());
+    }
+
+    /**
+     * Get org installation ({@code GET /orgs/{org}/installation}).
+     *
+     * @param org the org
+     * @param filter the optional query parameters
+     * @return the resource
+     * @throws IllegalArgumentException if {@code org} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubInstallation getOrgInstallation(final String org, final GitHubGetOrgInstallationFilter filter)
+            throws IOException {
         requireNotBlank(org, "org");
-        return caller.fetch(get(GET_ORG_INSTALLATION, org), GitHubInstallation.class);
+        requireNonNull(filter, PARAM_FILTER);
+        return caller.fetch(
+                get(GET_ORG_INSTALLATION, org).withQuery(filter.toQueryParameters()), GitHubInstallation.class);
     }
 
     /**
@@ -292,9 +366,29 @@ public final class GitHubAppApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public GitHubInstallation getRepoInstallation(final String owner, final String repo) throws IOException {
+        return getRepoInstallation(owner, repo, GitHubGetRepoInstallationFilter.empty());
+    }
+
+    /**
+     * Get repo installation ({@code GET /repos/{owner}/{repo}/installation}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @param filter the optional query parameters
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public GitHubInstallation getRepoInstallation(
+            final String owner, final String repo, final GitHubGetRepoInstallationFilter filter) throws IOException {
         requireNotBlank(owner, "owner");
         requireNotBlank(repo, "repo");
-        return caller.fetch(get(GET_REPO_INSTALLATION, owner, repo), GitHubInstallation.class);
+        requireNonNull(filter, PARAM_FILTER);
+        return caller.fetch(
+                get(GET_REPO_INSTALLATION, owner, repo).withQuery(filter.toQueryParameters()),
+                GitHubInstallation.class);
     }
 
     /**
@@ -307,8 +401,26 @@ public final class GitHubAppApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public Optional<GitHubInstallation> getUserInstallation(final String username) throws IOException {
+        return getUserInstallation(username, GitHubGetUserInstallationFilter.empty());
+    }
+
+    /**
+     * Get user installation ({@code GET /users/{username}/installation}).
+     *
+     * @param username the username
+     * @param filter the optional query parameters
+     * @return the resource, or empty when GitHub answers 404
+     * @throws IllegalArgumentException if {@code username} is blank
+     * @throws NullPointerException if {@code filter} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     */
+    public Optional<GitHubInstallation> getUserInstallation(
+            final String username, final GitHubGetUserInstallationFilter filter) throws IOException {
         requireNotBlank(username, "username");
-        return caller.find(get(GET_USER_INSTALLATION, username), GitHubInstallation.class);
+        requireNonNull(filter, PARAM_FILTER);
+        return caller.find(
+                get(GET_USER_INSTALLATION, username).withQuery(filter.toQueryParameters()), GitHubInstallation.class);
     }
 
     /**

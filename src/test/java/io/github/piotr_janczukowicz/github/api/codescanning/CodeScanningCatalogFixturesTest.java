@@ -353,6 +353,14 @@ class CodeScanningCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenCreateAgenticAutofixPayloadIsCopied() {
+        final GitHubCreateAgenticAutofixPayload fixture = CodeScanningCatalogFixtures.createAgenticAutofixPayload();
+
+        assertThat(GitHubCreateAgenticAutofixPayloadBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenCreateVariantAnalysisPayloadIsCopied() {
         final GitHubCreateVariantAnalysisPayload fixture = CodeScanningCatalogFixtures.createVariantAnalysisPayload();
 

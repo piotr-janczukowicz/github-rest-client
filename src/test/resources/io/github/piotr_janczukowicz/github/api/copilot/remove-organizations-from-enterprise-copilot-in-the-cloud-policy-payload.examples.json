@@ -1,0 +1,21 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1enterprises~1{enterprise}~1copilot~1policies~1copilot_in_the_cloud~1organizations/delete/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "organizations": [
+          "my-org"
+        ],
+        "custom_properties": [
+          {
+            "property_name": "department",
+            "values": [
+              "engineering",
+              "security"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

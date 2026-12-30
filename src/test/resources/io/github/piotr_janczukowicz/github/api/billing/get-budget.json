@@ -2,6 +2,7 @@
   "id": "id",
   "budget_scope": "enterprise",
   "budget_entity_name": "octocat/hello-world",
+  "budget_entity_id": "550e8400-e29b-41d4-a716-446655440000",
   "user": "octocat",
   "budget_amount": 1,
   "prevent_further_usage": true,
@@ -13,5 +14,11 @@
       "alert_recipient"
     ]
   },
-  "consumed_amount": 1.5
+  "consumed_amount": 1.5,
+  "budget_thresholds": {
+    "key": [
+      "value"
+    ]
+  },
+  "has_next_page": true
 }

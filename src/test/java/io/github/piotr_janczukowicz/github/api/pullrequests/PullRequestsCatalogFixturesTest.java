@@ -25,6 +25,16 @@ class PullRequestsCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenCreateOrUpdatePullRequestArtifactPayloadIsCopied() {
+        final GitHubCreateOrUpdatePullRequestArtifactPayload fixture =
+                PullRequestsCatalogFixtures.createOrUpdatePullRequestArtifactPayload();
+
+        assertThat(GitHubCreateOrUpdatePullRequestArtifactPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenCreatePullRequestPayloadIsCopied() {
         final GitHubCreatePullRequestPayload fixture = PullRequestsCatalogFixtures.createPullRequestPayload();
 
@@ -100,6 +110,24 @@ class PullRequestsCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenGetPullRequestArtifactResponseIsCopied() {
+        final GitHubGetPullRequestArtifactResponse fixture =
+                PullRequestsCatalogFixtures.getPullRequestArtifactResponse();
+
+        assertThat(GitHubGetPullRequestArtifactResponseBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenListPullRequestArtifactsFilterIsCopied() {
+        final GitHubListPullRequestArtifactsFilter fixture =
+                PullRequestsCatalogFixtures.listPullRequestArtifactsFilter();
+
+        assertThat(GitHubListPullRequestArtifactsFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenListPullRequestStacksFilterIsCopied() {
         final GitHubListPullRequestStacksFilter fixture = PullRequestsCatalogFixtures.listPullRequestStacksFilter();
 
@@ -151,6 +179,31 @@ class PullRequestsCatalogFixturesTest {
         final GitHubPullRequest fixture = PullRequestsCatalogFixtures.pullRequest();
 
         assertThat(GitHubPullRequestBuilder.builder(fixture).build()).isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenPullRequestArtifactIsCopied() {
+        final GitHubPullRequestArtifact fixture = PullRequestsCatalogFixtures.pullRequestArtifact();
+
+        assertThat(GitHubPullRequestArtifactBuilder.builder(fixture).build()).isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenPullRequestArtifactCreatorIsCopied() {
+        final GitHubPullRequestArtifactCreator fixture = PullRequestsCatalogFixtures.pullRequestArtifactCreator();
+
+        assertThat(GitHubPullRequestArtifactCreatorBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenPullRequestArtifactUpdatedByActorIsCopied() {
+        final GitHubPullRequestArtifactUpdatedByActor fixture =
+                PullRequestsCatalogFixtures.pullRequestArtifactUpdatedByActor();
+
+        assertThat(GitHubPullRequestArtifactUpdatedByActorBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
     }
 
     @Test
@@ -368,6 +421,16 @@ class PullRequestsCatalogFixturesTest {
         final GitHubSubmitReviewPayload fixture = PullRequestsCatalogFixtures.submitReviewPayload();
 
         assertThat(GitHubSubmitReviewPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenUpdatePullRequestArtifactPayloadIsCopied() {
+        final GitHubUpdatePullRequestArtifactPayload fixture =
+                PullRequestsCatalogFixtures.updatePullRequestArtifactPayload();
+
+        assertThat(GitHubUpdatePullRequestArtifactPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
     }
 
     @Test

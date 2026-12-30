@@ -1,0 +1,14 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1code-scanning~1agentic-autofixes/post/requestBody/content/application~1json/examples/default/value",
+      "json": {
+        "alert_numbers": [
+          1,
+          3,
+          5
+        ]
+      }
+    }
+  ]
+}

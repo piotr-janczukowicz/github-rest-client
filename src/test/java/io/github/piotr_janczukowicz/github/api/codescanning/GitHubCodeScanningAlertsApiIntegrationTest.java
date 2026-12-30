@@ -130,6 +130,34 @@ class GitHubCodeScanningAlertsApiIntegrationTest {
     }
 
     @Test
+    void createAgenticAutofix_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(POST, "/repos/owner/repo/code-scanning/agentic-autofixes", GitHubApiStubSupport.noContent());
+
+        run(api ->
+                api.createAgenticAutofix("owner", "repo", CodeScanningCatalogFixtures.createAgenticAutofixPayload()));
+
+        HTTP.verifyRequested(POST, "/repos/owner/repo/code-scanning/agentic-autofixes");
+        HTTP.verifyBody(
+                POST,
+                "/repos/owner/repo/code-scanning/agentic-autofixes",
+                GitHubApiStubSupport.json(CodeScanningCatalogFixtures.createAgenticAutofixPayload()));
+        HTTP.verifyHeader(
+                POST, "/repos/owner/repo/code-scanning/agentic-autofixes", "Content-Type", "application/json");
+    }
+
+    @Test
+    void createAgenticAutofix_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(POST, "/repos/owner/repo/code-scanning/agentic-autofixes", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCodeScanningAlertsApi> request = api ->
+                api.createAgenticAutofix("owner", "repo", CodeScanningCatalogFixtures.createAgenticAutofixPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/repos/owner/repo/code-scanning/agentic-autofixes");
+    }
+
+    @Test
     void getAiScanEnablement_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,
@@ -581,6 +609,10 @@ class GitHubCodeScanningAlertsApiIntegrationTest {
         run(api -> api.getCodeqlDatabaseZip("owner", "repo", "language", out));
 
         assertThat(out.toByteArray()).containsExactly(1, 2, 3);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/code-scanning/codeql/databases/language");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/code-scanning/codeql/databases/language");
+        HTTP.verifyHeader(
+                GET, "/repos/owner/repo/code-scanning/codeql/databases/language", "Accept", "application/zip");
     }
 
     @Test

@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.piotr_janczukowicz.github.api.Flavors;
-import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
 import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.http.uri.QueryParameters;
 import java.util.Map;
@@ -13,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 public record GitHubListRepoBypassRequestsFilter(
         @Nullable String reviewer,
         @Nullable String requester,
-        @Nullable GitHubRuleSuiteTimePeriod timePeriod,
+        @Nullable GitHubListRepoBypassRequestsTimePeriod timePeriod,
         @Nullable GitHubListRepoBypassRequestStatus requestStatus) {
     public static GitHubListRepoBypassRequestsFilter empty() {
         return GitHubListRepoBypassRequestsFilterBuilder.builder().build();
@@ -23,7 +22,7 @@ public record GitHubListRepoBypassRequestsFilter(
         return QueryParameters.builder()
                 .text("reviewer", reviewer)
                 .text("requester", requester)
-                .value("time_period", timePeriod, GitHubRuleSuiteTimePeriod::value)
+                .value("time_period", timePeriod, GitHubListRepoBypassRequestsTimePeriod::value)
                 .value("request_status", requestStatus, GitHubListRepoBypassRequestStatus::value)
                 .build();
     }

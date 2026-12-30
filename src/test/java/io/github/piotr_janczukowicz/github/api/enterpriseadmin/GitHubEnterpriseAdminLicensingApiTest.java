@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
@@ -16,13 +17,19 @@ import io.github.piotr_janczukowicz.github.pagination.GitHubPageNumberRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.github.test.GitHubApiTestClients;
 import io.github.piotr_janczukowicz.http.HttpRequest;
+import io.github.piotr_janczukowicz.http.HttpStreamResponse;
 import io.github.piotr_janczukowicz.http.transport.HttpTransport;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 
 @UnitTest
 class GitHubEnterpriseAdminLicensingApiTest {
@@ -186,6 +193,76 @@ class GitHubEnterpriseAdminLicensingApiTest {
         final GitHubEnterpriseAdminLicensingApi api = api();
 
         final Throwable thrown = catchThrowable(() -> api.getLicenseSyncStatus(value));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void downloadServerLicense_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubEnterpriseAdminLicensingApi otherFlavor =
+                new GitHubEnterpriseAdminLicensingApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.downloadServerLicense("enterprise", OutputStream.nullOutputStream()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void downloadServerLicense_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubEnterpriseAdminLicensingApi otherFlavor =
+                new GitHubEnterpriseAdminLicensingApi(GitHubApiTestClients.caller(transport, GitHubFlavor.CLOUD));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.downloadServerLicense("enterprise", OutputStream.nullOutputStream()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void downloadServerLicense_shouldWriteTheBytes_whenResponseIsOk() throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        final long written = api().downloadServerLicense("enterprise", out);
+
+        final ArgumentCaptor<HttpRequest> captured = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(transport).stream(captured.capture());
+
+        assertSoftly(softly -> {
+            softly.assertThat(written).isEqualTo(3L);
+            softly.assertThat(out).hasToString("abc");
+            softly.assertThat(captured.getValue().headers().get("Accept"))
+                    .contains("application/octet-stream, */*;q=0.1");
+        });
+    }
+
+    @Test
+    void downloadServerLicense_shouldWriteTheFile_whenTheTargetIsAPath(@TempDir final Path directory) throws Exception {
+        when(transport.stream(any())).thenReturn(HttpStreamResponse.buffered(response(200, "abc")));
+        final Path target = directory.resolve("download.bin");
+
+        final Path written = api().downloadServerLicense("enterprise", target);
+
+        final ArgumentCaptor<HttpRequest> captured = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(transport).stream(captured.capture());
+
+        assertSoftly(softly -> {
+            softly.assertThat(written).hasContent("abc");
+            softly.assertThat(captured.getValue().headers().get("Accept"))
+                    .contains("application/octet-stream, */*;q=0.1");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void downloadServerLicense_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubEnterpriseAdminLicensingApi api = api();
+        final OutputStream out = OutputStream.nullOutputStream();
+
+        final Throwable thrown = catchThrowable(() -> api.downloadServerLicense(value, out));
 
         assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
         GitHubApiTestClients.verifyNoRequest(transport);

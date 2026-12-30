@@ -12,6 +12,7 @@ public final class GitHubDependabotApi {
     private final LazyValue<GitHubDependabotRepositoryAccessApi> repositoryAccess;
     private final LazyValue<GitHubDependabotRunnerSettingsApi> runnerSettings;
     private final LazyValue<GitHubDependabotSecretsApi> secrets;
+    private final LazyValue<GitHubDependabotUpdatesApi> updates;
 
     public GitHubDependabotApi(final GitHubCaller caller) {
         requireNonNull(caller, "caller");
@@ -20,6 +21,7 @@ public final class GitHubDependabotApi {
         this.repositoryAccess = new LazyValue<>(() -> new GitHubDependabotRepositoryAccessApi(caller));
         this.runnerSettings = new LazyValue<>(() -> new GitHubDependabotRunnerSettingsApi(caller));
         this.secrets = new LazyValue<>(() -> new GitHubDependabotSecretsApi(caller));
+        this.updates = new LazyValue<>(() -> new GitHubDependabotUpdatesApi(caller));
     }
 
     public GitHubDependabotAlertDismissalRequestsApi alertDismissalRequests() {
@@ -40,5 +42,9 @@ public final class GitHubDependabotApi {
 
     public GitHubDependabotSecretsApi secrets() {
         return secrets.get();
+    }
+
+    public GitHubDependabotUpdatesApi updates() {
+        return updates.get();
     }
 }

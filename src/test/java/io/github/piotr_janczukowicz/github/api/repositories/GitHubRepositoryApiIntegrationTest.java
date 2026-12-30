@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -589,31 +590,24 @@ class GitHubRepositoryApiIntegrationTest {
     }
 
     @Test
-    void getAllTopics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+    void getAllTopics_shouldReadTheNextPage_whenTheResponseNamesIt() throws Exception {
+        final String base = GitHubApiStubSupport.baseUrl(HTTP);
         HTTP.stub(
                 GET,
                 "/repos/owner/repo/topics",
                 GitHubApiStubSupport.okJson(
+                                FileUtils.readString(GitHubRepositoryTopics.class, "repository-topics.json"))
+                        .header("Link", "<" + base + "/repos/owner/repo/topics?page=2>; rel=\"next\""),
+                GitHubApiStubSupport.okJson(
                         FileUtils.readString(GitHubRepositoryTopics.class, "repository-topics.json")));
 
-        final GitHubRepositoryTopics result = call(api -> api.getAllTopics("owner", "repo"));
+        final List<String> items = call(api -> api.getAllTopics("owner", "repo").all());
 
-        assertThat(result).isEqualTo(RepositoriesCatalogFixtures.repositoryTopics());
-        HTTP.verifyRequested(GET, "/repos/owner/repo/topics");
-        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/topics", "page");
-        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/topics", "per_page");
-        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/topics");
-    }
-
-    @Test
-    void getAllTopics_shouldAnswerNotFound_whenResponseIsNotFound() {
-        HTTP.stub(GET, "/repos/owner/repo/topics", GitHubApiStubSupport.notFound());
-        final IoFunction<GitHubRepositoryApi, Object> request = api -> api.getAllTopics("owner", "repo");
-
-        final Throwable thrown = catchThrowable(() -> call(request));
-
-        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
-        HTTP.verifyRequested(GET, "/repos/owner/repo/topics");
+        final List<String> once = RepositoriesCatalogFixtures.repositoryTopics().names();
+        assertThat(items)
+                .containsExactlyElementsOf(
+                        Stream.concat(once.stream(), once.stream()).toList());
+        HTTP.verifyRequested(GET, "/repos/owner/repo/topics", 2);
     }
 
     @Test

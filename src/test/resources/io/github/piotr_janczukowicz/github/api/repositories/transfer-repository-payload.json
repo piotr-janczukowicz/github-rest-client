@@ -1,6 +1,9 @@
 {
   "new_owner": "new_owner",
   "new_name": "new_name",
+  "custom_properties": {
+    "key": "value"
+  },
   "team_ids": [
     3000000000
   ]

@@ -51,6 +51,14 @@ class AgentAutomationsCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenAutomationConfigurationIsCopied() {
+        final GitHubAutomationConfiguration fixture = AgentAutomationsCatalogFixtures.automationConfiguration();
+
+        assertThat(GitHubAutomationConfigurationBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenAutomationDiscussionCommentTriggerIsCopied() {
         final GitHubAutomationDiscussionCommentTrigger fixture =
                 AgentAutomationsCatalogFixtures.automationDiscussionCommentTrigger();

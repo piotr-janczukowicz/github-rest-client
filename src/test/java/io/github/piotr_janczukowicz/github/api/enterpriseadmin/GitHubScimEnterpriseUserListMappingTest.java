@@ -1,19 +1,17 @@
 package io.github.piotr_janczukowicz.github.api.enterpriseadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
 
-import io.github.piotr_janczukowicz.json.JsonDecodeException;
 import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
 
 class GitHubScimEnterpriseUserListMappingTest extends BaseMappingTest {
 
     @Test
-    void decode_shouldFail_whenTotalResultsIsMissing() {
-        final Throwable thrown = catchThrowable(
-                () -> decode("scim-enterprise-list-without-total-results.json", GitHubScimEnterpriseUserList.class));
+    void decode_shouldReadZero_whenTotalResultsIsMissing() {
+        final GitHubScimEnterpriseUserList decoded =
+                decode("scim-enterprise-list-without-total-results.json", GitHubScimEnterpriseUserList.class);
 
-        assertThat(thrown).isInstanceOf(JsonDecodeException.class).hasStackTraceContaining("totalResults");
+        assertThat(decoded.totalResults()).isZero();
     }
 }

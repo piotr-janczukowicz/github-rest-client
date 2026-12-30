@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
 public enum GitHubSecretScanningCustomPatternPushProtectionSetting {
+    NOT_SET("not-set"),
     DISABLED("disabled"),
     ENABLED("enabled"),
     UNRECOGNIZED("unrecognized");

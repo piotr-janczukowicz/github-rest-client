@@ -14,7 +14,7 @@ public record GitHubSecretScanningAlert(
         @Nullable String htmlUrl,
         @Nullable String locationsUrl,
         @Nullable GitHubSecretScanningAlertState state,
-        @Nullable GitHubSecretScanningAlertResolution resolution,
+        @Nullable GitHubSecretScanningAlertResolutionResponse resolution,
         @Nullable Instant resolvedAt,
         @Nullable GitHubSimpleUser resolvedBy,
         @Nullable String resolutionComment,

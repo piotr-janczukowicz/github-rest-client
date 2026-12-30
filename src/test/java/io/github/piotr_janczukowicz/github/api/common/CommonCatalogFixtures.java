@@ -1314,6 +1314,24 @@ public final class CommonCatalogFixtures {
                 .build();
     }
 
+    public static GitHubPullRequestArtifactVersion pullRequestArtifactVersion() {
+        return GitHubPullRequestArtifactVersionBuilder.builder()
+                .version(1)
+                .name("test-results")
+                .body("## Results\n\nAll tests passed.")
+                .commitOid("6dcb09b5b57875f334f61aebed695e2e4193db5e")
+                .actor(pullRequestArtifactVersionActor())
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubPullRequestArtifactVersionActor pullRequestArtifactVersionActor() {
+        return GitHubPullRequestArtifactVersionActorBuilder.builder()
+                .login("login")
+                .id(3_000_000_000L)
+                .build();
+    }
+
     public static GitHubPullRequestBranchRef pullRequestBranchRef() {
         return GitHubPullRequestBranchRefBuilder.builder()
                 .label("label")

@@ -24,14 +24,14 @@ import io.github.piotr_janczukowicz.http.HttpHeaders;
 import io.github.piotr_janczukowicz.http.HttpMethod;
 import io.github.piotr_janczukowicz.http.client.HttpGenericApi;
 import io.github.piotr_janczukowicz.http.client.authentication.AuthenticationProviders;
+import io.github.piotr_janczukowicz.http.testsupport.AbstractGenericApiIntegrationTest;
+import io.github.piotr_janczukowicz.http.testsupport.CredentialCase;
+import io.github.piotr_janczukowicz.http.testsupport.WireOptions;
 import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.test.TestClients;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer.RecordedRequest;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer.StubResponse;
-import io.github.piotr_janczukowicz.testsupport.client.AbstractGenericApiIntegrationTest;
-import io.github.piotr_janczukowicz.testsupport.client.CredentialCase;
-import io.github.piotr_janczukowicz.testsupport.client.WireOptions;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -55,19 +55,9 @@ class GitHubGenericApiIntegrationTest extends AbstractGenericApiIntegrationTest<
     @Override
     protected GitHubClient client(final URI server, final WireOptions options) {
         final GitHubClientConfiguration configuration = GitHubClientConfiguration.builder()
-                .baseUri(URI.create(server + API_ROOT + "/"))
+                .settings(options.settings(URI.create(server + API_ROOT + "/")))
                 .flavor(GitHubFlavor.GHES)
                 .ghesVersion(GhesVersion.supported().getLast())
-                .transport(transport -> transport
-                        .maxSlotWait(options.maxSlotWait())
-                        .connectTimeout(options.connectTimeout())
-                        .responseTimeout(options.responseTimeout())
-                        .maxResponseBytes(options.maxResponseBytes())
-                        .maxConcurrentRequests(options.maxConcurrentRequests()))
-                .retry(options.retry())
-                .pagination(options.pagination())
-                .mutationInterval(options.mutationInterval())
-                .defaultHeaders(HttpHeaders.of(options.defaultHeaders()))
                 .build();
         return GitHubClients.create(
                 AuthenticationProviders.bearer(options.token()), TestClients.USER_AGENT, configuration);

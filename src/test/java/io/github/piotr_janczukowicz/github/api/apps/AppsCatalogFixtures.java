@@ -48,6 +48,12 @@ public final class AppsCatalogFixtures {
                 .build();
     }
 
+    public static GitHubCreateInstallationAccessTokenFilter createInstallationAccessTokenFilter() {
+        return GitHubCreateInstallationAccessTokenFilterBuilder.builder()
+                .clientId("client_id")
+                .build();
+    }
+
     public static GitHubCreateInstallationAccessTokenPayload createInstallationAccessTokenPayload() {
         return GitHubCreateInstallationAccessTokenPayloadBuilder.builder()
                 .repositories(List.of("rails"))
@@ -65,6 +71,30 @@ public final class AppsCatalogFixtures {
     public static GitHubDeleteTokenPayload deleteTokenPayload() {
         return GitHubDeleteTokenPayloadBuilder.builder()
                 .accessToken("access_token")
+                .build();
+    }
+
+    public static GitHubGetAuthenticatedFilter getAuthenticatedFilter() {
+        return GitHubGetAuthenticatedFilterBuilder.builder()
+                .clientId("client_id")
+                .build();
+    }
+
+    public static GitHubGetOrgInstallationFilter getOrgInstallationFilter() {
+        return GitHubGetOrgInstallationFilterBuilder.builder()
+                .clientId("client_id")
+                .build();
+    }
+
+    public static GitHubGetRepoInstallationFilter getRepoInstallationFilter() {
+        return GitHubGetRepoInstallationFilterBuilder.builder()
+                .clientId("client_id")
+                .build();
+    }
+
+    public static GitHubGetUserInstallationFilter getUserInstallationFilter() {
+        return GitHubGetUserInstallationFilterBuilder.builder()
+                .clientId("client_id")
                 .build();
     }
 

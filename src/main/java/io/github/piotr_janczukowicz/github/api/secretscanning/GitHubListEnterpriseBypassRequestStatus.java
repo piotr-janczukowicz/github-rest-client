@@ -12,7 +12,6 @@ public enum GitHubListEnterpriseBypassRequestStatus {
     CANCELLED("cancelled"),
     APPROVED("approved"),
     EXPIRED("expired"),
-    DELETED("deleted"),
     DENIED("denied"),
     OPEN("open"),
     ALL("all");

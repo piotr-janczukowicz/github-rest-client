@@ -35,6 +35,7 @@ class GitHubSchemaPatternsTest {
                         "^[A-Za-z0-9.\\-_]+$"),
                 Arguments.of(
                         "CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "^refs/(heads|tags|pull)/.*$"),
+                Arguments.of("COMMIT_OID", GitHubSchemaPatterns.COMMIT_OID, "^([0-9a-f]{40}(?:[0-9a-f]{24})?)$"),
                 Arguments.of("COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, "^([0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?)$"),
                 Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "^\\d+\\.\\d+\\.\\d+$"),
                 Arguments.of(
@@ -50,6 +51,10 @@ class GitHubSchemaPatternsTest {
                 Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "^refs/"),
                 Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "^https://"),
                 Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "^pkg"),
+                Arguments.of(
+                        "PULL_REQUEST_ARTIFACT_COMMIT",
+                        GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT,
+                        "^(current|all|[0-9a-f]{40}(?:[0-9a-f]{24})?)$"),
                 Arguments.of(
                         "SSH_PUBLIC_KEY",
                         GitHubSchemaPatterns.SSH_PUBLIC_KEY,
@@ -76,6 +81,7 @@ class GitHubSchemaPatternsTest {
                         "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
                 Arguments.of("ARTIFACT_GITHUB_REPOSITORY", GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY, "A"),
                 Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "refs/heads/"),
+                Arguments.of("COMMIT_OID", GitHubSchemaPatterns.COMMIT_OID, "0000000000000000000000000000000000000000"),
                 Arguments.of("COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, "0000000000000000000000000000000000000000"),
                 Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "1.1.1"),
                 Arguments.of("ENCRYPTED_VALUE", GitHubSchemaPatterns.ENCRYPTED_VALUE, "AA=="),
@@ -86,6 +92,8 @@ class GitHubSchemaPatternsTest {
                 Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "refs/"),
                 Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "https://"),
                 Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "pkg"),
+                Arguments.of(
+                        "PULL_REQUEST_ARTIFACT_COMMIT", GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT, "current"),
                 Arguments.of("SSH_PUBLIC_KEY", GitHubSchemaPatterns.SSH_PUBLIC_KEY, "ssh-rsa "),
                 Arguments.of("SSH_SIGNING_KEY", GitHubSchemaPatterns.SSH_SIGNING_KEY, "ssh-rsa "));
     }
@@ -102,6 +110,7 @@ class GitHubSchemaPatternsTest {
                 Arguments.of("ARTIFACT_DIGEST", GitHubSchemaPatterns.ARTIFACT_DIGEST, "x"),
                 Arguments.of("ARTIFACT_GITHUB_REPOSITORY", GitHubSchemaPatterns.ARTIFACT_GITHUB_REPOSITORY, "!"),
                 Arguments.of("CODE_SCANNING_REF", GitHubSchemaPatterns.CODE_SCANNING_REF, "x"),
+                Arguments.of("COMMIT_OID", GitHubSchemaPatterns.COMMIT_OID, "x"),
                 Arguments.of("COMMIT_SHA", GitHubSchemaPatterns.COMMIT_SHA, "x"),
                 Arguments.of("CUSTOM_IMAGE_VERSION", GitHubSchemaPatterns.CUSTOM_IMAGE_VERSION, "x"),
                 Arguments.of("ENCRYPTED_VALUE", GitHubSchemaPatterns.ENCRYPTED_VALUE, "x"),
@@ -112,6 +121,7 @@ class GitHubSchemaPatternsTest {
                 Arguments.of("GIT_REF", GitHubSchemaPatterns.GIT_REF, "x"),
                 Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "x"),
                 Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "x"),
+                Arguments.of("PULL_REQUEST_ARTIFACT_COMMIT", GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT, "x"),
                 Arguments.of("SSH_PUBLIC_KEY", GitHubSchemaPatterns.SSH_PUBLIC_KEY, "x"),
                 Arguments.of("SSH_SIGNING_KEY", GitHubSchemaPatterns.SSH_SIGNING_KEY, "x"));
     }
@@ -165,6 +175,17 @@ class GitHubSchemaPatternsTest {
                 Arguments.of("HTTPS_URL", GitHubSchemaPatterns.HTTPS_URL, "https://"),
                 Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "pkg:maven/org.example/lib@1.0.0"),
                 Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "pkg:npm/left-pad@1.3.0"),
+                Arguments.of(
+                        "PULL_REQUEST_ARTIFACT_COMMIT", GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT, "current"),
+                Arguments.of("PULL_REQUEST_ARTIFACT_COMMIT", GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT, "all"),
+                Arguments.of(
+                        "PULL_REQUEST_ARTIFACT_COMMIT",
+                        GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT,
+                        "0123456789abcdef0123456789abcdef01234567"),
+                Arguments.of(
+                        "PULL_REQUEST_ARTIFACT_COMMIT",
+                        GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT,
+                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
                 Arguments.of(
                         "SSH_PUBLIC_KEY",
                         GitHubSchemaPatterns.SSH_PUBLIC_KEY,
@@ -269,6 +290,17 @@ class GitHubSchemaPatternsTest {
                 Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "maven:pkg"),
                 Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "PKG:npm/x"),
                 Arguments.of("PACKAGE_URL", GitHubSchemaPatterns.PACKAGE_URL, "npm/left-pad"),
+                Arguments.of(
+                        "PULL_REQUEST_ARTIFACT_COMMIT", GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT, "latest"),
+                Arguments.of(
+                        "PULL_REQUEST_ARTIFACT_COMMIT",
+                        GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT,
+                        "0123456789abcdef0123456789abcdef0123456"),
+                Arguments.of(
+                        "PULL_REQUEST_ARTIFACT_COMMIT",
+                        GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT,
+                        "0123456789ABCDEF0123456789ABCDEF01234567"),
+                Arguments.of("PULL_REQUEST_ARTIFACT_COMMIT", GitHubSchemaPatterns.PULL_REQUEST_ARTIFACT_COMMIT, ""),
                 Arguments.of(
                         "SSH_PUBLIC_KEY",
                         GitHubSchemaPatterns.SSH_PUBLIC_KEY,

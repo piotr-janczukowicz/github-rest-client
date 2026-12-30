@@ -14,13 +14,17 @@ import io.github.piotr_janczukowicz.github.client.exception.GitHubNotFoundExcept
 import io.github.piotr_janczukowicz.github.test.GitHubApiStubSupport;
 import io.github.piotr_janczukowicz.test.http.StubHttpServer;
 import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
+import io.github.piotr_janczukowicz.testsupport.IoConsumer;
 import io.github.piotr_janczukowicz.testsupport.IoFunction;
 import io.github.piotr_janczukowicz.util.FileUtils;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.io.TempDir;
 
 @IntegrationTest
 class GitHubEnterpriseAdminLicensingApiIntegrationTest {
@@ -31,6 +35,12 @@ class GitHubEnterpriseAdminLicensingApiIntegrationTest {
     private static <R> R call(final IoFunction<GitHubEnterpriseAdminLicensingApi, R> request) throws IOException {
         try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
             return request.apply(new GitHubEnterpriseAdminLicensingApi(GitHubCaller.of(client)));
+        }
+    }
+
+    private static void run(final IoConsumer<GitHubEnterpriseAdminLicensingApi> request) throws IOException {
+        try (GitHubClient client = GitHubApiStubSupport.client(HTTP)) {
+            request.accept(new GitHubEnterpriseAdminLicensingApi(GitHubCaller.of(client)));
         }
     }
 
@@ -88,6 +98,39 @@ class GitHubEnterpriseAdminLicensingApiIntegrationTest {
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
         HTTP.verifyRequested(GET, "/enterprises/enterprise/license-sync-status");
+    }
+
+    @Test
+    void downloadServerLicense_shouldWriteTheBytes_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/server-licenses/download",
+                StubHttpServer.status(200).body(new byte[] {1, 2, 3}));
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        run(api -> api.downloadServerLicense("enterprise", out));
+
+        assertThat(out.toByteArray()).containsExactly(1, 2, 3);
+        HTTP.verifyRequested(GET, "/enterprises/enterprise/server-licenses/download");
+        HTTP.verifyAbsentBody(GET, "/enterprises/enterprise/server-licenses/download");
+        HTTP.verifyHeader(
+                GET,
+                "/enterprises/enterprise/server-licenses/download",
+                "Accept",
+                "application/octet-stream, */*;q=0.1");
+    }
+
+    @Test
+    void downloadServerLicense_shouldWriteTheFile_whenTheTargetIsAPath(@TempDir final Path directory) throws Exception {
+        HTTP.stub(
+                GET,
+                "/enterprises/enterprise/server-licenses/download",
+                StubHttpServer.status(200).body(new byte[] {1, 2, 3}));
+        final Path target = directory.resolve("download.bin");
+
+        final Path written = call(api -> api.downloadServerLicense("enterprise", target));
+
+        assertThat(written).hasBinaryContent(new byte[] {1, 2, 3});
     }
 
     @Test

@@ -136,6 +136,7 @@ class GitHubCopilotContentExclusionManagementApiTest {
                     .isEqualTo(CopilotCatalogFixtures.setCopilotContentExclusionForOrganizationResponse());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /orgs/org/copilot/content_exclusion");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"alpha\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
@@ -147,6 +148,16 @@ class GitHubCopilotContentExclusionManagementApiTest {
                         "org", Map.of("alpha", List.of(GitHubApiSamples.gitHubCopilotContentExclusionRule()))));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setCopilotContentExclusionForOrganization_shouldRefuseNull_whenBodyIsNull() throws Exception {
+        final GitHubCopilotContentExclusionManagementApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setCopilotContentExclusionForOrganization("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("body");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest
@@ -268,6 +279,7 @@ class GitHubCopilotContentExclusionManagementApiTest {
             softly.assertThat(GitHubApiTestClients.line(request))
                     .isEqualTo("PUT /enterprises/enterprise/copilot/content_exclusion");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"alpha\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
@@ -280,6 +292,16 @@ class GitHubCopilotContentExclusionManagementApiTest {
                         Map.of("alpha", List.of(GitHubApiSamples.gitHubCopilotEnterpriseContentExclusionRule()))));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setCopilotContentExclusionForEnterprise_shouldRefuseNull_whenBodyIsNull() throws Exception {
+        final GitHubCopilotContentExclusionManagementApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setCopilotContentExclusionForEnterprise("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("body");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest

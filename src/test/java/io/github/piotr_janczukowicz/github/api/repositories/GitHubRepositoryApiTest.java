@@ -1375,40 +1375,41 @@ class GitHubRepositoryApiTest {
     }
 
     @Test
-    void getAllTopics_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+    void getAllTopics_shouldReturnTheFirstPage_whenCalledWithTheDefaults() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(
                         response(200, FileUtils.readString(GitHubRepositoryTopics.class, "repository-topics.json")));
 
-        final GitHubRepositoryTopics result = api().getAllTopics("owner", "repo");
+        final GitHubPage<String> page = api().getAllTopics("owner", "repo");
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).isEqualTo(RepositoriesCatalogFixtures.repositoryTopics());
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            RepositoriesCatalogFixtures.repositoryTopics().names());
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/topics");
-            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+            softly.assertThat(request.uri()).hasParameter("page", "1");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
         });
     }
 
     @Test
-    void getAllTopics_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
-        when(transport.execute(any())).thenReturn(response(404, null));
-
-        final Throwable thrown = catchThrowable(() -> api().getAllTopics("owner", "repo"));
-
-        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
-    }
-
-    @Test
-    void getAllTopics_shouldSendThePageRequest_whenAPageRequestIsGiven() throws Exception {
+    void getAllTopics_shouldReturnTheFirstPage_whenAPageRequestIsGiven() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(
                         response(200, FileUtils.readString(GitHubRepositoryTopics.class, "repository-topics.json")));
 
-        api().getAllTopics("owner", "repo", GitHubPageNumberRequest.of(2));
+        final GitHubPage<String> page = api().getAllTopics("owner", "repo", GitHubPageNumberRequest.of(2));
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
-        assertThat(request.uri()).hasParameter("page", "2");
+        assertSoftly(softly -> {
+            softly.assertThat(page.items())
+                    .containsExactlyElementsOf(
+                            RepositoriesCatalogFixtures.repositoryTopics().names());
+            softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /repos/owner/repo/topics");
+            softly.assertThat(request.uri()).hasParameter("per_page", "100");
+            softly.assertThat(request.uri()).hasParameter("page", "2");
+        });
     }
 
     @Test

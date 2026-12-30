@@ -30,13 +30,15 @@ class GitHubDependabotApiTest {
                 target.alerts(),
                 target.repositoryAccess(),
                 target.runnerSettings(),
-                target.secrets());
+                target.secrets(),
+                target.updates());
         final List<Object> second = List.of(
                 target.alertDismissalRequests(),
                 target.alerts(),
                 target.repositoryAccess(),
                 target.runnerSettings(),
-                target.secrets());
+                target.secrets(),
+                target.updates());
 
         assertThat(second)
                 .usingElementComparator((left, right) -> left == right ? 0 : 1)

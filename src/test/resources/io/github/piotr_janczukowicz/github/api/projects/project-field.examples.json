@@ -170,8 +170,7 @@
         },
         "created_at": "2022-06-20T16:45:00Z",
         "updated_at": "2022-06-20T16:45:00Z"
-      },
-      "refused": "required missing at /configuration/iterations/0/completed"
+      }
     }
   ]
 }

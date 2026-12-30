@@ -323,6 +323,76 @@ class GitHubCodeScanningAlertsApiTest {
     }
 
     @Test
+    void createAgenticAutofix_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCodeScanningAlertsApi otherFlavor =
+                new GitHubCodeScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createAgenticAutofix(
+                "owner", "repo", CodeScanningCatalogFixtures.createAgenticAutofixPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void createAgenticAutofix_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCodeScanningAlertsApi otherFlavor =
+                new GitHubCodeScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.createAgenticAutofix(
+                "owner", "repo", CodeScanningCatalogFixtures.createAgenticAutofixPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void createAgenticAutofix_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().createAgenticAutofix("owner", "repo", CodeScanningCatalogFixtures.createAgenticAutofixPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /repos/owner/repo/code-scanning/agentic-autofixes");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"alert_numbers\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void createAgenticAutofix_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() ->
+                api().createAgenticAutofix("owner", "repo", CodeScanningCatalogFixtures.createAgenticAutofixPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createAgenticAutofix_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCodeScanningAlertsApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.createAgenticAutofix("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void createAgenticAutofix_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
+        final GitHubCodeScanningAlertsApi api = api();
+        final GitHubCreateAgenticAutofixPayload payload = CodeScanningCatalogFixtures.createAgenticAutofixPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createAgenticAutofix(value, "repo", payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("owner");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
     void getAiScanEnablement_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
         final GitHubCodeScanningAlertsApi otherFlavor =
                 new GitHubCodeScanningAlertsApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));

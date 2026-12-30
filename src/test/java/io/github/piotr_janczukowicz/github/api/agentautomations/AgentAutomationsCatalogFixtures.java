@@ -45,6 +45,15 @@ public final class AgentAutomationsCatalogFixtures {
                 .build();
     }
 
+    public static GitHubAutomationConfiguration automationConfiguration() {
+        return GitHubAutomationConfigurationBuilder.builder()
+                .automationsEnabled(true)
+                .canManageAutomations(true)
+                .allowReadAccessTriggers(true)
+                .requireTriggerScopedWrites(true)
+                .build();
+    }
+
     public static GitHubAutomationDiscussionCommentTrigger automationDiscussionCommentTrigger() {
         return GitHubAutomationDiscussionCommentTriggerBuilder.builder()
                 .commentTypes(List.of(GitHubAutomationDiscussionCommentCommentType.COMMENT))

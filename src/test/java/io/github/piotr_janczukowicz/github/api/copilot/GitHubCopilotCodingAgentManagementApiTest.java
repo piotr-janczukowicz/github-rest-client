@@ -268,6 +268,244 @@ class GitHubCopilotCodingAgentManagementApiTest {
     }
 
     @Test
+    void setEnterpriseCopilotInTheCloudPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodingAgentManagementApi otherFlavor =
+                new GitHubCopilotCodingAgentManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setEnterpriseCopilotInTheCloudPolicy(
+                "enterprise", CopilotCatalogFixtures.setEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void setEnterpriseCopilotInTheCloudPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation() throws Exception {
+        final GitHubCopilotCodingAgentManagementApi otherFlavor =
+                new GitHubCopilotCodingAgentManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.setEnterpriseCopilotInTheCloudPolicy(
+                "enterprise", CopilotCatalogFixtures.setEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void setEnterpriseCopilotInTheCloudPolicy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().setEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise", CopilotCatalogFixtures.setEnterpriseCopilotInTheCloudPolicyPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("PUT /enterprises/enterprise/copilot/policies/copilot_in_the_cloud");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"policy_state\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void setEnterpriseCopilotInTheCloudPolicy_shouldThrowNotFound_whenResponseIsNotFound() throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().setEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise", CopilotCatalogFixtures.setEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setEnterpriseCopilotInTheCloudPolicy_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotCodingAgentManagementApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.setEnterpriseCopilotInTheCloudPolicy("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void setEnterpriseCopilotInTheCloudPolicy_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCopilotCodingAgentManagementApi api = api();
+        final GitHubSetEnterpriseCopilotInTheCloudPolicyPayload payload =
+                CopilotCatalogFixtures.setEnterpriseCopilotInTheCloudPolicyPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.setEnterpriseCopilotInTheCloudPolicy(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void addOrganizationsToEnterpriseCopilotInTheCloudPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodingAgentManagementApi otherFlavor =
+                new GitHubCopilotCodingAgentManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.addOrganizationsToEnterpriseCopilotInTheCloudPolicy(
+                "enterprise", CopilotCatalogFixtures.addOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void addOrganizationsToEnterpriseCopilotInTheCloudPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubCopilotCodingAgentManagementApi otherFlavor =
+                new GitHubCopilotCodingAgentManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown = catchThrowable(() -> otherFlavor.addOrganizationsToEnterpriseCopilotInTheCloudPolicy(
+                "enterprise", CopilotCatalogFixtures.addOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void addOrganizationsToEnterpriseCopilotInTheCloudPolicy_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().addOrganizationsToEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise",
+                        CopilotCatalogFixtures.addOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("POST /enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"organizations\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void addOrganizationsToEnterpriseCopilotInTheCloudPolicy_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().addOrganizationsToEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise",
+                        CopilotCatalogFixtures.addOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void addOrganizationsToEnterpriseCopilotInTheCloudPolicy_shouldRefuseNull_whenPayloadIsNull() throws Exception {
+        final GitHubCopilotCodingAgentManagementApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.addOrganizationsToEnterpriseCopilotInTheCloudPolicy("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void addOrganizationsToEnterpriseCopilotInTheCloudPolicy_shouldRefuse_whenAPathVariableIsBlank(final String value)
+            throws Exception {
+        final GitHubCopilotCodingAgentManagementApi api = api();
+        final GitHubAddOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload payload =
+                CopilotCatalogFixtures.addOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.addOrganizationsToEnterpriseCopilotInTheCloudPolicy(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
+        final GitHubCopilotCodingAgentManagementApi otherFlavor =
+                new GitHubCopilotCodingAgentManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise",
+                        CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy_shouldSendNoRequest_whenTheFlavorHasNoSuchOperation()
+            throws Exception {
+        final GitHubCopilotCodingAgentManagementApi otherFlavor =
+                new GitHubCopilotCodingAgentManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));
+
+        final Throwable thrown =
+                catchThrowable(() -> otherFlavor.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise",
+                        CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        GitHubApiTestClients.verifyNoRequest(transport);
+        assertThat(thrown).isNotNull();
+    }
+
+    @Test
+    void removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(204, null));
+
+        api().removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise",
+                        CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload());
+
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+        assertSoftly(softly -> {
+            softly.assertThat(GitHubApiTestClients.line(request))
+                    .isEqualTo("DELETE /enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"organizations\":");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
+        });
+    }
+
+    @Test
+    void removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy_shouldThrowNotFound_whenResponseIsNotFound()
+            throws Exception {
+        when(transport.execute(any())).thenReturn(response(404, null));
+
+        final Throwable thrown = catchThrowable(() -> api().removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise",
+                        CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy_shouldRefuseNull_whenPayloadIsNull()
+            throws Exception {
+        final GitHubCopilotCodingAgentManagementApi api = api();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy("enterprise", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy_shouldRefuse_whenAPathVariableIsBlank(
+            final String value) throws Exception {
+        final GitHubCopilotCodingAgentManagementApi api = api();
+        final GitHubRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload payload =
+                CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload();
+
+        final Throwable thrown =
+                catchThrowable(() -> api.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy(value, payload));
+
+        assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("enterprise");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
     void getCopilotCodingAgentPermissionsOrganization_shouldRefuse_whenTheFlavorHasNoSuchOperation() {
         final GitHubCopilotCodingAgentManagementApi otherFlavor =
                 new GitHubCopilotCodingAgentManagementApi(GitHubApiTestClients.caller(transport, GitHubFlavor.GHES));

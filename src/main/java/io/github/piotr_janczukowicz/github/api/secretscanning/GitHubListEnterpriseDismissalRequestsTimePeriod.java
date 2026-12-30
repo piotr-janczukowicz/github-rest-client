@@ -7,20 +7,20 @@ import io.github.piotr_janczukowicz.github.client.GitHubFlavor;
 import io.github.piotr_janczukowicz.util.EnumUtils;
 
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
-public enum GitHubSecretScanningBypassRequestBypassReason {
-    USED_IN_TESTS("used_in_tests"),
-    FALSE_POSITIVE("false_positive"),
-    FIX_LATER("fix_later"),
-    UNRECOGNIZED("unrecognized");
+public enum GitHubListEnterpriseDismissalRequestsTimePeriod {
+    HOUR("hour"),
+    DAY("day"),
+    WEEK("week"),
+    MONTH("month");
 
-    private static final EnumUtils.ValueIndex<GitHubSecretScanningBypassRequestBypassReason> VALUE_INDEX =
+    private static final EnumUtils.ValueIndex<GitHubListEnterpriseDismissalRequestsTimePeriod> VALUE_INDEX =
             EnumUtils.index(
-                    GitHubSecretScanningBypassRequestBypassReason.class,
-                    GitHubSecretScanningBypassRequestBypassReason::value);
+                    GitHubListEnterpriseDismissalRequestsTimePeriod.class,
+                    GitHubListEnterpriseDismissalRequestsTimePeriod::value);
 
     private final String value;
 
-    GitHubSecretScanningBypassRequestBypassReason(final String value) {
+    GitHubListEnterpriseDismissalRequestsTimePeriod(final String value) {
         this.value = value;
     }
 
@@ -33,11 +33,12 @@ public enum GitHubSecretScanningBypassRequestBypassReason {
      * Resolves the constant that has {@code value}.
      *
      * @param value the value of a constant
-     * @return the matching constant, or {@link #UNRECOGNIZED} if no constant has {@code value}
+     * @return the matching constant
      * @throws NullPointerException if {@code value} is {@code null}
+     * @throws IllegalArgumentException if no constant has {@code value}
      */
     @JsonCreator
-    public static GitHubSecretScanningBypassRequestBypassReason of(final String value) {
-        return VALUE_INDEX.of(value, UNRECOGNIZED);
+    public static GitHubListEnterpriseDismissalRequestsTimePeriod of(final String value) {
+        return VALUE_INDEX.require(value, "list enterprise dismissal requests time period");
     }
 }

@@ -35,6 +35,7 @@ class GitHubMarkdownApiIntegrationTest {
         HTTP.verifyRequested(POST, "/markdown");
         HTTP.verifyBody(POST, "/markdown", GitHubApiStubSupport.json(MarkdownCatalogFixtures.renderMarkdownPayload()));
         HTTP.verifyHeader(POST, "/markdown", "Content-Type", "application/json");
+        HTTP.verifyHeader(POST, "/markdown", "Accept", "text/html, */*;q=0.1");
     }
 
     @Test
@@ -45,5 +46,6 @@ class GitHubMarkdownApiIntegrationTest {
 
         assertThat(text).isEqualTo("echo hi");
         HTTP.verifyRequested(POST, "/markdown/raw");
+        HTTP.verifyHeader(POST, "/markdown/raw", "Accept", "text/html, */*;q=0.1");
     }
 }

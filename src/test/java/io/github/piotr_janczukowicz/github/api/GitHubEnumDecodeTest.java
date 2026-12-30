@@ -103,6 +103,7 @@ import io.github.piotr_janczukowicz.github.api.codequality.GitHubCodeQualitySetu
 import io.github.piotr_janczukowicz.github.api.codequality.GitHubCodeQualitySetupRunnerType;
 import io.github.piotr_janczukowicz.github.api.codequality.GitHubCodeQualitySetupSchedule;
 import io.github.piotr_janczukowicz.github.api.codequality.GitHubCodeQualitySetupState;
+import io.github.piotr_janczukowicz.github.api.codescanning.GitHubCodeScanningAiScanEnablementScheduledRepositoryScan;
 import io.github.piotr_janczukowicz.github.api.codescanning.GitHubCodeScanningAiScanPrScan;
 import io.github.piotr_janczukowicz.github.api.codescanning.GitHubCodeScanningAlertClassification;
 import io.github.piotr_janczukowicz.github.api.codescanning.GitHubCodeScanningAlertDismissalRequestStatus;
@@ -279,6 +280,8 @@ import io.github.piotr_janczukowicz.github.api.dependabot.GitHubDependabotDismis
 import io.github.piotr_janczukowicz.github.api.dependabot.GitHubDependabotRepositoryAccessDefaultLevel;
 import io.github.piotr_janczukowicz.github.api.dependabot.GitHubDependabotRunnerSettingsRunnerType;
 import io.github.piotr_janczukowicz.github.api.dependabot.GitHubDependabotSecretVisibility;
+import io.github.piotr_janczukowicz.github.api.dependabot.GitHubDependabotUpdateJobStatus;
+import io.github.piotr_janczukowicz.github.api.dependabot.GitHubDependabotUpdateJobTrigger;
 import io.github.piotr_janczukowicz.github.api.dependencygraph.GitHubCheckLicenseComplianceForPackagesPurlResultReason;
 import io.github.piotr_janczukowicz.github.api.dependencygraph.GitHubCheckLicenseComplianceForPackagesPurlResultStatus;
 import io.github.piotr_janczukowicz.github.api.dependencygraph.GitHubDependencyGraphDiffChangeType;
@@ -414,10 +417,9 @@ import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubCancelBulkDr
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubPublicMonitoringAlertAttributionMethod;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubPublicMonitoringAlertResolution;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubPublicMonitoringAlertValidity;
-import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningAlertResolution;
+import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningAlertResolutionResponse;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningAlertState;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningAlertValidity;
-import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningBypassRequestBypassReason;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningBypassRequestStatus;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternBulkDryRunStatusStatus;
 import io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningCustomPatternDryRunResultStatus;
@@ -962,6 +964,11 @@ class GitHubEnumDecodeTest extends BaseMappingTest {
                         GitHubCodeQualitySetupState.class,
                         "\"__unknown__\"",
                         GitHubCodeQualitySetupState.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.codescanning.GitHubCodeScanningAiScanEnablementScheduledRepositoryScan",
+                        GitHubCodeScanningAiScanEnablementScheduledRepositoryScan.class,
+                        "\"__unknown__\"",
+                        GitHubCodeScanningAiScanEnablementScheduledRepositoryScan.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.codescanning.GitHubCodeScanningAiScanPrScan",
                         GitHubCodeScanningAiScanPrScan.class,
@@ -1848,6 +1855,16 @@ class GitHubEnumDecodeTest extends BaseMappingTest {
                         "\"__unknown__\"",
                         GitHubDependabotSecretVisibility.UNRECOGNIZED),
                 Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.dependabot.GitHubDependabotUpdateJobStatus",
+                        GitHubDependabotUpdateJobStatus.class,
+                        "\"__unknown__\"",
+                        GitHubDependabotUpdateJobStatus.UNRECOGNIZED),
+                Arguments.of(
+                        "io.github.piotr_janczukowicz.github.api.dependabot.GitHubDependabotUpdateJobTrigger",
+                        GitHubDependabotUpdateJobTrigger.class,
+                        "\"__unknown__\"",
+                        GitHubDependabotUpdateJobTrigger.UNRECOGNIZED),
+                Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.dependencygraph.GitHubCheckLicenseComplianceForPackagesPurlResultReason",
                         GitHubCheckLicenseComplianceForPackagesPurlResultReason.class,
                         "\"__unknown__\"",
@@ -2528,10 +2545,10 @@ class GitHubEnumDecodeTest extends BaseMappingTest {
                         "\"__unknown__\"",
                         GitHubPublicMonitoringAlertValidity.UNRECOGNIZED),
                 Arguments.of(
-                        "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningAlertResolution",
-                        GitHubSecretScanningAlertResolution.class,
+                        "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningAlertResolutionResponse",
+                        GitHubSecretScanningAlertResolutionResponse.class,
                         "\"__unknown__\"",
-                        GitHubSecretScanningAlertResolution.UNRECOGNIZED),
+                        GitHubSecretScanningAlertResolutionResponse.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningAlertState",
                         GitHubSecretScanningAlertState.class,
@@ -2542,11 +2559,6 @@ class GitHubEnumDecodeTest extends BaseMappingTest {
                         GitHubSecretScanningAlertValidity.class,
                         "\"__unknown__\"",
                         GitHubSecretScanningAlertValidity.UNRECOGNIZED),
-                Arguments.of(
-                        "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningBypassRequestBypassReason",
-                        GitHubSecretScanningBypassRequestBypassReason.class,
-                        "\"__unknown__\"",
-                        GitHubSecretScanningBypassRequestBypassReason.UNRECOGNIZED),
                 Arguments.of(
                         "io.github.piotr_janczukowicz.github.api.secretscanning.GitHubSecretScanningBypassRequestStatus",
                         GitHubSecretScanningBypassRequestStatus.class,

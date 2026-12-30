@@ -15,6 +15,8 @@ import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequest;
 import io.github.piotr_janczukowicz.github.pagination.GitHubPageRequestKind;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Path;
 import java.util.Set;
 
 public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
@@ -24,6 +26,8 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
             PathTemplate.of("/enterprises/{enterprise}/consumed-licenses");
     private static final PathTemplate GET_LICENSE_SYNC_STATUS =
             PathTemplate.of("/enterprises/{enterprise}/license-sync-status");
+    private static final PathTemplate DOWNLOAD_SERVER_LICENSE =
+            PathTemplate.of("/enterprises/{enterprise}/server-licenses/download");
     private static final PathTemplate GET_GITHUB_ADVANCED_SECURITY_BILLING_GHE =
             PathTemplate.of("/enterprises/{enterprise}/settings/billing/advanced-security");
     private static final PathTemplate LIST_VSS =
@@ -96,6 +100,50 @@ public final class GitHubEnterpriseAdminLicensingApi extends GitHubResourceApi {
         requireFlavor("enterprise-admin/get-license-sync-status", GitHubFlavor.GHEC);
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         return caller.fetch(get(GET_LICENSE_SYNC_STATUS, enterprise), GitHubGetLicenseSyncStatus.class);
+    }
+
+    /**
+     * Download server license ({@code GET /enterprises/{enterprise}/server-licenses/download}).
+     *
+     * @param enterprise the enterprise
+     * @param out the stream to write the content to
+     * @return the number of bytes written
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code out} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public long downloadServerLicense(final String enterprise, final OutputStream out) throws IOException {
+        requireFlavor("enterprise-admin/download-server-license", GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(out, "out");
+        return caller.download(
+                get(DOWNLOAD_SERVER_LICENSE, enterprise).withHeader("Accept", "application/octet-stream, */*;q=0.1"),
+                out);
+    }
+
+    /**
+     * Download server license ({@code GET /enterprises/{enterprise}/server-licenses/download}).
+     *
+     * @param enterprise the enterprise
+     * @param target the file to write the content to
+     * @return the file that was written
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code target} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code GHEC}
+     */
+    @Flavors(GitHubFlavor.GHEC)
+    public Path downloadServerLicense(final String enterprise, final Path target) throws IOException {
+        requireFlavor("enterprise-admin/download-server-license", GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(target, "target");
+        return caller.download(
+                get(DOWNLOAD_SERVER_LICENSE, enterprise).withHeader("Accept", "application/octet-stream, */*;q=0.1"),
+                target);
     }
 
     /**

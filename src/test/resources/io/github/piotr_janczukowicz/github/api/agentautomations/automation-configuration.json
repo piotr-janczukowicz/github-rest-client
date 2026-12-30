@@ -1,0 +1,6 @@
+{
+  "automations_enabled": true,
+  "can_manage_automations": true,
+  "allow_read_access_triggers": true,
+  "require_trigger_scoped_writes": true
+}
