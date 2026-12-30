@@ -33,7 +33,7 @@ class TestClientsTest {
         final GitHubClientConfiguration config = TestClients.configuration(BASE);
 
         assertSoftly(softly -> {
-            softly.assertThat(config.baseUri()).isEqualTo(BASE);
+            softly.assertThat(config.settings().baseUri()).isEqualTo(BASE);
             softly.assertThat(TestClients.auth().authentication().map(Authentication::headerValue))
                     .contains("Bearer " + TestClients.TOKEN);
             softly.assertThat(TestClients.perPageQuery()).isEqualTo("per_page=" + 100);

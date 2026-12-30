@@ -80,6 +80,8 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
     private static final GitHubListSpec<GitHubRepositoryTag> REPOSITORY_TAG_SPEC =
             GitHubListSpec.pages(REPOSITORY_TAG_LIST_TYPE);
     private static final GitHubListSpec<GitHubTeam> TEAM_SPEC = GitHubListSpec.pages(TEAM_LIST_TYPE);
+    private static final GitHubListSpec<String> REPOSITORY_TOPICS_SPEC = GitHubListSpec.wrapped(
+            Set.of(GitHubPageRequestKind.PAGE), GitHubRepositoryTopics.class, GitHubRepositoryTopics::names, null);
     private static final GitHubListSpec<GitHubMinimalRepository> MINIMAL_REPOSITORY_SINCE_UNSIZED_SPEC =
             GitHubListSpec.since(MINIMAL_REPOSITORY_LIST_TYPE).withoutPerPage();
     private static final GitHubListSpec<GitHubRepository> REPOSITORY_SPEC = GitHubListSpec.pages(REPOSITORY_LIST_TYPE);
@@ -718,13 +720,13 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      *
      * @param owner the owner
      * @param repo the repo
-     * @return the resource
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubRepositoryTopics getAllTopics(final String owner, final String repo) throws IOException {
-        return getAllTopics(owner, repo, GitHubPageRequest.none());
+    public GitHubPage<String> getAllTopics(final String owner, final String repo) throws IOException {
+        return getAllTopics(owner, repo, GitHubPageRequest.byPage());
     }
 
     /**
@@ -733,20 +735,18 @@ public final class GitHubRepositoryApi extends GitHubResourceApi {
      * @param owner the owner
      * @param repo the repo
      * @param request the page to start at
-     * @return the resource
+     * @return the first page; the others are requested when they are asked for
      * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
      * @throws NullPointerException if {@code request} is {@code null}
      * @throws IOException if the transport fails
      * @throws GitHubApiException if the response is unsuccessful
      */
-    public GitHubRepositoryTopics getAllTopics(final String owner, final String repo, final GitHubPageRequest request)
+    public GitHubPage<String> getAllTopics(final String owner, final String repo, final GitHubPageRequest request)
             throws IOException {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(request, PARAM_REQUEST);
-        return caller.fetch(
-                caller.pageParameters(get(GET_ALL_TOPICS, owner, repo), request, Set.of(GitHubPageRequestKind.PAGE)),
-                GitHubRepositoryTopics.class);
+        return list(GET_ALL_TOPICS, Map.of(), request, REPOSITORY_TOPICS_SPEC, owner, repo);
     }
 
     /**

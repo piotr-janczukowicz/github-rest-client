@@ -12,6 +12,7 @@ public enum GitHubCheckRunConclusion {
     SKIPPED("skipped"),
     TIMED_OUT("timed_out"),
     ACTION_REQUIRED("action_required"),
+    STALE("stale"),
     UNRECOGNIZED("unrecognized");
 
     private static final EnumUtils.ValueIndex<GitHubCheckRunConclusion> VALUE_INDEX =

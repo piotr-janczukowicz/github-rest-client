@@ -150,6 +150,123 @@ class GitHubCopilotCodingAgentManagementApiIntegrationTest {
     }
 
     @Test
+    void setEnterpriseCopilotInTheCloudPolicy_shouldSendTheRequest_whenResponseIsNoContent() throws Exception {
+        HTTP.stub(
+                PUT, "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud", GitHubApiStubSupport.noContent());
+
+        run(api -> api.setEnterpriseCopilotInTheCloudPolicy(
+                "enterprise", CopilotCatalogFixtures.setEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud");
+        HTTP.verifyBody(
+                PUT,
+                "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud",
+                GitHubApiStubSupport.json(CopilotCatalogFixtures.setEnterpriseCopilotInTheCloudPolicyPayload()));
+        HTTP.verifyHeader(
+                PUT,
+                "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void setEnterpriseCopilotInTheCloudPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                PUT, "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud", GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCopilotCodingAgentManagementApi> request =
+                api -> api.setEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise", CopilotCatalogFixtures.setEnterpriseCopilotInTheCloudPolicyPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(PUT, "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud");
+    }
+
+    @Test
+    void addOrganizationsToEnterpriseCopilotInTheCloudPolicy_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.addOrganizationsToEnterpriseCopilotInTheCloudPolicy(
+                "enterprise", CopilotCatalogFixtures.addOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations");
+        HTTP.verifyBody(
+                POST,
+                "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations",
+                GitHubApiStubSupport.json(
+                        CopilotCatalogFixtures.addOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload()));
+        HTTP.verifyHeader(
+                POST,
+                "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void addOrganizationsToEnterpriseCopilotInTheCloudPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                POST,
+                "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCopilotCodingAgentManagementApi> request =
+                api -> api.addOrganizationsToEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise",
+                        CopilotCatalogFixtures.addOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(POST, "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations");
+    }
+
+    @Test
+    void removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy_shouldSendTheRequest_whenResponseIsNoContent()
+            throws Exception {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations",
+                GitHubApiStubSupport.noContent());
+
+        run(api -> api.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy(
+                "enterprise",
+                CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload()));
+
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations");
+        HTTP.verifyBody(
+                DELETE,
+                "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations",
+                GitHubApiStubSupport.json(
+                        CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload()));
+        HTTP.verifyHeader(
+                DELETE,
+                "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations",
+                "Content-Type",
+                "application/json");
+    }
+
+    @Test
+    void removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(
+                DELETE,
+                "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations",
+                GitHubApiStubSupport.notFound());
+        final IoConsumer<GitHubCopilotCodingAgentManagementApi> request =
+                api -> api.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy(
+                        "enterprise",
+                        CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload());
+
+        final Throwable thrown = catchThrowable(() -> run(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(DELETE, "/enterprises/enterprise/copilot/policies/copilot_in_the_cloud/organizations");
+    }
+
+    @Test
     void getCopilotCodingAgentPermissionsOrganization_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,

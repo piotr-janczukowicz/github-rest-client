@@ -1,0 +1,22 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations~1configuration/get/responses/200/content/application~1json/examples/reader/value",
+      "json": {
+        "automations_enabled": true,
+        "can_manage_automations": false,
+        "allow_read_access_triggers": false,
+        "require_trigger_scoped_writes": true
+      }
+    },
+    {
+      "from": "cloud#/paths/~1agents~1repos~1{owner}~1{repo}~1automations~1configuration/get/responses/200/content/application~1json/examples/disabled/value",
+      "json": {
+        "automations_enabled": false,
+        "can_manage_automations": false,
+        "allow_read_access_triggers": true,
+        "require_trigger_scoped_writes": false
+      }
+    }
+  ]
+}

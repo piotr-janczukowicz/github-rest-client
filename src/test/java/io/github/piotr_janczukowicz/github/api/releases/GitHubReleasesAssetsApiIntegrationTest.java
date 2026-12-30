@@ -82,6 +82,9 @@ class GitHubReleasesAssetsApiIntegrationTest {
         run(api -> api.getReleaseAssetOctetStream("owner", "repo", 3_000_000_000L, out));
 
         assertThat(out.toByteArray()).containsExactly(1, 2, 3);
+        HTTP.verifyRequested(GET, "/repos/owner/repo/releases/assets/3000000000");
+        HTTP.verifyAbsentBody(GET, "/repos/owner/repo/releases/assets/3000000000");
+        HTTP.verifyHeader(GET, "/repos/owner/repo/releases/assets/3000000000", "Accept", "application/octet-stream");
     }
 
     @Test

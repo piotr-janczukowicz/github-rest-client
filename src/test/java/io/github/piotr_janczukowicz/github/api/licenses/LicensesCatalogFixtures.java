@@ -24,7 +24,7 @@ public final class LicensesCatalogFixtures {
                 .spdxId("MIT")
                 .url("https://api.github.com/licenses/mit")
                 .nodeId("MDc6TGljZW5zZW1pdA==")
-                .htmlUrl("http://choosealicense.com/licenses/mit/")
+                .htmlUrl("https://choosealicense.com/licenses/mit/")
                 .description(
                         "A permissive license that is short and to the point. It lets people do anything with your code with proper attribution and without warranty.")
                 .implementation(

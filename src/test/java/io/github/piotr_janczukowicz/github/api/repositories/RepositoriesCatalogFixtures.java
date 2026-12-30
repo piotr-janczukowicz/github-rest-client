@@ -904,6 +904,7 @@ public final class RepositoriesCatalogFixtures {
         return GitHubTransferRepositoryPayloadBuilder.builder()
                 .newOwner("new_owner")
                 .newName("new_name")
+                .customProperties(Map.of("key", "value"))
                 .teamIds(List.of(3_000_000_000L))
                 .build();
     }

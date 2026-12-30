@@ -192,7 +192,7 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
             throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(out, "out");
-        return caller.download(get(DOWNLOAD_ARCHIVE_FOR_ORG, org, migrationId), out);
+        return caller.download(get(DOWNLOAD_ARCHIVE_FOR_ORG, org, migrationId).withHeader("Accept", "*/*"), out);
     }
 
     /**
@@ -210,7 +210,7 @@ public final class GitHubMigrationsOrgsApi extends GitHubResourceApi {
     public Path downloadArchiveForOrg(final String org, final long migrationId, final Path target) throws IOException {
         requireNotBlank(org, PARAM_ORG);
         requireNonNull(target, "target");
-        return caller.download(get(DOWNLOAD_ARCHIVE_FOR_ORG, org, migrationId), target);
+        return caller.download(get(DOWNLOAD_ARCHIVE_FOR_ORG, org, migrationId).withHeader("Accept", "*/*"), target);
     }
 
     /**

@@ -1,7 +1,6 @@
 package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import io.github.piotr_janczukowicz.annotation.Generated;
-import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
 
 @Generated
 public final class GitHubListEnterpriseDismissalRequestsFilterBuilder {
@@ -9,7 +8,7 @@ public final class GitHubListEnterpriseDismissalRequestsFilterBuilder {
     private String organizationName;
     private String reviewer;
     private String requester;
-    private GitHubRuleSuiteTimePeriod timePeriod;
+    private GitHubListEnterpriseDismissalRequestsTimePeriod timePeriod;
     private GitHubListEnterpriseDismissalRequestStatus requestStatus;
 
     private GitHubListEnterpriseDismissalRequestsFilterBuilder() {}
@@ -42,7 +41,7 @@ public final class GitHubListEnterpriseDismissalRequestsFilterBuilder {
         return this;
     }
 
-    public GitHubListEnterpriseDismissalRequestsFilterBuilder timePeriod(final GitHubRuleSuiteTimePeriod timePeriod) {
+    public GitHubListEnterpriseDismissalRequestsFilterBuilder timePeriod(final GitHubListEnterpriseDismissalRequestsTimePeriod timePeriod) {
         this.timePeriod = timePeriod;
         return this;
     }

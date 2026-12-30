@@ -71,6 +71,12 @@ class GitHubCopilotContentExclusionManagementApiIntegrationTest {
 
         assertThat(result).isEqualTo(CopilotCatalogFixtures.setCopilotContentExclusionForOrganizationResponse());
         HTTP.verifyRequested(PUT, "/orgs/org/copilot/content_exclusion");
+        HTTP.verifyBody(
+                PUT,
+                "/orgs/org/copilot/content_exclusion",
+                GitHubApiStubSupport.json(
+                        Map.of("alpha", List.of(GitHubApiSamples.gitHubCopilotContentExclusionRule()))));
+        HTTP.verifyHeader(PUT, "/orgs/org/copilot/content_exclusion", "Content-Type", "application/json");
     }
 
     @Test
@@ -128,6 +134,12 @@ class GitHubCopilotContentExclusionManagementApiIntegrationTest {
 
         assertThat(result).isEqualTo(CopilotCatalogFixtures.setCopilotContentExclusionForEnterpriseResponse());
         HTTP.verifyRequested(PUT, "/enterprises/enterprise/copilot/content_exclusion");
+        HTTP.verifyBody(
+                PUT,
+                "/enterprises/enterprise/copilot/content_exclusion",
+                GitHubApiStubSupport.json(
+                        Map.of("alpha", List.of(GitHubApiSamples.gitHubCopilotEnterpriseContentExclusionRule()))));
+        HTTP.verifyHeader(PUT, "/enterprises/enterprise/copilot/content_exclusion", "Content-Type", "application/json");
     }
 
     @Test

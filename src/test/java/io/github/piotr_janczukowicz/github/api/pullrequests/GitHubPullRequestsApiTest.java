@@ -28,6 +28,7 @@ class GitHubPullRequestsApiTest {
         final List<Object> first = List.of(
                 target.pullRequest(),
                 target.agentMerge(),
+                target.artifacts(),
                 target.comments(),
                 target.copilotCodeReview(),
                 target.reviewRequests(),
@@ -36,6 +37,7 @@ class GitHubPullRequestsApiTest {
         final List<Object> second = List.of(
                 target.pullRequest(),
                 target.agentMerge(),
+                target.artifacts(),
                 target.comments(),
                 target.copilotCodeReview(),
                 target.reviewRequests(),

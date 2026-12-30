@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.piotr_janczukowicz.test.BaseMappingTest;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.exc.MismatchedInputException;
 
 class GitHubGetIssueArtifactResponseShapesMappingTest extends BaseMappingTest {
 
@@ -30,6 +29,6 @@ class GitHubGetIssueArtifactResponseShapesMappingTest extends BaseMappingTest {
         final Throwable thrown = catchThrowable(
                 () -> decode("get-issue-artifact-response-only-versions.json", GitHubGetIssueArtifactResponse.class));
 
-        assertThat(thrown).hasRootCauseInstanceOf(MismatchedInputException.class);
+        assertThat(thrown).hasRootCauseInstanceOf(NullPointerException.class);
     }
 }

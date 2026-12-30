@@ -934,7 +934,8 @@ class GitHubEnterpriseAdminManageGhesApiTest {
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
         assertSoftly(softly -> {
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("PUT /manage/v1/config/settings");
-            softly.assertThat(GitHubApiTestClients.bodyText(request)).contains("\"alpha\":");
+            softly.assertThat(GitHubApiTestClients.bodyText(request)).isEqualTo("{\"alpha\":\"x\"}");
+            softly.assertThat(request.headers().get("Content-Type")).contains("application/json");
         });
     }
 
@@ -946,6 +947,17 @@ class GitHubEnterpriseAdminManageGhesApiTest {
                 () -> api().setManageSettings(new GitHubManagementCredentials("secret"), Map.of("alpha", "x")));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void setManageSettings_shouldRefuseNull_whenBodyIsNull() throws Exception {
+        final GitHubEnterpriseAdminManageGhesApi api = api();
+        final GitHubManagementCredentials credentials = new GitHubManagementCredentials("secret");
+
+        final Throwable thrown = catchThrowable(() -> api.setManageSettings(credentials, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("body");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test

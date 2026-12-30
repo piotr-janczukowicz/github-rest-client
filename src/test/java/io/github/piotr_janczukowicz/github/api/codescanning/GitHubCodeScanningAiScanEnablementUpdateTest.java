@@ -19,13 +19,14 @@ class GitHubCodeScanningAiScanEnablementUpdateTest {
                 GitHubCodeScanningAiScanEnablementUpdateBuilder.builder(
                                 CodeScanningCatalogFixtures.codeScanningAiScanEnablementUpdate())
                         .prScan(null)
-                        .repositoryScan(null);
+                        .repositoryScan(null)
+                        .scheduledRepositoryScan(null);
 
         final Throwable thrown = catchThrowable(builder::build);
 
         assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("at least one of prScan or repositoryScan is required");
+                .hasMessage("at least one of prScan, repositoryScan or scheduledRepositoryScan is required");
     }
 
     private static GitHubCodeScanningAiScanEnablementUpdateBuilder valid() {
@@ -37,10 +38,20 @@ class GitHubCodeScanningAiScanEnablementUpdateTest {
         return Stream.of(
                 Arguments.of(
                         "only pr scan is given",
-                        valid().prScan(GitHubCodeScanningAiScanPrScan.ENABLED).repositoryScan(null)),
+                        valid().prScan(GitHubCodeScanningAiScanPrScan.ENABLED)
+                                .repositoryScan(null)
+                                .scheduledRepositoryScan(null)),
                 Arguments.of(
                         "only repository scan is given",
-                        valid().prScan(null).repositoryScan(GitHubCodeScanningAiScanPrScan.ENABLED)));
+                        valid().prScan(null)
+                                .repositoryScan(GitHubCodeScanningAiScanPrScan.ENABLED)
+                                .scheduledRepositoryScan(null)),
+                Arguments.of(
+                        "only scheduled repository scan is given",
+                        valid().prScan(null)
+                                .repositoryScan(null)
+                                .scheduledRepositoryScan(
+                                        GitHubCodeScanningAiScanEnablementUpdateScheduledRepositoryScan.ENABLED)));
     }
 
     @MethodSource("metRequirements")

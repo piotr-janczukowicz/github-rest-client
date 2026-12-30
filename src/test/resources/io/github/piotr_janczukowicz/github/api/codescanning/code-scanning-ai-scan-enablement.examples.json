@@ -4,7 +4,8 @@
       "from": "cloud#/components/examples/code-scanning-ai-scan-enablement/value",
       "json": {
         "pr_scan": "enabled",
-        "repository_scan": "enabled"
+        "repository_scan": "enabled",
+        "scheduled_repository_scan": "enabled"
       }
     }
   ]

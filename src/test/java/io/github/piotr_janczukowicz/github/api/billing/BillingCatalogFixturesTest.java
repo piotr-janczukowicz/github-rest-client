@@ -415,6 +415,13 @@ class BillingCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenBudgetThresholdsValueIsCopied() {
+        final GitHubBudgetThresholdsValue fixture = BillingCatalogFixtures.budgetThresholdsValue();
+
+        assertThat(GitHubBudgetThresholdsValueBuilder.builder(fixture).build()).isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenCreateBudgetIsCopied() {
         final GitHubCreateBudget fixture = BillingCatalogFixtures.createBudget();
 

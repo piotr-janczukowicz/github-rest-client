@@ -40,6 +40,8 @@ public final class GitHubAgentAutomationsApi extends GitHubResourceApi {
             PathTemplate.of("/agents/repos/{owner}/{repo}/automations/available-tools");
     private static final PathTemplate LIST_AVAILABLE_REPO_AUTOMATION_TRIGGERS =
             PathTemplate.of("/agents/repos/{owner}/{repo}/automations/available-triggers");
+    private static final PathTemplate GET_REPO_AUTOMATION_CONFIGURATION =
+            PathTemplate.of("/agents/repos/{owner}/{repo}/automations/configuration");
     private static final PathTemplate GET_REPO_AUTOMATION =
             PathTemplate.of("/agents/repos/{owner}/{repo}/automations/{automation_id}");
     private static final PathTemplate LIST_AUTOMATION_REVISIONS =
@@ -468,6 +470,27 @@ public final class GitHubAgentAutomationsApi extends GitHubResourceApi {
         return caller.fetch(
                 get(LIST_AVAILABLE_REPO_AUTOMATION_TRIGGERS, owner, repo),
                 LIST_AVAILABLE_REPO_AUTOMATION_TRIGGERS_ITEM_LIST_TYPE);
+    }
+
+    /**
+     * Get repo automation configuration ({@code GET /agents/repos/{owner}/{repo}/automations/configuration}).
+     *
+     * @param owner the owner
+     * @param repo the repo
+     * @return the resource
+     * @throws IllegalArgumentException if {@code owner} or {@code repo} is blank
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public GitHubAutomationConfiguration getRepoAutomationConfiguration(final String owner, final String repo)
+            throws IOException {
+        requireFlavor("agent-automations/get-repo-automation-configuration", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(owner, PARAM_OWNER);
+        requireNotBlank(repo, PARAM_REPO);
+        return caller.fetch(get(GET_REPO_AUTOMATION_CONFIGURATION, owner, repo), GitHubAutomationConfiguration.class);
     }
 
     /**

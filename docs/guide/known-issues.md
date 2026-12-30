@@ -240,6 +240,11 @@ Places where the published API description is wrong or ambiguous, and what this 
 
 ## `repositories`
 
+- **Where:** `GitHubTransferRepositoryPayload` (`custom_properties`)
+  - **The API description:** A custom property value of a repository transfer is a string, `null` or a list of strings.
+  - **This library:** The payload takes a map of objects, as the repositories return it.
+  - **You see:** Give each custom property a text or a list of texts.
+
 - **Where:** `GitHubUpdateRepositorySecurityAndAnalysis` (`advanced_security`, `code_security`, `secret_scanning`, `secret_scanning_ai_detection`, `secret_scanning_delegated_alert_dismissal`, `secret_scanning_delegated_bypass`, `secret_scanning_non_provider_patterns`, `secret_scanning_push_protection`, `secret_scanning_validity_checks`)
   - **The API description:** `status` of each `security_and_analysis` feature in the repository update request is described as free text that reads `enabled` or `disabled`, while the response declares those two values.
   - **This library:** The request and the response share `GitHubSecurityAndAnalysisEnablement`, an enum of `ENABLED` and `DISABLED`, inside `GitHubSecurityAndAnalysisStatus`.

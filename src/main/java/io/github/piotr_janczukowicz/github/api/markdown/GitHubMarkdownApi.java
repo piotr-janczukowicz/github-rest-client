@@ -27,7 +27,7 @@ public final class GitHubMarkdownApi extends GitHubResourceApi {
      */
     public String render(final GitHubRenderMarkdownPayload payload) throws IOException {
         requireNonNull(payload, "payload");
-        return fetchText(caller.json(post(RENDER), payload));
+        return fetchText(caller.json(post(RENDER).withHeader("Accept", "text/html, */*;q=0.1"), payload));
     }
 
     /**
@@ -43,6 +43,7 @@ public final class GitHubMarkdownApi extends GitHubResourceApi {
     public String renderRaw(final String text, final GitHubRenderRawContentType contentType) throws IOException {
         requireNonNull(text, "text");
         requireNonNull(contentType, "contentType");
-        return fetchText(caller.text(post(RENDER_RAW), text, contentType.mediaType()));
+        return fetchText(caller.text(
+                post(RENDER_RAW).withHeader("Accept", "text/html, */*;q=0.1"), text, contentType.mediaType()));
     }
 }

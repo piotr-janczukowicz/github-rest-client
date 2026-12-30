@@ -11,6 +11,7 @@ import io.github.piotr_janczukowicz.json.JsonType;
 import io.github.piotr_janczukowicz.json.JsonTypes;
 import io.github.piotr_janczukowicz.uri.PathTemplate;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
 
 public final class GitHubMetaApi extends GitHubResourceApi {
@@ -19,7 +20,7 @@ public final class GitHubMetaApi extends GitHubResourceApi {
     private static final PathTemplate GET_OCTOCAT = PathTemplate.of("/octocat");
     private static final PathTemplate GET_ALL_VERSIONS = PathTemplate.of("/versions");
     private static final PathTemplate GET_ZEN = PathTemplate.of("/zen");
-    private static final JsonType<List<String>> STRING_LIST_TYPE = JsonTypes.listOf(String.class);
+    private static final JsonType<List<LocalDate>> LOCAL_DATE_LIST_TYPE = JsonTypes.listOf(LocalDate.class);
 
     public GitHubMetaApi(final GitHubCaller caller) {
         super(caller);
@@ -69,7 +70,9 @@ public final class GitHubMetaApi extends GitHubResourceApi {
      */
     public String getOctocat(final GitHubGetOctocatFilter filter) throws IOException {
         requireNonNull(filter, "filter");
-        return fetchText(get(GET_OCTOCAT).withQuery(filter.toQueryParameters()));
+        return fetchText(get(GET_OCTOCAT)
+                .withQuery(filter.toQueryParameters())
+                .withHeader("Accept", "application/octocat-stream, */*;q=0.1"));
     }
 
     /**
@@ -82,9 +85,9 @@ public final class GitHubMetaApi extends GitHubResourceApi {
      *     {@code GHEC}
      */
     @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
-    public List<String> getAllVersions() throws IOException {
+    public List<LocalDate> getAllVersions() throws IOException {
         requireFlavor("meta/get-all-versions", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
-        return caller.fetch(get(GET_ALL_VERSIONS), STRING_LIST_TYPE);
+        return caller.fetch(get(GET_ALL_VERSIONS), LOCAL_DATE_LIST_TYPE);
     }
 
     /**
@@ -95,6 +98,6 @@ public final class GitHubMetaApi extends GitHubResourceApi {
      * @throws GitHubApiException if the response is unsuccessful
      */
     public String getZen() throws IOException {
-        return fetchText(get(GET_ZEN));
+        return fetchText(get(GET_ZEN).withHeader("Accept", "text/plain, */*;q=0.1"));
     }
 }

@@ -24,6 +24,16 @@ class AppsCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenCreateInstallationAccessTokenFilterIsCopied() {
+        final GitHubCreateInstallationAccessTokenFilter fixture =
+                AppsCatalogFixtures.createInstallationAccessTokenFilter();
+
+        assertThat(GitHubCreateInstallationAccessTokenFilterBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenCreateInstallationAccessTokenPayloadIsCopied() {
         final GitHubCreateInstallationAccessTokenPayload fixture =
                 AppsCatalogFixtures.createInstallationAccessTokenPayload();
@@ -46,6 +56,37 @@ class AppsCatalogFixturesTest {
         final GitHubDeleteTokenPayload fixture = AppsCatalogFixtures.deleteTokenPayload();
 
         assertThat(GitHubDeleteTokenPayloadBuilder.builder(fixture).build()).isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenGetAuthenticatedFilterIsCopied() {
+        final GitHubGetAuthenticatedFilter fixture = AppsCatalogFixtures.getAuthenticatedFilter();
+
+        assertThat(GitHubGetAuthenticatedFilterBuilder.builder(fixture).build()).isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenGetOrgInstallationFilterIsCopied() {
+        final GitHubGetOrgInstallationFilter fixture = AppsCatalogFixtures.getOrgInstallationFilter();
+
+        assertThat(GitHubGetOrgInstallationFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenGetRepoInstallationFilterIsCopied() {
+        final GitHubGetRepoInstallationFilter fixture = AppsCatalogFixtures.getRepoInstallationFilter();
+
+        assertThat(GitHubGetRepoInstallationFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenGetUserInstallationFilterIsCopied() {
+        final GitHubGetUserInstallationFilter fixture = AppsCatalogFixtures.getUserInstallationFilter();
+
+        assertThat(GitHubGetUserInstallationFilterBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
     }
 
     @Test

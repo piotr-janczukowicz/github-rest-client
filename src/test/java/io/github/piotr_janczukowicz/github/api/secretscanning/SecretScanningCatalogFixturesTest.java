@@ -388,6 +388,16 @@ class SecretScanningCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenSecretScanningBypassRequestDataLocationIsCopied() {
+        final GitHubSecretScanningBypassRequestDataLocation fixture =
+                SecretScanningCatalogFixtures.secretScanningBypassRequestDataLocation();
+
+        assertThat(GitHubSecretScanningBypassRequestDataLocationBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenSecretScanningBypassRequestOrganizationIsCopied() {
         final GitHubSecretScanningBypassRequestOrganization fixture =
                 SecretScanningCatalogFixtures.secretScanningBypassRequestOrganization();

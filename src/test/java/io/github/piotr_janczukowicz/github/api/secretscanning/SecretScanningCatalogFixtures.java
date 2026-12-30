@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import io.github.piotr_janczukowicz.github.api.common.CommonCatalogFixtures;
 import io.github.piotr_janczukowicz.github.api.common.GitHubDirection;
-import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
 import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
 import java.util.List;
@@ -150,7 +149,7 @@ public final class SecretScanningCatalogFixtures {
                 .organizationName("organization_name")
                 .reviewer("reviewer")
                 .requester("requester")
-                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .timePeriod(GitHubListEnterpriseBypassRequestsTimePeriod.HOUR)
                 .requestStatus(GitHubListEnterpriseBypassRequestStatus.COMPLETED)
                 .build();
     }
@@ -170,7 +169,7 @@ public final class SecretScanningCatalogFixtures {
                 .organizationName("organization_name")
                 .reviewer("reviewer")
                 .requester("requester")
-                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .timePeriod(GitHubListEnterpriseDismissalRequestsTimePeriod.HOUR)
                 .requestStatus(GitHubListEnterpriseDismissalRequestStatus.COMPLETED)
                 .build();
     }
@@ -180,7 +179,7 @@ public final class SecretScanningCatalogFixtures {
                 .repositoryName("repository_name")
                 .reviewer("reviewer")
                 .requester("requester")
-                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .timePeriod(GitHubListOrgBypassRequestsTimePeriod.HOUR)
                 .requestStatus(GitHubListOrgBypassRequestStatus.COMPLETED)
                 .build();
     }
@@ -190,7 +189,7 @@ public final class SecretScanningCatalogFixtures {
                 .repositoryName("repository_name")
                 .reviewer("reviewer")
                 .requester("requester")
-                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .timePeriod(GitHubListOrgDismissalRequestsTimePeriod.HOUR)
                 .requestStatus(GitHubListOrgDismissalRequestStatus.COMPLETED)
                 .build();
     }
@@ -210,7 +209,7 @@ public final class SecretScanningCatalogFixtures {
         return GitHubListRepoBypassRequestsFilterBuilder.builder()
                 .reviewer("reviewer")
                 .requester("requester")
-                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .timePeriod(GitHubListRepoBypassRequestsTimePeriod.HOUR)
                 .requestStatus(GitHubListRepoBypassRequestStatus.COMPLETED)
                 .build();
     }
@@ -219,7 +218,7 @@ public final class SecretScanningCatalogFixtures {
         return GitHubListRepoDismissalRequestsFilterBuilder.builder()
                 .reviewer("reviewer")
                 .requester("requester")
-                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .timePeriod(GitHubListRepoDismissalRequestsTimePeriod.HOUR)
                 .requestStatus(GitHubListRepoDismissalRequestStatus.COMPLETED)
                 .build();
     }
@@ -264,7 +263,7 @@ public final class SecretScanningCatalogFixtures {
                 .htmlUrl("html_url")
                 .locationsUrl("locations_url")
                 .state(GitHubSecretScanningAlertState.OPEN)
-                .resolution(GitHubSecretScanningAlertResolution.FALSE_POSITIVE)
+                .resolution(GitHubSecretScanningAlertResolutionResponse.FALSE_POSITIVE)
                 .resolvedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .resolvedBy(CommonCatalogFixtures.simpleUser())
                 .secretType("secret_type")
@@ -390,7 +389,7 @@ public final class SecretScanningCatalogFixtures {
                 .htmlUrl("html_url")
                 .locationsUrl("locations_url")
                 .state(GitHubSecretScanningAlertState.OPEN)
-                .resolution(GitHubSecretScanningAlertResolution.FALSE_POSITIVE)
+                .resolution(GitHubSecretScanningAlertResolutionResponse.FALSE_POSITIVE)
                 .resolvedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .resolvedBy(CommonCatalogFixtures.simpleUser())
                 .resolutionComment("resolution_comment")
@@ -435,7 +434,7 @@ public final class SecretScanningCatalogFixtures {
                 .htmlUrl("html_url")
                 .locationsUrl("locations_url")
                 .state(GitHubSecretScanningAlertState.OPEN)
-                .resolution(GitHubSecretScanningAlertResolution.FALSE_POSITIVE)
+                .resolution(GitHubSecretScanningAlertResolutionResponse.FALSE_POSITIVE)
                 .resolvedAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .resolvedBy(CommonCatalogFixtures.simpleUser())
                 .resolutionComment("resolution_comment")
@@ -474,23 +473,29 @@ public final class SecretScanningCatalogFixtures {
                 .requester(secretScanningBypassRequestRequester())
                 .requestType("request_type")
                 .data(List.of(secretScanningBypassRequestData()))
-                .resourceIdentifier("827efc6d56897b048c772eb4087f854f46256132")
+                .resourceIdentifier("2VQXEauseN3fWZS5NNH6SLQP3di")
                 .status(GitHubSecretScanningBypassRequestStatus.PENDING)
                 .requesterComment("requester_comment")
                 .expiresAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .responses(List.of(CommonCatalogFixtures.bypassResponse()))
-                .url("https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1")
-                .htmlUrl("https://github.com/octo-org/smile/exemptions/1")
+                .url("https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42")
+                .htmlUrl("https://github.com/octo-org/smile/secret_scanning/exemptions/42")
                 .build();
     }
 
     public static GitHubSecretScanningBypassRequestData secretScanningBypassRequestData() {
         return GitHubSecretScanningBypassRequestDataBuilder.builder()
                 .secretType("secret_type")
-                .bypassReason(GitHubSecretScanningBypassRequestBypassReason.USED_IN_TESTS)
-                .path("path")
+                .locations(List.of(secretScanningBypassRequestDataLocation()))
+                .build();
+    }
+
+    public static GitHubSecretScanningBypassRequestDataLocation secretScanningBypassRequestDataLocation() {
+        return GitHubSecretScanningBypassRequestDataLocationBuilder.builder()
                 .branch("branch")
+                .commit("commit")
+                .path("path")
                 .build();
     }
 
@@ -645,13 +650,13 @@ public final class SecretScanningCatalogFixtures {
                 .requester(secretScanningDismissalRequestRequester())
                 .requestType("request_type")
                 .data(List.of(secretScanningDismissalRequestData()))
-                .resourceIdentifier("resource_identifier")
+                .resourceIdentifier("17")
                 .status(GitHubSecretScanningDismissalRequestStatus.PENDING)
                 .requesterComment("requester_comment")
                 .expiresAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
                 .responses(List.of(CommonCatalogFixtures.bypassResponse()))
-                .url("https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/1")
+                .url("https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17")
                 .htmlUrl("https://github.com/octo-org/smile/security/secret-scanning/17")
                 .build();
     }
@@ -660,7 +665,7 @@ public final class SecretScanningCatalogFixtures {
         return GitHubSecretScanningDismissalRequestDataBuilder.builder()
                 .secretType("secret_type")
                 .alertNumber("alert_number")
-                .reason(GitHubSecretScanningDismissalRequestReason.FIXED_LATER)
+                .reason(GitHubSecretScanningDismissalRequestReason.FALSE_POSITIVE)
                 .build();
     }
 
@@ -832,7 +837,7 @@ public final class SecretScanningCatalogFixtures {
                 .falsePositives(1)
                 .falsePositiveRate(1)
                 .bypassRate(1)
-                .defaultSetting(GitHubSecretScanningCustomPatternPushProtectionSetting.DISABLED)
+                .defaultSetting(GitHubSecretScanningCustomPatternPushProtectionSetting.NOT_SET)
                 .enterpriseSetting(GitHubSecretScanningPatternPushProtectionSetting.NOT_SET)
                 .setting(GitHubSecretScanningPatternPushProtectionSetting.NOT_SET)
                 .build();

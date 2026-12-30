@@ -25,6 +25,8 @@ import java.util.Optional;
 import java.util.Set;
 
 public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
+    private static final String ACCEPT_ANY = "*/*";
+    private static final String PARAM_ACCEPT = "Accept";
     private static final String PARAM_FILTER = "filter";
     private static final String PARAM_OWNER = "owner";
     private static final String PARAM_PAYLOAD = "payload";
@@ -371,7 +373,10 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(out, "out");
-        return caller.download(get(DOWNLOAD_WORKFLOW_RUN_ATTEMPT_LOGS, owner, repo, runId, attemptNumber), out);
+        return caller.download(
+                get(DOWNLOAD_WORKFLOW_RUN_ATTEMPT_LOGS, owner, repo, runId, attemptNumber)
+                        .withHeader(PARAM_ACCEPT, ACCEPT_ANY),
+                out);
     }
 
     /**
@@ -395,7 +400,10 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(target, "target");
-        return caller.download(get(DOWNLOAD_WORKFLOW_RUN_ATTEMPT_LOGS, owner, repo, runId, attemptNumber), target);
+        return caller.download(
+                get(DOWNLOAD_WORKFLOW_RUN_ATTEMPT_LOGS, owner, repo, runId, attemptNumber)
+                        .withHeader(PARAM_ACCEPT, ACCEPT_ANY),
+                target);
     }
 
     /**
@@ -487,7 +495,8 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(out, "out");
-        return caller.download(get(DOWNLOAD_WORKFLOW_RUN_LOGS, owner, repo, runId), out);
+        return caller.download(
+                get(DOWNLOAD_WORKFLOW_RUN_LOGS, owner, repo, runId).withHeader(PARAM_ACCEPT, ACCEPT_ANY), out);
     }
 
     /**
@@ -508,7 +517,8 @@ public final class GitHubActionsWorkflowRunsApi extends GitHubResourceApi {
         requireNotBlank(owner, PARAM_OWNER);
         requireNotBlank(repo, PARAM_REPO);
         requireNonNull(target, "target");
-        return caller.download(get(DOWNLOAD_WORKFLOW_RUN_LOGS, owner, repo, runId), target);
+        return caller.download(
+                get(DOWNLOAD_WORKFLOW_RUN_LOGS, owner, repo, runId).withHeader(PARAM_ACCEPT, ACCEPT_ANY), target);
     }
 
     /**

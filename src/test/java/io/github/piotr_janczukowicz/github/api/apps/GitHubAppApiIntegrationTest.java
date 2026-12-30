@@ -55,6 +55,7 @@ class GitHubAppApiIntegrationTest {
 
         assertThat(result).isEqualTo(CommonCatalogFixtures.integration());
         HTTP.verifyRequested(GET, "/app");
+        HTTP.verifyNoQueryParam(GET, "/app", "client_id");
         HTTP.verifyAbsentBody(GET, "/app");
     }
 
@@ -199,6 +200,7 @@ class GitHubAppApiIntegrationTest {
 
         assertThat(result).isEqualTo(AppsCatalogFixtures.installationToken());
         HTTP.verifyRequested(POST, "/app/installations/3000000000/access_tokens");
+        HTTP.verifyNoQueryParam(POST, "/app/installations/3000000000/access_tokens", "client_id");
         HTTP.verifyBody(
                 POST,
                 "/app/installations/3000000000/access_tokens",
@@ -230,6 +232,7 @@ class GitHubAppApiIntegrationTest {
 
         assertThat(result).isEqualTo(AppsCatalogFixtures.installationToken());
         HTTP.verifyRequested(POST, "/app/installations/3000000000/access_tokens");
+        HTTP.verifyNoQueryParam(POST, "/app/installations/3000000000/access_tokens", "client_id");
         HTTP.verifyAbsentBody(POST, "/app/installations/3000000000/access_tokens");
     }
 
@@ -352,6 +355,7 @@ class GitHubAppApiIntegrationTest {
 
         assertThat(result).isEqualTo(CommonCatalogFixtures.installation());
         HTTP.verifyRequested(GET, "/orgs/org/installation");
+        HTTP.verifyNoQueryParam(GET, "/orgs/org/installation", "client_id");
         HTTP.verifyAbsentBody(GET, "/orgs/org/installation");
     }
 
@@ -377,6 +381,7 @@ class GitHubAppApiIntegrationTest {
 
         assertThat(result).isEqualTo(CommonCatalogFixtures.installation());
         HTTP.verifyRequested(GET, "/repos/owner/repo/installation");
+        HTTP.verifyNoQueryParam(GET, "/repos/owner/repo/installation", "client_id");
         HTTP.verifyAbsentBody(GET, "/repos/owner/repo/installation");
     }
 
@@ -402,6 +407,7 @@ class GitHubAppApiIntegrationTest {
 
         assertThat(result).contains(CommonCatalogFixtures.installation());
         HTTP.verifyRequested(GET, "/users/username/installation");
+        HTTP.verifyNoQueryParam(GET, "/users/username/installation", "client_id");
         HTTP.verifyAbsentBody(GET, "/users/username/installation");
     }
 

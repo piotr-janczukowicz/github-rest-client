@@ -137,6 +137,7 @@ class GitHubMigrationsOrgsApiIntegrationTest {
 
         assertThat(out.toByteArray()).containsExactly(1, 2, 3);
         HTTP.verifyRequested(GET, "/redirected.bin");
+        HTTP.verifyHeader(GET, "/redirected.bin", "Accept", "*/*");
     }
 
     @Test

@@ -9,10 +9,12 @@ import org.jspecify.annotations.Nullable;
 @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
 public record GitHubCodeScanningAiScanEnablementUpdate(
         @Nullable GitHubCodeScanningAiScanPrScan prScan,
-        @Nullable GitHubCodeScanningAiScanPrScan repositoryScan) {
+        @Nullable GitHubCodeScanningAiScanPrScan repositoryScan,
+        @Nullable GitHubCodeScanningAiScanEnablementUpdateScheduledRepositoryScan scheduledRepositoryScan) {
     public GitHubCodeScanningAiScanEnablementUpdate {
-        if (prScan == null && repositoryScan == null) {
-            throw new IllegalArgumentException("at least one of prScan or repositoryScan is required");
+        if (prScan == null && repositoryScan == null && scheduledRepositoryScan == null) {
+            throw new IllegalArgumentException(
+                    "at least one of prScan, repositoryScan or scheduledRepositoryScan is required");
         }
     }
 }

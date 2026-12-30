@@ -444,6 +444,8 @@ class GitHubEnterpriseAdminManageGhesApiIntegrationTest {
         run(api -> api.setManageSettings(new GitHubManagementCredentials("secret"), Map.of("alpha", "x")));
 
         HTTP.verifyRequested(PUT, "/manage/v1/config/settings");
+        HTTP.verifyBody(PUT, "/manage/v1/config/settings", GitHubApiStubSupport.json(Map.of("alpha", "x")));
+        HTTP.verifyHeader(PUT, "/manage/v1/config/settings", "Content-Type", "application/json");
     }
 
     @Test

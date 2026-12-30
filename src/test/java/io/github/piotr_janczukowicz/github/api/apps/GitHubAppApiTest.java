@@ -68,6 +68,27 @@ class GitHubAppApiTest {
     }
 
     @Test
+    void getAuthenticated_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubIntegration.class, "integration.json")));
+
+        api().getAuthenticated(AppsCatalogFixtures.getAuthenticatedFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("client_id", "client_id");
+    }
+
+    @Test
+    void getAuthenticated_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAppApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getAuthenticated(null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
     void createFromManifest_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         when(transport.execute(any()))
                 .thenReturn(response(
@@ -358,12 +379,40 @@ class GitHubAppApiTest {
     }
 
     @Test
+    void createInstallationAccessToken_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubInstallationToken.class, "installation-token.json")));
+
+        api().createInstallationAccessToken(
+                        3_000_000_000L,
+                        AppsCatalogFixtures.createInstallationAccessTokenPayload(),
+                        AppsCatalogFixtures.createInstallationAccessTokenFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("client_id", "client_id");
+    }
+
+    @Test
     void createInstallationAccessToken_shouldRefuseNull_whenPayloadIsNull() throws Exception {
         final GitHubAppApi api = api();
 
-        final Throwable thrown = catchThrowable(() -> api.createInstallationAccessToken(3_000_000_000L, null));
+        final Throwable thrown = catchThrowable(() ->
+                api.createInstallationAccessToken(3_000_000_000L, (GitHubCreateInstallationAccessTokenPayload) null));
 
         assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("payload");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
+    @Test
+    void createInstallationAccessToken_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAppApi api = api();
+        final GitHubCreateInstallationAccessTokenPayload payload =
+                AppsCatalogFixtures.createInstallationAccessTokenPayload();
+
+        final Throwable thrown = catchThrowable(() -> api.createInstallationAccessToken(3_000_000_000L, payload, null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
         GitHubApiTestClients.verifyNoRequest(transport);
     }
 
@@ -391,6 +440,29 @@ class GitHubAppApiTest {
         final Throwable thrown = catchThrowable(() -> api().createInstallationAccessToken(3_000_000_000L));
 
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+    }
+
+    @Test
+    void createInstallationAccessTokenWithoutBody_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(
+                        response(200, FileUtils.readString(GitHubInstallationToken.class, "installation-token.json")));
+
+        api().createInstallationAccessToken(3_000_000_000L, AppsCatalogFixtures.createInstallationAccessTokenFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("client_id", "client_id");
+    }
+
+    @Test
+    void createInstallationAccessTokenWithoutBody_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAppApi api = api();
+
+        final Throwable thrown = catchThrowable(() ->
+                api.createInstallationAccessToken(3_000_000_000L, (GitHubCreateInstallationAccessTokenFilter) null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @Test
@@ -547,6 +619,27 @@ class GitHubAppApiTest {
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
+    @Test
+    void getOrgInstallation_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubInstallation.class, "installation.json")));
+
+        api().getOrgInstallation("org", AppsCatalogFixtures.getOrgInstallationFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("client_id", "client_id");
+    }
+
+    @Test
+    void getOrgInstallation_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAppApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getOrgInstallation("org", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", " "})
     void getOrgInstallation_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
@@ -582,6 +675,27 @@ class GitHubAppApiTest {
         assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
     }
 
+    @Test
+    void getRepoInstallation_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubInstallation.class, "installation.json")));
+
+        api().getRepoInstallation("owner", "repo", AppsCatalogFixtures.getRepoInstallationFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("client_id", "client_id");
+    }
+
+    @Test
+    void getRepoInstallation_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAppApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getRepoInstallation("owner", "repo", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", " "})
     void getRepoInstallation_shouldRefuse_whenAPathVariableIsBlank(final String value) throws Exception {
@@ -615,6 +729,27 @@ class GitHubAppApiTest {
         final Optional<GitHubInstallation> result = api().getUserInstallation("username");
 
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    void getUserInstallation_shouldSendTheFilter_whenAFilterIsGiven() throws Exception {
+        when(transport.execute(any()))
+                .thenReturn(response(200, FileUtils.readString(GitHubInstallation.class, "installation.json")));
+
+        api().getUserInstallation("username", AppsCatalogFixtures.getUserInstallationFilter());
+        final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
+
+        assertThat(request.uri()).hasParameter("client_id", "client_id");
+    }
+
+    @Test
+    void getUserInstallation_shouldRefuseNull_whenFilterIsNull() throws Exception {
+        final GitHubAppApi api = api();
+
+        final Throwable thrown = catchThrowable(() -> api.getUserInstallation("username", null));
+
+        assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("filter");
+        GitHubApiTestClients.verifyNoRequest(transport);
     }
 
     @ParameterizedTest

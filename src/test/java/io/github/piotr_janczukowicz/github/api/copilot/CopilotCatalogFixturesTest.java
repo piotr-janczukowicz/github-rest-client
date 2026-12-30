@@ -91,6 +91,26 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenAddOrganizationsToEnterpriseCopilotInTheCloudPolicyCustomPropertyIsCopied() {
+        final GitHubAddOrganizationsToEnterpriseCopilotInTheCloudPolicyCustomProperty fixture =
+                CopilotCatalogFixtures.addOrganizationsToEnterpriseCopilotInTheCloudPolicyCustomProperty();
+
+        assertThat(GitHubAddOrganizationsToEnterpriseCopilotInTheCloudPolicyCustomPropertyBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenAddOrganizationsToEnterpriseCopilotInTheCloudPolicyPayloadIsCopied() {
+        final GitHubAddOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload fixture =
+                CopilotCatalogFixtures.addOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload();
+
+        assertThat(GitHubAddOrganizationsToEnterpriseCopilotInTheCloudPolicyPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponseIsCopied() {
         final GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse fixture =
                 CopilotCatalogFixtures.cancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse();
@@ -607,6 +627,27 @@ class CopilotCatalogFixturesTest {
     }
 
     @Test
+    void
+            builder_shouldEqualTheFixture_whenRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyCustomPropertyIsCopied() {
+        final GitHubRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyCustomProperty fixture =
+                CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyCustomProperty();
+
+        assertThat(GitHubRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyCustomPropertyBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayloadIsCopied() {
+        final GitHubRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload fixture =
+                CopilotCatalogFixtures.removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload();
+
+        assertThat(GitHubRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenRepositoryCopilotCodeReviewSettingsIsCopied() {
         final GitHubRepositoryCopilotCodeReviewSettings fixture =
                 CopilotCatalogFixtures.repositoryCopilotCodeReviewSettings();
@@ -772,6 +813,16 @@ class CopilotCatalogFixturesTest {
                 CopilotCatalogFixtures.setEnterpriseCodingAgentPolicyPayload();
 
         assertThat(GitHubSetEnterpriseCodingAgentPolicyPayloadBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenSetEnterpriseCopilotInTheCloudPolicyPayloadIsCopied() {
+        final GitHubSetEnterpriseCopilotInTheCloudPolicyPayload fixture =
+                CopilotCatalogFixtures.setEnterpriseCopilotInTheCloudPolicyPayload();
+
+        assertThat(GitHubSetEnterpriseCopilotInTheCloudPolicyPayloadBuilder.builder(fixture)
                         .build())
                 .isEqualTo(fixture);
     }

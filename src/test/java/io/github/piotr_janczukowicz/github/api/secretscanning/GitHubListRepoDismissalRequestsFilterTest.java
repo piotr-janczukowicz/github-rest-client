@@ -2,7 +2,6 @@ package io.github.piotr_janczukowicz.github.api.secretscanning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.piotr_janczukowicz.github.api.common.GitHubRuleSuiteTimePeriod;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -15,7 +14,7 @@ class GitHubListRepoDismissalRequestsFilterTest {
         final GitHubListRepoDismissalRequestsFilter filter = GitHubListRepoDismissalRequestsFilterBuilder.builder()
                 .reviewer("reviewer")
                 .requester("requester")
-                .timePeriod(GitHubRuleSuiteTimePeriod.HOUR)
+                .timePeriod(GitHubListRepoDismissalRequestsTimePeriod.HOUR)
                 .requestStatus(GitHubListRepoDismissalRequestStatus.COMPLETED)
                 .build();
 

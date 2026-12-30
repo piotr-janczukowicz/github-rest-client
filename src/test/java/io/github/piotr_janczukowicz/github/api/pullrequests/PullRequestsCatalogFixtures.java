@@ -27,6 +27,14 @@ public final class PullRequestsCatalogFixtures {
                 .build();
     }
 
+    public static GitHubCreateOrUpdatePullRequestArtifactPayload createOrUpdatePullRequestArtifactPayload() {
+        return GitHubCreateOrUpdatePullRequestArtifactPayloadBuilder.builder()
+                .type(GitHubCreateOrUpdatePullRequestArtifactType.GENERIC)
+                .body("body")
+                .commitOid("0000000000000000000000000000000000000000")
+                .build();
+    }
+
     public static GitHubCreatePullRequestPayload createPullRequestPayload() {
         return GitHubCreatePullRequestPayloadBuilder.builder()
                 .title("title")
@@ -106,6 +114,20 @@ public final class PullRequestsCatalogFixtures {
     public static GitHubGetAgentMergeEnrollmentResponseUser getAgentMergeEnrollmentResponseUser() {
         return GitHubGetAgentMergeEnrollmentResponseUserBuilder.builder()
                 .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubGetPullRequestArtifactResponse getPullRequestArtifactResponse() {
+        return GitHubGetPullRequestArtifactResponseBuilder.builder()
+                .artifact(pullRequestArtifact())
+                .versions(List.of(CommonCatalogFixtures.pullRequestArtifactVersion()))
+                .hasNextPage(true)
+                .build();
+    }
+
+    public static GitHubListPullRequestArtifactsFilter listPullRequestArtifactsFilter() {
+        return GitHubListPullRequestArtifactsFilterBuilder.builder()
+                .commitOid("current")
                 .build();
     }
 
@@ -209,6 +231,35 @@ public final class PullRequestsCatalogFixtures {
                 .additions(1)
                 .deletions(1)
                 .changedFiles(1)
+                .build();
+    }
+
+    public static GitHubPullRequestArtifact pullRequestArtifact() {
+        return GitHubPullRequestArtifactBuilder.builder()
+                .id(3_000_000_000L)
+                .number(1)
+                .name("test-results")
+                .type("generic")
+                .body("## Results\n\nAll tests passed.")
+                .creator(pullRequestArtifactCreator())
+                .updatedByActor(pullRequestArtifactUpdatedByActor())
+                .commitOid("6dcb09b5b57875f334f61aebed695e2e4193db5e")
+                .createdAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .updatedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .build();
+    }
+
+    public static GitHubPullRequestArtifactCreator pullRequestArtifactCreator() {
+        return GitHubPullRequestArtifactCreatorBuilder.builder()
+                .login("login")
+                .id(3_000_000_000L)
+                .build();
+    }
+
+    public static GitHubPullRequestArtifactUpdatedByActor pullRequestArtifactUpdatedByActor() {
+        return GitHubPullRequestArtifactUpdatedByActorBuilder.builder()
+                .login("login")
+                .id(3_000_000_000L)
                 .build();
     }
 
@@ -468,6 +519,12 @@ public final class PullRequestsCatalogFixtures {
         return GitHubSubmitReviewPayloadBuilder.builder()
                 .body("body")
                 .event(GitHubPullRequestReviewEvent.APPROVE)
+                .build();
+    }
+
+    public static GitHubUpdatePullRequestArtifactPayload updatePullRequestArtifactPayload() {
+        return GitHubUpdatePullRequestArtifactPayloadBuilder.builder()
+                .body("body")
                 .build();
     }
 

@@ -214,6 +214,16 @@ class DependabotCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenDependabotMultiEcosystemGroupUpdateIsCopied() {
+        final GitHubDependabotMultiEcosystemGroupUpdate fixture =
+                DependabotCatalogFixtures.dependabotMultiEcosystemGroupUpdate();
+
+        assertThat(GitHubDependabotMultiEcosystemGroupUpdateBuilder.builder(fixture)
+                        .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenDependabotPublicKeyIsCopied() {
         final GitHubDependabotPublicKey fixture = DependabotCatalogFixtures.dependabotPublicKey();
 
@@ -259,6 +269,21 @@ class DependabotCatalogFixturesTest {
 
         assertThat(GitHubDependabotSelectedRepositoriesPageBuilder.builder(fixture)
                         .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenDependabotUpdateJobIsCopied() {
+        final GitHubDependabotUpdateJob fixture = DependabotCatalogFixtures.dependabotUpdateJob();
+
+        assertThat(GitHubDependabotUpdateJobBuilder.builder(fixture).build()).isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenDependabotUpdateJobErrorIsCopied() {
+        final GitHubDependabotUpdateJobError fixture = DependabotCatalogFixtures.dependabotUpdateJobError();
+
+        assertThat(GitHubDependabotUpdateJobErrorBuilder.builder(fixture).build())
                 .isEqualTo(fixture);
     }
 
@@ -365,6 +390,14 @@ class DependabotCatalogFixturesTest {
 
         assertThat(GitHubSetSelectedReposForOrgSecretPayloadBuilder.builder(fixture)
                         .build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenTriggerVersionUpdatePayloadIsCopied() {
+        final GitHubTriggerVersionUpdatePayload fixture = DependabotCatalogFixtures.triggerVersionUpdatePayload();
+
+        assertThat(GitHubTriggerVersionUpdatePayloadBuilder.builder(fixture).build())
                 .isEqualTo(fixture);
     }
 

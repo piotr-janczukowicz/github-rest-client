@@ -8,10 +8,10 @@ import io.github.piotr_janczukowicz.util.EnumUtils;
 
 @Flavors({GitHubFlavor.GHEC, GitHubFlavor.GHES})
 public enum GitHubSecretScanningDismissalRequestReason {
-    FIXED_LATER("fixed_later"),
     FALSE_POSITIVE("false_positive"),
-    TESTS("tests"),
     REVOKED("revoked"),
+    USED_IN_TESTS("used_in_tests"),
+    WONT_FIX("wont_fix"),
     UNRECOGNIZED("unrecognized");
 
     private static final EnumUtils.ValueIndex<GitHubSecretScanningDismissalRequestReason> VALUE_INDEX = EnumUtils.index(

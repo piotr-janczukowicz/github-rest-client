@@ -26,6 +26,10 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
             PathTemplate.of("/enterprises/{enterprise}/copilot/policies/coding_agent");
     private static final PathTemplate ADD_ORGANIZATIONS_TO_ENTERPRISE_CODING_A =
             PathTemplate.of("/enterprises/{enterprise}/copilot/policies/coding_agent/organizations");
+    private static final PathTemplate SET_ENTERPRISE_COPILOT_IN_THE_CLOUD_POLI =
+            PathTemplate.of("/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud");
+    private static final PathTemplate ADD_ORGANIZATIONS_TO_ENTERPRISE_COPILOT =
+            PathTemplate.of("/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations");
     private static final PathTemplate GET_COPILOT_CODING_AGENT_PERMISSIONS_ORG =
             PathTemplate.of("/orgs/{org}/copilot/coding-agent/permissions");
     private static final PathTemplate LIST_COPILOT_CODING_AGENT_SELECTED_REPOS =
@@ -112,6 +116,82 @@ public final class GitHubCopilotCodingAgentManagementApi extends GitHubResourceA
         requireNotBlank(enterprise, PARAM_ENTERPRISE);
         requireNonNull(payload, PARAM_PAYLOAD);
         caller.send(caller.json(delete(ADD_ORGANIZATIONS_TO_ENTERPRISE_CODING_A, enterprise), payload));
+    }
+
+    /**
+     * Set enterprise copilot in the cloud policy ({@code PUT
+     * /enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud}).
+     *
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public void setEnterpriseCopilotInTheCloudPolicy(
+            final String enterprise, final GitHubSetEnterpriseCopilotInTheCloudPolicyPayload payload)
+            throws IOException {
+        requireFlavor("copilot/set-enterprise-copilot-in-the-cloud-policy", GitHubFlavor.CLOUD, GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(put(SET_ENTERPRISE_COPILOT_IN_THE_CLOUD_POLI, enterprise), payload));
+    }
+
+    /**
+     * Add organizations to enterprise copilot in the cloud policy ({@code POST
+     * /enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations}).
+     *
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public void addOrganizationsToEnterpriseCopilotInTheCloudPolicy(
+            final String enterprise, final GitHubAddOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload payload)
+            throws IOException {
+        requireFlavor(
+                "copilot/add-organizations-to-enterprise-copilot-in-the-cloud-policy",
+                GitHubFlavor.CLOUD,
+                GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(post(ADD_ORGANIZATIONS_TO_ENTERPRISE_COPILOT, enterprise), payload));
+    }
+
+    /**
+     * Remove organizations from enterprise copilot in the cloud policy ({@code DELETE
+     * /enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations}).
+     *
+     * @param enterprise the enterprise
+     * @param payload the request body
+     * @throws IllegalArgumentException if {@code enterprise} is blank
+     * @throws NullPointerException if {@code payload} is {@code null}
+     * @throws IOException if the transport fails
+     * @throws GitHubApiException if the response is unsuccessful
+     * @throws UnsupportedOperationException if the client is limited to a flavor other than {@code CLOUD} or
+     *     {@code GHEC}
+     */
+    @Flavors({GitHubFlavor.CLOUD, GitHubFlavor.GHEC})
+    public void removeOrganizationsFromEnterpriseCopilotInTheCloudPolicy(
+            final String enterprise,
+            final GitHubRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload payload)
+            throws IOException {
+        requireFlavor(
+                "copilot/remove-organizations-from-enterprise-copilot-in-the-cloud-policy",
+                GitHubFlavor.CLOUD,
+                GitHubFlavor.GHEC);
+        requireNotBlank(enterprise, PARAM_ENTERPRISE);
+        requireNonNull(payload, PARAM_PAYLOAD);
+        caller.send(caller.json(delete(ADD_ORGANIZATIONS_TO_ENTERPRISE_COPILOT, enterprise), payload));
     }
 
     /**

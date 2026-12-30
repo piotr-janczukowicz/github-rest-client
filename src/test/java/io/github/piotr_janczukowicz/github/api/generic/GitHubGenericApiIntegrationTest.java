@@ -55,19 +55,9 @@ class GitHubGenericApiIntegrationTest extends AbstractGenericApiIntegrationTest<
     @Override
     protected GitHubClient client(final URI server, final WireOptions options) {
         final GitHubClientConfiguration configuration = GitHubClientConfiguration.builder()
-                .baseUri(URI.create(server + API_ROOT + "/"))
+                .settings(options.settings(URI.create(server + API_ROOT + "/")))
                 .flavor(GitHubFlavor.GHES)
                 .ghesVersion(GhesVersion.supported().getLast())
-                .transport(transport -> transport
-                        .maxSlotWait(options.maxSlotWait())
-                        .connectTimeout(options.connectTimeout())
-                        .responseTimeout(options.responseTimeout())
-                        .maxResponseBytes(options.maxResponseBytes())
-                        .maxConcurrentRequests(options.maxConcurrentRequests()))
-                .retry(options.retry())
-                .pagination(options.pagination())
-                .mutationInterval(options.mutationInterval())
-                .defaultHeaders(HttpHeaders.of(options.defaultHeaders()))
                 .build();
         return GitHubClients.create(
                 AuthenticationProviders.bearer(options.token()), TestClients.USER_AGENT, configuration);

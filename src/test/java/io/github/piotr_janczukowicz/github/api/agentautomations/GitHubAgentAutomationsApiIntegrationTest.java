@@ -306,6 +306,33 @@ class GitHubAgentAutomationsApiIntegrationTest {
     }
 
     @Test
+    void getRepoAutomationConfiguration_shouldReturnTheResource_whenResponseIsOk() throws Exception {
+        HTTP.stub(
+                GET,
+                "/agents/repos/owner/repo/automations/configuration",
+                GitHubApiStubSupport.okJson(
+                        FileUtils.readString(GitHubAutomationConfiguration.class, "automation-configuration.json")));
+
+        final GitHubAutomationConfiguration result = call(api -> api.getRepoAutomationConfiguration("owner", "repo"));
+
+        assertThat(result).isEqualTo(AgentAutomationsCatalogFixtures.automationConfiguration());
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/configuration");
+        HTTP.verifyAbsentBody(GET, "/agents/repos/owner/repo/automations/configuration");
+    }
+
+    @Test
+    void getRepoAutomationConfiguration_shouldAnswerNotFound_whenResponseIsNotFound() {
+        HTTP.stub(GET, "/agents/repos/owner/repo/automations/configuration", GitHubApiStubSupport.notFound());
+        final IoFunction<GitHubAgentAutomationsApi, Object> request =
+                api -> api.getRepoAutomationConfiguration("owner", "repo");
+
+        final Throwable thrown = catchThrowable(() -> call(request));
+
+        assertThat(thrown).isInstanceOf(GitHubNotFoundException.class);
+        HTTP.verifyRequested(GET, "/agents/repos/owner/repo/automations/configuration");
+    }
+
+    @Test
     void getRepoAutomation_shouldReturnTheResource_whenResponseIsOk() throws Exception {
         HTTP.stub(
                 GET,

@@ -1,0 +1,23 @@
+{
+  "job_id": 3000000000,
+  "update_config_id": 3000000000,
+  "status": "queued",
+  "finished_at": "2026-01-01T00:00:00Z",
+  "trigger": "api",
+  "package_ecosystem": "npm",
+  "directories": [
+    "directory"
+  ],
+  "target_branch": "main",
+  "multi_ecosystem_group": "multi_ecosystem_group",
+  "pull_requests": [
+    1
+  ],
+  "errors": [
+    {
+      "type": "dependency_file_not_found",
+      "message": "No package.json in /"
+    }
+  ],
+  "html_url": "https://github.com/octo-org/octo-repo/network/updates/9001"
+}

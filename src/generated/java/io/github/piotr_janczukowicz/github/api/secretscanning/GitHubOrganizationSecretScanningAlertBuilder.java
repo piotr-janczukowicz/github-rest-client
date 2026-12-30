@@ -15,7 +15,7 @@ public final class GitHubOrganizationSecretScanningAlertBuilder {
     private String htmlUrl;
     private String locationsUrl;
     private GitHubSecretScanningAlertState state;
-    private GitHubSecretScanningAlertResolution resolution;
+    private GitHubSecretScanningAlertResolutionResponse resolution;
     private Instant resolvedAt;
     private GitHubSimpleUser resolvedBy;
     private String secretType;
@@ -122,7 +122,7 @@ public final class GitHubOrganizationSecretScanningAlertBuilder {
         return this;
     }
 
-    public GitHubOrganizationSecretScanningAlertBuilder resolution(final GitHubSecretScanningAlertResolution resolution) {
+    public GitHubOrganizationSecretScanningAlertBuilder resolution(final GitHubSecretScanningAlertResolutionResponse resolution) {
         this.resolution = resolution;
         return this;
     }

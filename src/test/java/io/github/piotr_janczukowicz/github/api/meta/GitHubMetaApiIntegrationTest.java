@@ -13,6 +13,7 @@ import io.github.piotr_janczukowicz.testsupport.IntegrationTest;
 import io.github.piotr_janczukowicz.testsupport.IoFunction;
 import io.github.piotr_janczukowicz.util.FileUtils;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -86,15 +87,16 @@ class GitHubMetaApiIntegrationTest {
         HTTP.verifyRequested(GET, "/octocat");
         HTTP.verifyNoQueryParam(GET, "/octocat", "s");
         HTTP.verifyAbsentBody(GET, "/octocat");
+        HTTP.verifyHeader(GET, "/octocat", "Accept", "application/octocat-stream, */*;q=0.1");
     }
 
     @Test
     void getAllVersions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
-        HTTP.stub(GET, "/versions", GitHubApiStubSupport.okJson("[\"x\"]"));
+        HTTP.stub(GET, "/versions", GitHubApiStubSupport.okJson("[\"2026-01-01\"]"));
 
-        final List<String> result = call(GitHubMetaApi::getAllVersions);
+        final List<LocalDate> result = call(GitHubMetaApi::getAllVersions);
 
-        assertThat(result).containsExactly("x");
+        assertThat(result).containsExactly(LocalDate.parse("2026-01-01"));
         HTTP.verifyRequested(GET, "/versions");
         HTTP.verifyAbsentBody(GET, "/versions");
     }
@@ -108,5 +110,6 @@ class GitHubMetaApiIntegrationTest {
         assertThat(text).isEqualTo("echo hi");
         HTTP.verifyRequested(GET, "/zen");
         HTTP.verifyAbsentBody(GET, "/zen");
+        HTTP.verifyHeader(GET, "/zen", "Accept", "text/plain, */*;q=0.1");
     }
 }

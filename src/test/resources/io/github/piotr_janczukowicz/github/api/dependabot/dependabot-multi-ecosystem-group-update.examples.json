@@ -1,0 +1,84 @@
+{
+  "examples": [
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1dependabot~1updates~1multi-ecosystem-groups~1{group_name}/post/responses/200/content/application~1json/examples/default/value",
+      "json": {
+        "multi_ecosystem_group": "frontend",
+        "jobs": [
+          {
+            "job_id": 9002,
+            "update_config_id": 43,
+            "status": "completed",
+            "finished_at": "2026-10-30T16:02:11Z",
+            "trigger": "api",
+            "package_ecosystem": "npm",
+            "directories": [
+              "/web"
+            ],
+            "target_branch": "main",
+            "multi_ecosystem_group": "frontend",
+            "pull_requests": [],
+            "errors": [],
+            "html_url": "https://github.com/octo-org/octo-repo/network/updates/9002"
+          },
+          {
+            "job_id": 9003,
+            "update_config_id": 44,
+            "status": "completed",
+            "finished_at": "2026-10-30T16:02:11Z",
+            "trigger": "api",
+            "package_ecosystem": "docker",
+            "directories": [
+              "/web"
+            ],
+            "target_branch": "main",
+            "multi_ecosystem_group": "frontend",
+            "pull_requests": [],
+            "errors": [],
+            "html_url": "https://github.com/octo-org/octo-repo/network/updates/9003"
+          }
+        ]
+      }
+    },
+    {
+      "from": "cloud#/paths/~1repos~1{owner}~1{repo}~1dependabot~1updates~1multi-ecosystem-groups~1{group_name}/post/responses/201/content/application~1json/examples/default/value",
+      "json": {
+        "multi_ecosystem_group": "frontend",
+        "jobs": [
+          {
+            "job_id": 9002,
+            "update_config_id": 43,
+            "status": "queued",
+            "finished_at": null,
+            "trigger": "api",
+            "package_ecosystem": "npm",
+            "directories": [
+              "/web"
+            ],
+            "target_branch": "main",
+            "multi_ecosystem_group": "frontend",
+            "pull_requests": [],
+            "errors": [],
+            "html_url": "https://github.com/octo-org/octo-repo/network/updates/9002"
+          },
+          {
+            "job_id": 9003,
+            "update_config_id": 44,
+            "status": "queued",
+            "finished_at": null,
+            "trigger": "api",
+            "package_ecosystem": "docker",
+            "directories": [
+              "/web"
+            ],
+            "target_branch": "main",
+            "multi_ecosystem_group": "frontend",
+            "pull_requests": [],
+            "errors": [],
+            "html_url": "https://github.com/octo-org/octo-repo/network/updates/9003"
+          }
+        ]
+      }
+    }
+  ]
+}

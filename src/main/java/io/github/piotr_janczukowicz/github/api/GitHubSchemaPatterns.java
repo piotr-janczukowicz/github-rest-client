@@ -47,6 +47,16 @@ public final class GitHubSchemaPatterns {
      * Used by:
      *
      * <ul>
+     *   <li>{@code pullrequests.GitHubCreateOrUpdatePullRequestArtifactPayload.commit_oid}
+     *   <li>{@code pullrequests.GitHubUpdatePullRequestArtifactPayload.commit_oid}
+     * </ul>
+     */
+    public static final Pattern COMMIT_OID = Pattern.compile("^([0-9a-f]{40}(?:[0-9a-f]{24})?)$");
+
+    /**
+     * Used by:
+     *
+     * <ul>
      *   <li>{@code codescanning.GitHubCodeScanningAnalysis.commit_sha}
      *   <li>{@code codescanning.GitHubUploadSarifPayload.commit_sha}
      * </ul>
@@ -131,6 +141,16 @@ public final class GitHubSchemaPatterns {
      * </ul>
      */
     public static final Pattern PACKAGE_URL = Pattern.compile("^pkg");
+
+    /**
+     * Used by:
+     *
+     * <ul>
+     *   <li>{@code pullrequests.GitHubListPullRequestArtifactsFilter.commit_oid}
+     * </ul>
+     */
+    public static final Pattern PULL_REQUEST_ARTIFACT_COMMIT =
+            Pattern.compile("^(current|all|[0-9a-f]{40}(?:[0-9a-f]{24})?)$");
 
     /**
      * Used by:

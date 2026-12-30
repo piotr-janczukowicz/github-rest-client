@@ -246,6 +246,13 @@ public final class DependabotCatalogFixtures {
                 .build();
     }
 
+    public static GitHubDependabotMultiEcosystemGroupUpdate dependabotMultiEcosystemGroupUpdate() {
+        return GitHubDependabotMultiEcosystemGroupUpdateBuilder.builder()
+                .multiEcosystemGroup("frontend")
+                .jobs(List.of(dependabotUpdateJob()))
+                .build();
+    }
+
     public static GitHubDependabotPublicKey dependabotPublicKey() {
         return GitHubDependabotPublicKeyBuilder.builder()
                 .keyId("1234567")
@@ -287,6 +294,30 @@ public final class DependabotCatalogFixtures {
         return GitHubDependabotSelectedRepositoriesPageBuilder.builder()
                 .totalCount(1)
                 .repositories(List.of(CommonCatalogFixtures.minimalRepository()))
+                .build();
+    }
+
+    public static GitHubDependabotUpdateJob dependabotUpdateJob() {
+        return GitHubDependabotUpdateJobBuilder.builder()
+                .jobId(3_000_000_000L)
+                .updateConfigId(3_000_000_000L)
+                .status(GitHubDependabotUpdateJobStatus.QUEUED)
+                .finishedAt(Instant.parse("2026-01-01T00:00:00Z"))
+                .trigger(GitHubDependabotUpdateJobTrigger.API)
+                .packageEcosystem("npm")
+                .directories(List.of("directory"))
+                .targetBranch("main")
+                .multiEcosystemGroup("multi_ecosystem_group")
+                .pullRequests(List.of(1))
+                .errors(List.of(dependabotUpdateJobError()))
+                .htmlUrl("https://github.com/octo-org/octo-repo/network/updates/9001")
+                .build();
+    }
+
+    public static GitHubDependabotUpdateJobError dependabotUpdateJobError() {
+        return GitHubDependabotUpdateJobErrorBuilder.builder()
+                .type("dependency_file_not_found")
+                .message("No package.json in /")
                 .build();
     }
 
@@ -412,6 +443,14 @@ public final class DependabotCatalogFixtures {
     public static GitHubSetSelectedReposForOrgSecretPayload setSelectedReposForOrgSecretPayload() {
         return GitHubSetSelectedReposForOrgSecretPayloadBuilder.builder()
                 .selectedRepositoryIds(List.of(3_000_000_000L))
+                .build();
+    }
+
+    public static GitHubTriggerVersionUpdatePayload triggerVersionUpdatePayload() {
+        return GitHubTriggerVersionUpdatePayloadBuilder.builder()
+                .packageEcosystem("package_ecosystem")
+                .directory("directory")
+                .targetBranch("target_branch")
                 .build();
     }
 

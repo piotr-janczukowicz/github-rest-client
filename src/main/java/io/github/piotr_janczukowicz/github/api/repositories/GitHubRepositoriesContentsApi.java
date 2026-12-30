@@ -15,6 +15,8 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 public final class GitHubRepositoriesContentsApi extends GitHubResourceApi {
+    private static final String ACCEPT_ANY = "*/*";
+    private static final String PARAM_ACCEPT = "Accept";
     private static final String PARAM_FILTER = "filter";
     private static final String PARAM_OWNER = "owner";
     private static final String PARAM_PATH = "path";
@@ -114,7 +116,7 @@ public final class GitHubRepositoriesContentsApi extends GitHubResourceApi {
         requireNonNull(filter, PARAM_FILTER);
         return findText(get(GET_CONTENT, owner, repo, path)
                 .withQuery(filter.toQueryParameters())
-                .withHeader("Accept", "application/vnd.github.object"));
+                .withHeader(PARAM_ACCEPT, "application/vnd.github.object"));
     }
 
     /**
@@ -319,7 +321,8 @@ public final class GitHubRepositoriesContentsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ref, PARAM_REF);
         requireNonNull(out, "out");
-        return caller.download(get(DOWNLOAD_TARBALL_ARCHIVE, owner, repo, ref), out);
+        return caller.download(
+                get(DOWNLOAD_TARBALL_ARCHIVE, owner, repo, ref).withHeader(PARAM_ACCEPT, ACCEPT_ANY), out);
     }
 
     /**
@@ -341,7 +344,8 @@ public final class GitHubRepositoriesContentsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ref, PARAM_REF);
         requireNonNull(target, "target");
-        return caller.download(get(DOWNLOAD_TARBALL_ARCHIVE, owner, repo, ref), target);
+        return caller.download(
+                get(DOWNLOAD_TARBALL_ARCHIVE, owner, repo, ref).withHeader(PARAM_ACCEPT, ACCEPT_ANY), target);
     }
 
     /**
@@ -381,7 +385,8 @@ public final class GitHubRepositoriesContentsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ref, PARAM_REF);
         requireNonNull(out, "out");
-        return caller.download(get(DOWNLOAD_ZIPBALL_ARCHIVE, owner, repo, ref), out);
+        return caller.download(
+                get(DOWNLOAD_ZIPBALL_ARCHIVE, owner, repo, ref).withHeader(PARAM_ACCEPT, ACCEPT_ANY), out);
     }
 
     /**
@@ -403,6 +408,7 @@ public final class GitHubRepositoriesContentsApi extends GitHubResourceApi {
         requireNotBlank(repo, PARAM_REPO);
         requireNotBlank(ref, PARAM_REF);
         requireNonNull(target, "target");
-        return caller.download(get(DOWNLOAD_ZIPBALL_ARCHIVE, owner, repo, ref), target);
+        return caller.download(
+                get(DOWNLOAD_ZIPBALL_ARCHIVE, owner, repo, ref).withHeader(PARAM_ACCEPT, ACCEPT_ANY), target);
     }
 }

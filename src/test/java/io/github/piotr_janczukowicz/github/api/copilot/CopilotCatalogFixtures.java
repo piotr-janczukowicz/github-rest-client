@@ -69,6 +69,21 @@ public final class CopilotCatalogFixtures {
                 .build();
     }
 
+    public static GitHubAddOrganizationsToEnterpriseCopilotInTheCloudPolicyCustomProperty
+            addOrganizationsToEnterpriseCopilotInTheCloudPolicyCustomProperty() {
+        return GitHubAddOrganizationsToEnterpriseCopilotInTheCloudPolicyCustomPropertyBuilder.builder()
+                .propertyName("property_name")
+                .values(List.of("value"))
+                .build();
+    }
+
+    public static GitHubAddOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload
+            addOrganizationsToEnterpriseCopilotInTheCloudPolicyPayload() {
+        return GitHubAddOrganizationsToEnterpriseCopilotInTheCloudPolicyPayloadBuilder.builder()
+                .organizations(List.of("organization"))
+                .build();
+    }
+
     public static GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse
             cancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponse() {
         return GitHubCancelCopilotSeatAssignmentForEnterpriseTeamsAcceptedResponseBuilder.builder()
@@ -487,6 +502,21 @@ public final class CopilotCatalogFixtures {
                 .build();
     }
 
+    public static GitHubRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyCustomProperty
+            removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyCustomProperty() {
+        return GitHubRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyCustomPropertyBuilder.builder()
+                .propertyName("property_name")
+                .values(List.of("value"))
+                .build();
+    }
+
+    public static GitHubRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload
+            removeOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayload() {
+        return GitHubRemoveOrganizationsFromEnterpriseCopilotInTheCloudPolicyPayloadBuilder.builder()
+                .organizations(List.of("organization"))
+                .build();
+    }
+
     public static GitHubRepositoryCopilotCodeReviewSettings repositoryCopilotCodeReviewSettings() {
         return GitHubRepositoryCopilotCodeReviewSettingsBuilder.builder()
                 .reviewEffort(repositoryCopilotCodeReviewSettingsReviewEffort())
@@ -616,6 +646,12 @@ public final class CopilotCatalogFixtures {
     public static GitHubSetEnterpriseCodingAgentPolicyPayload setEnterpriseCodingAgentPolicyPayload() {
         return GitHubSetEnterpriseCodingAgentPolicyPayloadBuilder.builder()
                 .policyState(GitHubCodingAgentPolicyState.ENABLED_FOR_ALL_ORGS)
+                .build();
+    }
+
+    public static GitHubSetEnterpriseCopilotInTheCloudPolicyPayload setEnterpriseCopilotInTheCloudPolicyPayload() {
+        return GitHubSetEnterpriseCopilotInTheCloudPolicyPayloadBuilder.builder()
+                .policyState(GitHubSetEnterpriseCopilotInTheCloudPolicyState.ENABLED_FOR_ALL_ORGS)
                 .build();
     }
 

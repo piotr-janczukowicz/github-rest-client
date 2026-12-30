@@ -9,6 +9,7 @@ public final class GitHubPullRequestsApi {
 
     private final LazyValue<GitHubPullRequestApi> pullRequest;
     private final LazyValue<GitHubPullRequestsAgentMergeApi> agentMerge;
+    private final LazyValue<GitHubPullRequestsArtifactsApi> artifacts;
     private final LazyValue<GitHubPullRequestsCommentsApi> comments;
     private final LazyValue<GitHubPullRequestsCopilotCodeReviewApi> copilotCodeReview;
     private final LazyValue<GitHubPullRequestsReviewRequestsApi> reviewRequests;
@@ -19,6 +20,7 @@ public final class GitHubPullRequestsApi {
         requireNonNull(caller, "caller");
         this.pullRequest = new LazyValue<>(() -> new GitHubPullRequestApi(caller));
         this.agentMerge = new LazyValue<>(() -> new GitHubPullRequestsAgentMergeApi(caller));
+        this.artifacts = new LazyValue<>(() -> new GitHubPullRequestsArtifactsApi(caller));
         this.comments = new LazyValue<>(() -> new GitHubPullRequestsCommentsApi(caller));
         this.copilotCodeReview = new LazyValue<>(() -> new GitHubPullRequestsCopilotCodeReviewApi(caller));
         this.reviewRequests = new LazyValue<>(() -> new GitHubPullRequestsReviewRequestsApi(caller));
@@ -32,6 +34,10 @@ public final class GitHubPullRequestsApi {
 
     public GitHubPullRequestsAgentMergeApi agentMerge() {
         return agentMerge.get();
+    }
+
+    public GitHubPullRequestsArtifactsApi artifacts() {
+        return artifacts.get();
     }
 
     public GitHubPullRequestsCommentsApi comments() {

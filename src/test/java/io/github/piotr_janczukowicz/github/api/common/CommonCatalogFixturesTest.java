@@ -705,6 +705,22 @@ class CommonCatalogFixturesTest {
     }
 
     @Test
+    void builder_shouldEqualTheFixture_whenPullRequestArtifactVersionIsCopied() {
+        final GitHubPullRequestArtifactVersion fixture = CommonCatalogFixtures.pullRequestArtifactVersion();
+
+        assertThat(GitHubPullRequestArtifactVersionBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
+    void builder_shouldEqualTheFixture_whenPullRequestArtifactVersionActorIsCopied() {
+        final GitHubPullRequestArtifactVersionActor fixture = CommonCatalogFixtures.pullRequestArtifactVersionActor();
+
+        assertThat(GitHubPullRequestArtifactVersionActorBuilder.builder(fixture).build())
+                .isEqualTo(fixture);
+    }
+
+    @Test
     void builder_shouldEqualTheFixture_whenPullRequestBranchRefIsCopied() {
         final GitHubPullRequestBranchRef fixture = CommonCatalogFixtures.pullRequestBranchRef();
 

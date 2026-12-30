@@ -15,6 +15,7 @@ import io.github.piotr_janczukowicz.http.transport.HttpTransport;
 import io.github.piotr_janczukowicz.test.http.HttpTransportMocks;
 import io.github.piotr_janczukowicz.testsupport.UnitTest;
 import io.github.piotr_janczukowicz.util.FileUtils;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -93,6 +94,7 @@ class GitHubMetaApiTest {
             softly.assertThat(text).isEqualTo("echo hi");
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /octocat");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+            softly.assertThat(request.headers().get("Accept")).contains("application/octocat-stream, */*;q=0.1");
         });
     }
 
@@ -127,13 +129,13 @@ class GitHubMetaApiTest {
 
     @Test
     void getAllVersions_shouldReturnTheItems_whenResponseIsOk() throws Exception {
-        when(transport.execute(any())).thenReturn(response(200, "[\"x\"]"));
+        when(transport.execute(any())).thenReturn(response(200, "[\"2026-01-01\"]"));
 
-        final List<String> result = api().getAllVersions();
+        final List<LocalDate> result = api().getAllVersions();
         final HttpRequest request = GitHubApiTestClients.singleRequest(transport);
 
         assertSoftly(softly -> {
-            softly.assertThat(result).containsExactly("x");
+            softly.assertThat(result).containsExactly(LocalDate.parse("2026-01-01"));
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /versions");
         });
     }
@@ -149,6 +151,7 @@ class GitHubMetaApiTest {
             softly.assertThat(text).isEqualTo("echo hi");
             softly.assertThat(GitHubApiTestClients.line(request)).isEqualTo("GET /zen");
             softly.assertThat(GitHubApiTestClients.bodyText(request)).isEmpty();
+            softly.assertThat(request.headers().get("Accept")).contains("text/plain, */*;q=0.1");
         });
     }
 }

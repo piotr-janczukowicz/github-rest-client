@@ -18,6 +18,7 @@ public final class CodeScanningCatalogFixtures {
         return GitHubCodeScanningAiScanEnablementBuilder.builder()
                 .prScan(GitHubCodeScanningAiScanPrScan.ENABLED)
                 .repositoryScan(GitHubCodeScanningAiScanPrScan.ENABLED)
+                .scheduledRepositoryScan(GitHubCodeScanningAiScanEnablementScheduledRepositoryScan.ENABLED)
                 .build();
     }
 
@@ -446,6 +447,12 @@ public final class CodeScanningCatalogFixtures {
         return GitHubCodeScanningVariantAnalysisSkippedRepositoriesNotFoundReposBuilder.builder()
                 .repositoryCount(1)
                 .repositoryFullNames(List.of("repository_full_name"))
+                .build();
+    }
+
+    public static GitHubCreateAgenticAutofixPayload createAgenticAutofixPayload() {
+        return GitHubCreateAgenticAutofixPayloadBuilder.builder()
+                .alertNumbers(List.of(1))
                 .build();
     }
 

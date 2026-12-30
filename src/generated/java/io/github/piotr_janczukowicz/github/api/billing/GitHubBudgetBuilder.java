@@ -2,6 +2,7 @@ package io.github.piotr_janczukowicz.github.api.billing;
 
 import io.github.piotr_janczukowicz.annotation.Generated;
 import java.time.LocalDate;
+import java.util.Map;
 
 @Generated
 public final class GitHubBudgetBuilder {
@@ -12,8 +13,10 @@ public final class GitHubBudgetBuilder {
     private boolean preventFurtherUsage;
     private GitHubBudgetBudgetScope budgetScope;
     private String budgetEntityName;
+    private String budgetEntityId;
     private String user;
     private Double consumedAmount;
+    private Map<String, GitHubBudgetThresholdsValue> budgetThresholds;
     private String budgetProductSku;
     private GitHubBudgetBudgetAlerting budgetAlerting;
     private LocalDate expiresAt;
@@ -32,8 +35,10 @@ public final class GitHubBudgetBuilder {
                 .preventFurtherUsage(from.preventFurtherUsage())
                 .budgetScope(from.budgetScope())
                 .budgetEntityName(from.budgetEntityName())
+                .budgetEntityId(from.budgetEntityId())
                 .user(from.user())
                 .consumedAmount(from.consumedAmount())
+                .budgetThresholds(from.budgetThresholds())
                 .budgetProductSku(from.budgetProductSku())
                 .budgetAlerting(from.budgetAlerting())
                 .expiresAt(from.expiresAt());
@@ -69,6 +74,11 @@ public final class GitHubBudgetBuilder {
         return this;
     }
 
+    public GitHubBudgetBuilder budgetEntityId(final String budgetEntityId) {
+        this.budgetEntityId = budgetEntityId;
+        return this;
+    }
+
     public GitHubBudgetBuilder user(final String user) {
         this.user = user;
         return this;
@@ -76,6 +86,11 @@ public final class GitHubBudgetBuilder {
 
     public GitHubBudgetBuilder consumedAmount(final Double consumedAmount) {
         this.consumedAmount = consumedAmount;
+        return this;
+    }
+
+    public GitHubBudgetBuilder budgetThresholds(final Map<String, GitHubBudgetThresholdsValue> budgetThresholds) {
+        this.budgetThresholds = budgetThresholds;
         return this;
     }
 
@@ -95,6 +110,6 @@ public final class GitHubBudgetBuilder {
     }
 
     public GitHubBudget build() {
-        return new GitHubBudget(id, budgetType, budgetAmount, preventFurtherUsage, budgetScope, budgetEntityName, user, consumedAmount, budgetProductSku, budgetAlerting, expiresAt);
+        return new GitHubBudget(id, budgetType, budgetAmount, preventFurtherUsage, budgetScope, budgetEntityName, budgetEntityId, user, consumedAmount, budgetThresholds, budgetProductSku, budgetAlerting, expiresAt);
     }
 }

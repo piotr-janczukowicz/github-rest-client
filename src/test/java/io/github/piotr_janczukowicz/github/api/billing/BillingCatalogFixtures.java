@@ -4,6 +4,7 @@ import io.github.piotr_janczukowicz.json.OptionalNull;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public final class BillingCatalogFixtures {
 
@@ -474,8 +475,10 @@ public final class BillingCatalogFixtures {
                 .preventFurtherUsage(true)
                 .budgetScope(GitHubBudgetBudgetScope.ENTERPRISE)
                 .budgetEntityName("octocat/hello-world")
+                .budgetEntityId("550e8400-e29b-41d4-a716-446655440000")
                 .user("octocat")
                 .consumedAmount(1.5)
+                .budgetThresholds(Map.of("key", budgetThresholdsValue()))
                 .budgetProductSku("budget_product_sku")
                 .budgetAlerting(budgetBudgetAlerting())
                 .expiresAt(LocalDate.parse("2026-01-01"))
@@ -487,6 +490,10 @@ public final class BillingCatalogFixtures {
                 .willAlert(true)
                 .alertRecipients(List.of("alert_recipient"))
                 .build();
+    }
+
+    public static GitHubBudgetThresholdsValue budgetThresholdsValue() {
+        return GitHubBudgetThresholdsValueBuilder.builder().userCount(1).build();
     }
 
     public static GitHubCreateBudget createBudget() {
@@ -691,6 +698,7 @@ public final class BillingCatalogFixtures {
                 .id("id")
                 .budgetScope(GitHubGetBudgetBudgetScope.ENTERPRISE)
                 .budgetEntityName("octocat/hello-world")
+                .budgetEntityId("550e8400-e29b-41d4-a716-446655440000")
                 .user("octocat")
                 .budgetAmount(1)
                 .preventFurtherUsage(true)
@@ -698,6 +706,8 @@ public final class BillingCatalogFixtures {
                 .budgetType(GitHubGetBudgetBudgetType.PRODUCT_PRICING)
                 .budgetAlerting(getBudgetBudgetAlerting())
                 .consumedAmount(1.5)
+                .budgetThresholds(Map.of("key", List.of("value")))
+                .hasNextPage(true)
                 .build();
     }
 

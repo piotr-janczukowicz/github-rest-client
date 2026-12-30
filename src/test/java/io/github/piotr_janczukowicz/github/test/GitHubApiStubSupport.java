@@ -28,7 +28,7 @@ public final class GitHubApiStubSupport {
         return DefaultGitHubClient.builder(
                         HttpTransports.create(),
                         GitHubClientConfiguration.builder()
-                                .baseUri(server.baseUri())
+                                .settings(s -> s.baseUri(server.baseUri()))
                                 .uploadsUri(server.baseUri())
                                 .build(),
                         AuthenticationProviders.bearer("token"))
@@ -40,7 +40,7 @@ public final class GitHubApiStubSupport {
         return DefaultGitHubClient.builder(
                         HttpTransports.create(),
                         GitHubClientConfiguration.builder()
-                                .baseUri(server.uri("/api/v3/"))
+                                .settings(s -> s.baseUri(server.uri("/api/v3/")))
                                 .flavor(GitHubFlavor.GHES)
                                 .ghesVersion(new GhesVersion(3, 22))
                                 .build(),

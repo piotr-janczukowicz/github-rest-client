@@ -7,6 +7,7 @@ public final class GitHubCodeScanningAiScanEnablementUpdateBuilder {
 
     private GitHubCodeScanningAiScanPrScan prScan;
     private GitHubCodeScanningAiScanPrScan repositoryScan;
+    private GitHubCodeScanningAiScanEnablementUpdateScheduledRepositoryScan scheduledRepositoryScan;
 
     private GitHubCodeScanningAiScanEnablementUpdateBuilder() {}
 
@@ -17,7 +18,8 @@ public final class GitHubCodeScanningAiScanEnablementUpdateBuilder {
     public static GitHubCodeScanningAiScanEnablementUpdateBuilder builder(final GitHubCodeScanningAiScanEnablementUpdate from) {
         return new GitHubCodeScanningAiScanEnablementUpdateBuilder()
                 .prScan(from.prScan())
-                .repositoryScan(from.repositoryScan());
+                .repositoryScan(from.repositoryScan())
+                .scheduledRepositoryScan(from.scheduledRepositoryScan());
     }
 
     public GitHubCodeScanningAiScanEnablementUpdateBuilder prScan(final GitHubCodeScanningAiScanPrScan prScan) {
@@ -30,7 +32,12 @@ public final class GitHubCodeScanningAiScanEnablementUpdateBuilder {
         return this;
     }
 
+    public GitHubCodeScanningAiScanEnablementUpdateBuilder scheduledRepositoryScan(final GitHubCodeScanningAiScanEnablementUpdateScheduledRepositoryScan scheduledRepositoryScan) {
+        this.scheduledRepositoryScan = scheduledRepositoryScan;
+        return this;
+    }
+
     public GitHubCodeScanningAiScanEnablementUpdate build() {
-        return new GitHubCodeScanningAiScanEnablementUpdate(prScan, repositoryScan);
+        return new GitHubCodeScanningAiScanEnablementUpdate(prScan, repositoryScan, scheduledRepositoryScan);
     }
 }
